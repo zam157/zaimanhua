@@ -420,29 +420,21 @@ class ComicReaderPage extends GetView<ComicReaderController> {
   /// 單頁或雙頁對開
   Widget buildPageGroup(List<int> pages, List<String> urls, bool reverse,
       {bool reportLoaded = true}) {
-    if (pages.isEmpty) {
+    if (pages.isEmpty || pages.first >= urls.length) {
       return const SizedBox();
     }
-    if (pages.length == 1) {
-      var index = pages.first;
-      if (index >= urls.length) {
-        return const SizedBox();
-      }
-      if (index == urls.length - 1 && urls[index] == "TC") {
-        return buildViewPoints();
-      }
-      return buildPageImage(urls[index], index, reportLoaded: reportLoaded);
+    if (pages.length == 1 &&
+        pages.first == urls.length - 1 &&
+        urls.last == "TC") {
+      return buildViewPoints();
     }
     // 對開：右到左閱讀時，較前的一頁放在右邊
-    var ordered = reverse ? pages.reversed.toList() : pages;
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: ordered
-          .where((p) => p < urls.length)
-          .map<Widget>((p) => Expanded(
-                child: buildPageImage(urls[p], p, reportLoaded: reportLoaded),
-              ))
-          .toList(),
+    return ComicPageImages(
+      images: [
+        for (final page in reverse ? pages.reversed : pages)
+          if (page < urls.length)
+            buildPageImage(urls[page], page, reportLoaded: reportLoaded),
+      ],
     );
   }
 
@@ -451,16 +443,21 @@ class ComicReaderPage extends GetView<ComicReaderController> {
     final generation = controller.pageGeneration;
     final loaded =
         reportLoaded ? () => controller.onPageImageLoaded(generation, page) : null;
+    final fit = vertical ? BoxFit.fitWidth : BoxFit.contain;
+    // Reserve space only until decoding. Short strips must meet edge to edge.
+    final placeholderHeight = vertical ? 200.0 : null;
     return controller.detail.value.isLocal
         ? LocalImage(url,
             key: ValueKey('$generation:$page:$url'),
-            fit: BoxFit.contain,
+            fit: fit,
+            placeholderHeight: placeholderHeight,
             onLoaded: loaded)
         : NetImage(
             url,
             headers: controller.imageHeaders,
             key: ValueKey('$generation:$page:$url'),
-            fit: vertical ? BoxFit.fitWidth : BoxFit.contain,
+            fit: fit,
+            placeholderHeight: placeholderHeight,
             progress: true,
             onLoaded: loaded,
           );
@@ -510,12 +507,7 @@ class ComicReaderPage extends GetView<ComicReaderController> {
             return buildViewPoints(shrinkWrap: true);
           }
           var url = controller.detail.value.pageUrls[i];
-          return Container(
-            constraints: const BoxConstraints(
-              minHeight: 200,
-            ),
-            child: buildPageImage(url, i, vertical: true),
-          );
+          return buildPageImage(url, i, vertical: true);
         },
       ),
     );

@@ -7,6 +7,7 @@ class NetImage extends StatefulWidget {
   final String picUrl;
   final double? width;
   final double? height;
+  final double? placeholderHeight;
   final BoxFit? fit;
   final double borderRadius;
   final bool progress;
@@ -16,6 +17,7 @@ class NetImage extends StatefulWidget {
   const NetImage(this.picUrl,
       {this.width,
       this.height,
+      this.placeholderHeight,
       this.fit = BoxFit.cover,
       this.borderRadius = 0,
       this.progress = false,
@@ -63,6 +65,7 @@ class _NetImageState extends State<NetImage>
 
     if (picUrl.isEmpty) {
       return Container(
+        height: widget.placeholderHeight,
         decoration: BoxDecoration(
           color: Colors.grey.withValues(alpha: .1),
         ),
@@ -107,7 +110,7 @@ class _NetImageState extends State<NetImage>
                           e.loadingProgress!.expectedTotalBytes!
                       : null;
               if (widget.progress) {
-                return Center(
+                final indicator = Center(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -123,8 +126,11 @@ class _NetImageState extends State<NetImage>
                     ],
                   ),
                 );
+                return SizedBox(
+                    height: widget.placeholderHeight, child: indicator);
               }
               return Container(
+                height: widget.placeholderHeight,
                 decoration: BoxDecoration(
                   color: Colors.grey.withValues(alpha: .1),
                 ),
@@ -138,6 +144,7 @@ class _NetImageState extends State<NetImage>
             if (e.extendedImageLoadState == LoadState.failed) {
               animationController.reset();
               return Container(
+                height: widget.placeholderHeight,
                 decoration: BoxDecoration(
                   color: Colors.grey.withValues(alpha: .1),
                 ),

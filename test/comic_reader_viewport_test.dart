@@ -1,4 +1,9 @@
+import 'dart:async';
+import 'dart:io';
+import 'dart:ui' as ui;
+
 import 'package:easy_refresh/easy_refresh.dart';
+import 'package:extended_image/extended_image.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -7,6 +12,8 @@ import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 import 'package:zai_x/modules/comic/reader/comic_reader_viewport.dart';
 import 'package:zai_x/modules/comic/reader/comic_strip_viewport.dart';
 import 'package:zai_x/widgets/chapter_swipe_boundary.dart';
+import 'package:zai_x/widgets/local_image.dart';
+import 'package:zai_x/widgets/net_image.dart';
 
 TransformationController _transform(WidgetTester tester) => tester
     .widget<InteractiveViewer>(find.byType(InteractiveViewer))
@@ -21,7 +28,162 @@ Future<void> _doubleTap(WidgetTester tester, Offset point,
   if (settle) await tester.pumpAndSettle();
 }
 
+Future<ui.Image> _image(WidgetTester tester, int width, int height) async {
+  final image = (await tester.runAsync(
+    () => createTestImage(width: width, height: height),
+  ))!;
+  addTearDown(image.dispose);
+  return image;
+}
+
+Widget _readerWithImages(List<Widget> images, {int page = 0}) => MaterialApp(
+      home: ComicReaderViewport(
+        zoomEnabled: true,
+        resetToken: 1,
+        pageKey: page,
+        onTap: (_) {},
+        onPreviousPage: null,
+        onNextPage: null,
+        builder: (_, locked, decoratePage) =>
+            decoratePage(page, ComicPageImages(images: images)),
+      ),
+    );
+
 void main() {
+  testWidgets('zoom and fling stop at the painted top and bottom',
+      (tester) async {
+    // The image occupies y=100..500 inside the 800x600 viewport at fit.
+    final image = await _image(tester, 80, 40);
+    await tester.pumpWidget(_readerWithImages([
+      ClipRRect(child: RawImage(image: image, fit: BoxFit.contain)),
+    ]));
+    final transform = _transform(tester);
+    double top() =>
+        transform.value.getTranslation().y +
+        100 * transform.value.getMaxScaleOnAxis();
+    double bottom() =>
+        transform.value.getTranslation().y +
+        500 * transform.value.getMaxScaleOnAxis();
+    await _doubleTap(tester, const Offset(400, 10), settle: false);
+    await tester.pump(const Duration(milliseconds: 110));
+    expect(top(), closeTo(0, 1e-6));
+    await tester.pumpAndSettle();
+    expect(top(), closeTo(0, 1e-6));
+    await tester.flingFrom(const Offset(400, 480), const Offset(0, -180), 4500);
+    await tester.pumpAndSettle();
+    expect(bottom(), closeTo(600, 1e-6));
+    final drag = await tester.startGesture(const Offset(400, 520));
+    await drag.moveBy(const Offset(0, -400));
+    await tester.pump();
+    expect(bottom(), closeTo(600, 1e-6));
+    await drag.moveBy(const Offset(0, 35));
+    await tester.pump();
+    expect(bottom(), closeTo(635, 1e-6));
+    await drag.up();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets(
+      'a short image stays centered across pinch, drag and page restore',
+      (tester) async {
+    final wide = await _image(tester, 80, 12);
+    final tall = await _image(tester, 30, 60);
+    final page = _readerWithImages([
+      ExtendedRawImage(image: wide, fit: BoxFit.contain),
+    ]);
+    await tester.pumpWidget(page);
+    final transform = _transform(tester);
+    const center = Offset(400, 300);
+    await _doubleTap(tester, const Offset(400, 260));
+    await tester.dragFrom(center, const Offset(0, -250));
+    await tester.pumpAndSettle();
+    expect(transform.toScene(center).dy, closeTo(300, 1e-6));
+
+    await tester.pumpWidget(_readerWithImages([
+      RawImage(image: tall, fit: BoxFit.contain),
+    ], page: 1));
+    await _doubleTap(tester, const Offset(280, 200));
+    expect(transform.toScene(center).dx, closeTo(400, 1e-6));
+    final edge = await tester.startGesture(center);
+    await edge.moveBy(const Offset(320, 0));
+    await tester.pump();
+    expect(tester.getTopLeft(find.byType(InteractiveViewer)), Offset.zero);
+    expect(transform.toScene(center).dx, closeTo(400, 1e-6));
+    await edge.up();
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(page);
+    expect(transform.value.getMaxScaleOnAxis(), 2.5);
+    expect(transform.toScene(center).dy, closeTo(300, 1e-6));
+
+    final left = await tester.startGesture(const Offset(380, 260));
+    final right = await tester.startGesture(const Offset(420, 260));
+    await tester.pump();
+    await left.moveTo(const Offset(325, 260));
+    await right.moveTo(const Offset(475, 260));
+    await left.moveTo(const Offset(80, 180));
+    await right.moveTo(const Offset(720, 180));
+    await tester.pump();
+    expect(transform.value.getMaxScaleOnAxis(), closeTo(4, 1e-6));
+    expect(transform.toScene(center).dy, closeTo(300, 1e-6));
+    await left.moveTo(const Offset(399, 180));
+    await right.moveTo(const Offset(401, 180));
+    await tester.pump();
+    expect(transform.value.isIdentity(), isTrue);
+    await left.up();
+    await right.up();
+    await tester.pumpAndSettle();
+    expect(transform.toScene(center).dy, closeTo(300, 1e-6));
+  });
+
+  testWidgets('a loaded spread uses both pages to constrain an existing zoom',
+      (tester) async {
+    final short = await _image(tester, 40, 20);
+    final taller = await _image(tester, 40, 40);
+    final first = RawImage(image: short, fit: BoxFit.contain);
+    await tester.pumpWidget(_readerWithImages([first, const Center()]));
+    await _doubleTap(tester, const Offset(400, 20));
+    await tester.pumpWidget(_readerWithImages([
+      first,
+      RawImage(image: taller, fit: BoxFit.contain),
+    ]));
+    await tester.pumpAndSettle();
+    final transform = _transform(tester);
+    expect(transform.value.getTranslation().y, closeTo(-250, 1e-6));
+    await tester.dragFrom(const Offset(400, 520), const Offset(0, -480));
+    await tester.pumpAndSettle();
+    expect(transform.value.getTranslation().y, closeTo(-650, 1e-6));
+  });
+
+  testWidgets('short strip images replace their placeholders without a gap',
+      (tester) async {
+    const local = 'strip-test.png';
+    const url = 'https://example.invalid/strip.png';
+    final image = await _image(tester, 80, 10);
+    final pending = Completer<ImageInfo>();
+    imageCache.putIfAbsent(FileImage(File(local)),
+        () => OneFrameImageStreamCompleter(pending.future));
+    imageCache.putIfAbsent(
+      ExtendedNetworkImageProvider(url, cache: true),
+      () => OneFrameImageStreamCompleter(
+          Future.value(ImageInfo(image: image.clone()))),
+    );
+    await tester.pump();
+    await tester.pumpWidget(MaterialApp(
+      home: ListView(children: const [
+        LocalImage(local, fit: BoxFit.fitWidth, placeholderHeight: 200),
+        NetImage(url, fit: BoxFit.fitWidth, placeholderHeight: 200),
+      ]),
+    ));
+    final first = find.byType(LocalImage);
+    final second = find.byType(NetImage);
+    expect(tester.getSize(first).height, 200);
+    pending.complete(ImageInfo(image: image.clone()));
+    await tester.pumpAndSettle();
+    expect(tester.getSize(first).height, 100);
+    expect(tester.getTopLeft(second).dy, 100);
+    expect(tester.getSize(second).height, 100);
+  });
+
   testWidgets(
       'edge double tap zooms around the tap without firing a single tap',
       (tester) async {
@@ -221,11 +383,13 @@ void main() {
       final transform = _transform(tester);
       await _doubleTap(tester, center);
       final drag = await tester.startGesture(panStart);
-      await drag.moveBy(Offset(sign * 700, 0));
+      // The first 600 pixels pan inside the image, the last 100 turn the page.
+      await drag.moveBy(Offset(sign * 700, 70));
       await tester.pump();
       final viewport = find.byType(InteractiveViewer);
       final pulled = tester.getTopLeft(viewport).dx * sign;
-      expect(pulled, greaterThan(40));
+      expect(pulled, closeTo(100, 1e-6));
+      expect(transform.value.getTranslation().y, closeTo(-450 + 60, 1e-6));
       expect(find.byKey(const ValueKey('adjacent-page')), findsOneWidget);
       expect(pages.page, 0);
 
@@ -240,6 +404,41 @@ void main() {
       expect(
           transform.value.getTranslation().x, closeTo(reverse ? 0 : -1200, 1));
 
+      // Once the adjacent page is exposed, only the page slide may move.
+      final atEdge = transform.value.clone();
+      final diagonal = await tester.startGesture(center);
+      await diagonal.moveBy(Offset(sign * 100, 45),
+          timeStamp: const Duration(milliseconds: 16));
+      await tester.pump();
+      expect(tester.getTopLeft(viewport).dx, sign * 100);
+      expect(transform.value, atEdge);
+      await diagonal.moveBy(const Offset(0, 130),
+          timeStamp: const Duration(milliseconds: 32));
+      await tester.pump();
+      expect(tester.getTopLeft(viewport).dx, sign * 100);
+      expect(transform.value, atEdge);
+
+      // Pull back past the starting point and release at speed. The cancelled
+      // page turn must not move the image or hand it the fling velocity.
+      await diagonal.moveBy(Offset(-sign * 160, -80),
+          timeStamp: const Duration(milliseconds: 48));
+      await tester.pump();
+      expect(tester.getTopLeft(viewport).dx, 0);
+      await diagonal.moveBy(Offset(-sign * 40, -60),
+          timeStamp: const Duration(milliseconds: 64));
+      await diagonal.up(timeStamp: const Duration(milliseconds: 65));
+      await tester.pumpAndSettle();
+      expect(pages.page, 0);
+      expect(transform.value, atEdge);
+
+      final pan = await tester.startGesture(center);
+      await pan.moveBy(const Offset(0, 55));
+      await tester.pump();
+      expect(
+          transform.value.getTranslation().y, atEdge.getTranslation().y + 55);
+      await pan.up();
+      await tester.pumpAndSettle();
+      final beforeTurn = transform.value.clone();
       await tester.flingFrom(center, Offset(sign * 250, 0), 1000);
       await tester.pumpAndSettle();
       expect(pages.page, 1);
@@ -276,6 +475,7 @@ void main() {
       expect(pages.page, 0);
       expect(transform.value.getMaxScaleOnAxis(), 2.5);
       expect(paintedScale(), 2.5);
+      expect(transform.value, beforeTurn);
       expect(
           transform.value.getTranslation().x, closeTo(reverse ? 0 : -1200, 1));
     });

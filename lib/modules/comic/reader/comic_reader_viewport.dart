@@ -1,5 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:zai_x/modules/comic/reader/comic_reader_pan.dart';
 
 const kComicReaderFitScale = 1.0;
@@ -9,6 +10,103 @@ const kComicReaderZoomDuration = Duration(milliseconds: 220);
 
 typedef ComicReaderPageDecorator = Widget Function(
     Object pageKey, Widget child);
+
+/// One page or a two-page spread. Each image fills an equal-width slot.
+class ComicPageImages extends Row {
+  ComicPageImages({super.key, required List<Widget> images})
+      : super(children: [for (final image in images) Expanded(child: image)]);
+
+  @override
+  RenderFlex createRenderObject(BuildContext context) => _PageImageRow(
+        getEffectiveTextDirection(context),
+        (bounds) => bounds.dispatch(context),
+      );
+}
+
+class _PageBounds extends Notification {
+  const _PageBounds(this.viewport, this.image);
+
+  final Size viewport;
+  final Rect image;
+
+  Rect panBounds(double scale) {
+    // Align the far edge with the viewport for the minimum translation,
+    // and the near edge for the maximum. Center any axis that still fits.
+    final left = viewport.width - image.right * scale;
+    final right = -image.left * scale;
+    final top = viewport.height - image.bottom * scale;
+    final bottom = -image.top * scale;
+    final centerX =
+        ((left + right) / 2).clamp(viewport.width * (1 - scale), 0.0);
+    final centerY =
+        ((top + bottom) / 2).clamp(viewport.height * (1 - scale), 0.0);
+    return Rect.fromLTRB(
+      left <= right ? left : centerX,
+      top <= bottom ? top : centerY,
+      left <= right ? right : centerX,
+      top <= bottom ? bottom : centerY,
+    );
+  }
+
+  Matrix4 constrain(Matrix4 matrix) {
+    final scale = matrix.getMaxScaleOnAxis();
+    if (scale <= kComicReaderFitScale) {
+      return matrix.isIdentity() ? matrix : Matrix4.identity();
+    }
+    final bounds = panBounds(scale);
+    final position = matrix.getTranslation();
+    final x = position.x.clamp(bounds.left, bounds.right);
+    final y = position.y.clamp(bounds.top, bounds.bottom);
+    if (x == position.x && y == position.y) return matrix;
+    return matrix.clone()..setTranslationRaw(x, y, 0);
+  }
+}
+
+/// Keep every frame in bounds, including InteractiveViewer's pinch animation.
+class _PageTransform extends TransformationController {
+  _PageBounds? bounds;
+
+  void updateBounds(_PageBounds next) {
+    bounds = next;
+    super.value = next.constrain(value);
+  }
+
+  @override
+  set value(Matrix4 matrix) =>
+      super.value = bounds?.constrain(matrix) ?? matrix;
+}
+
+class _PageImageRow extends RenderFlex {
+  _PageImageRow(TextDirection? direction, this.report)
+      : super(textDirection: direction);
+
+  final ValueChanged<_PageBounds> report;
+  _PageBounds? _lastBounds;
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    Rect? content;
+    for (var image = firstChild; image != null; image = childAfter(image)) {
+      final data = image.parentData! as FlexParentData;
+      final slot = data.offset & image.size;
+      // Expanded forces the slot width. Loose constraints recover the decoded
+      // aspect ratio, including for small images upscaled by BoxFit.contain.
+      final natural = image.getDryLayout(image.constraints.loosen());
+      final fitted =
+          applyBoxFit(BoxFit.contain, natural, slot.size).destination;
+      final rect = Alignment.center.inscribe(fitted, slot);
+      content = content?.expandToInclude(rect) ?? rect;
+    }
+    if (content == null || content.isEmpty) return;
+    if (_lastBounds?.viewport == size && _lastBounds?.image == content) return;
+    final bounds = _PageBounds(Size.copy(size), content);
+    _lastBounds = bounds;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (attached && _lastBounds == bounds) report(bounds);
+    });
+  }
+}
 
 /// Zooms the visible reading area without changing the layout of its pages.
 class ComicReaderViewport extends StatefulWidget {
@@ -47,8 +145,9 @@ class ComicReaderViewport extends StatefulWidget {
 
 class _ComicReaderViewportState extends State<ComicReaderViewport>
     with TickerProviderStateMixin {
-  final _transform = TransformationController();
+  final _transform = _PageTransform();
   final _pageTransforms = <Object, Matrix4>{};
+  final _pageBounds = <Object, _PageBounds>{};
   final _pointers = <int>{};
   final _pan = ComicReaderPan();
   late final ComicReaderPanMomentum _momentum;
@@ -57,6 +156,7 @@ class _ComicReaderViewportState extends State<ComicReaderViewport>
   late Animation<Matrix4> _zoomTransition;
   Offset _doubleTapPosition = Offset.zero;
   Offset _dragDelta = Offset.zero;
+  double _pageDragSign = 0;
   bool _zoomed = false;
   bool _pinching = false;
   bool _scrolling = false;
@@ -85,6 +185,7 @@ class _ComicReaderViewportState extends State<ComicReaderViewport>
         oldWidget.zoomEnabled != widget.zoomEnabled) {
       if (layoutChanged) {
         _pageTransforms.clear();
+        _pageBounds.clear();
       } else if (oldWidget.zoomEnabled && !_restoreAfterScroll) {
         if (_zoomed) {
           _pageTransforms[oldWidget.pageKey] = _transform.value.clone();
@@ -99,6 +200,7 @@ class _ComicReaderViewportState extends State<ComicReaderViewport>
       if (layoutChanged || !widget.zoomEnabled) _scrolling = false;
       final saved = widget.zoomEnabled ? _pageTransforms[widget.pageKey] : null;
       _restoreAfterScroll = saved != null && _scrolling;
+      _transform.bounds = _pageBounds[widget.pageKey];
       _transform.value = _restoreAfterScroll
           ? Matrix4.identity()
           : saved?.clone() ?? Matrix4.identity();
@@ -138,6 +240,7 @@ class _ComicReaderViewportState extends State<ComicReaderViewport>
     _pointers.add(event.pointer);
     if (_zoomed && widget.zoomEnabled && _pointers.length == 1) {
       _dragDelta = Offset.zero;
+      _pageDragSign = 0;
       _pan.begin(event, MediaQuery.maybeGestureSettingsOf(context));
     }
     if (widget.zoomEnabled && _pointers.length == 2 && !_pinching) {
@@ -156,10 +259,15 @@ class _ComicReaderViewportState extends State<ComicReaderViewport>
     if (delta == null) return;
     _stopZoomAnimation();
     _pageSlide.stop();
+    // A turn owns the rest of this drag, even if the finger pulls the
+    // preview all the way back. A new touch can pan the image again.
+    if (_pageDragSign == 0) _pageDragSign = _pageSlide.value.sign;
+    if (_pageDragSign != 0) {
+      _slidePageBy(delta.dx);
+      return;
+    }
     _dragDelta += delta;
-    _dragPan(delta,
-        canSlide:
-            _pageSlide.value != 0 || _dragDelta.dx.abs() > _dragDelta.dy.abs());
+    _dragPan(delta, canSlide: _dragDelta.dx.abs() > _dragDelta.dy.abs());
   }
 
   void _onPointerUp(PointerUpEvent event) {
@@ -189,7 +297,10 @@ class _ComicReaderViewportState extends State<ComicReaderViewport>
   void _onInteractionUpdate(ScaleUpdateDetails details) {
     // Pointer drags are handled from the first movement. The viewer still
     // handles pinches and supplies trackpad deltas without a down event.
-    if (_zoomed && _pointers.isEmpty && details.scale == 1) {
+    if (_zoomed &&
+        _pointers.isEmpty &&
+        details.scale == 1 &&
+        _pageSlide.value == 0) {
       _dragPan(details.focalPointDelta, canSlide: false);
     }
   }
@@ -199,9 +310,10 @@ class _ComicReaderViewportState extends State<ComicReaderViewport>
     return Offset(position.x, position.y);
   }
 
-  Offset _minimumPan(Size size) {
-    final travel = kComicReaderFitScale - _transform.value.getMaxScaleOnAxis();
-    return Offset(size.width * travel, size.height * travel);
+  Rect get _panBounds {
+    final size = context.size!;
+    final bounds = _transform.bounds ?? _PageBounds(size, Offset.zero & size);
+    return bounds.panBounds(_transform.value.getMaxScaleOnAxis());
   }
 
   void _setPanPosition(Offset position) {
@@ -211,26 +323,37 @@ class _ComicReaderViewportState extends State<ComicReaderViewport>
   }
 
   void _dragPan(Offset delta, {required bool canSlide}) {
-    final size = context.size!;
-    final minimum = _minimumPan(size);
-    // Use each movement to pan the image first. Only movement past its
-    // edge slides the page, so reversing the drag closes the gap first.
-    final proposed = _panPosition + Offset(_pageSlide.value, 0) + delta;
-    final pan = Offset(
-      proposed.dx.clamp(minimum.dx, 0),
-      proposed.dy.clamp(minimum.dy, 0),
-    );
-    _setPanPosition(pan);
-    final slide =
-        canSlide ? (proposed.dx - pan.dx).clamp(-size.width, size.width) : 0.0;
-    if (slide != _pageSlide.value) _pageSlide.value = slide;
+    final bounds = _panBounds;
+    final start = _panPosition;
+    final proposed = start + delta;
+    final x = proposed.dx.clamp(bounds.left, bounds.right);
+    final overflow = proposed.dx - x;
+    final turn = _isNext(overflow) ? widget.onNextPage : widget.onPreviousPage;
+    if (!canSlide || overflow == 0 || turn == null) {
+      _setPanPosition(Offset(x, proposed.dy.clamp(bounds.top, bounds.bottom)));
+      return;
+    }
+
+    // A diagonal movement can cross the edge partway through one event.
+    // Only the part inside the image contributes to vertical panning.
+    final fraction = (x - start.dx) / delta.dx;
+    final y = start.dy + delta.dy * fraction;
+    _setPanPosition(Offset(x, y.clamp(bounds.top, bounds.bottom)));
+    _pageDragSign = overflow.sign;
+    _slidePageBy(overflow);
+  }
+
+  void _slidePageBy(double dx) {
+    final distance = (_pageSlide.value + dx) * _pageDragSign;
+    final offset = distance.clamp(0.0, context.size!.width) * _pageDragSign;
+    if (offset != _pageSlide.value) _pageSlide.value = offset;
   }
 
   void _finishDrag(Offset velocity) {
     final offset = _pageSlide.value;
     if (offset == 0) {
-      if (_animate && _zoomed) {
-        _momentum.fling(_panPosition, velocity, _minimumPan(context.size!));
+      if (_pageDragSign == 0 && _animate && _zoomed) {
+        _momentum.fling(_panPosition, velocity, _panBounds);
       }
       return;
     }
@@ -342,13 +465,34 @@ class _ComicReaderViewportState extends State<ComicReaderViewport>
     final saved = !_zoomed && (pageKey != widget.pageKey || _restoreAfterScroll)
         ? _pageTransforms[pageKey]
         : null;
-    return ClipRect(
-      child: Transform(
-        transform: saved ?? Matrix4.identity(),
-        alignment: Alignment.topLeft,
-        child: child,
+    return NotificationListener<_PageBounds>(
+      key: ValueKey((widget.resetToken, pageKey)),
+      onNotification: (bounds) => _onPageBounds(pageKey, bounds),
+      child: ClipRect(
+        child: Transform(
+          transform: saved ?? Matrix4.identity(),
+          alignment: Alignment.topLeft,
+          child: child,
+        ),
       ),
     );
+  }
+
+  bool _onPageBounds(Object pageKey, _PageBounds bounds) {
+    _pageBounds[pageKey] = bounds;
+    if (pageKey == widget.pageKey) {
+      _momentum.stop();
+      _transform.updateBounds(bounds);
+    }
+    // A preloaded page can finish decoding after the reader has left it.
+    final saved = _pageTransforms[pageKey];
+    if (saved != null) {
+      final corrected = bounds.constrain(saved);
+      if (corrected != saved) {
+        setState(() => _pageTransforms[pageKey] = corrected);
+      }
+    }
+    return true;
   }
 
   @override

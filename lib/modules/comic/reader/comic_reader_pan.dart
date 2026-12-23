@@ -1,3 +1,5 @@
+import 'dart:ui' show Rect;
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/scheduler.dart';
@@ -74,12 +76,12 @@ class ComicReaderPanMomentum {
   late final Ticker _ticker;
   late FrictionSimulation _horizontal;
   late FrictionSimulation _vertical;
-  Offset _minimum = Offset.zero;
+  Rect _bounds = Rect.zero;
 
-  void fling(Offset position, Offset velocity, Offset minimum) {
+  void fling(Offset position, Offset velocity, Rect bounds) {
     stop();
     if (velocity.distance < kMinFlingVelocity) return;
-    _minimum = minimum;
+    _bounds = bounds;
     _horizontal = _simulation(position.dx, velocity.dx);
     _vertical = _simulation(position.dy, velocity.dy);
     _ticker.start();
@@ -97,8 +99,8 @@ class ComicReaderPanMomentum {
     final time = elapsed.inMicroseconds / Duration.microsecondsPerSecond;
     final x = _horizontal.x(time);
     final y = _vertical.x(time);
-    final clampedX = x.clamp(_minimum.dx, 0).toDouble();
-    final clampedY = y.clamp(_minimum.dy, 0).toDouble();
+    final clampedX = x.clamp(_bounds.left, _bounds.right);
+    final clampedY = y.clamp(_bounds.top, _bounds.bottom);
     onPosition(Offset(clampedX, clampedY));
     if ((x != clampedX || _horizontal.isDone(time)) &&
         (y != clampedY || _vertical.isDone(time))) {

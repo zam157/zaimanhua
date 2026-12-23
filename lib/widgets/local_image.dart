@@ -6,6 +6,7 @@ class LocalImage extends StatefulWidget {
   final String path;
   final double? width;
   final double? height;
+  final double? placeholderHeight;
   final BoxFit? fit;
   final double borderRadius;
   final bool progress;
@@ -13,6 +14,7 @@ class LocalImage extends StatefulWidget {
   const LocalImage(this.path,
       {this.width,
       this.height,
+      this.placeholderHeight,
       this.fit = BoxFit.cover,
       this.borderRadius = 0,
       this.progress = false,
@@ -30,6 +32,7 @@ class _LocalImageState extends State<LocalImage> {
   Widget build(BuildContext context) {
     if (widget.path.isEmpty) {
       return Container(
+        height: widget.placeholderHeight,
         decoration: BoxDecoration(
           color: Colors.grey.withValues(alpha: .1),
         ),
@@ -49,6 +52,7 @@ class _LocalImageState extends State<LocalImage> {
         width: widget.width,
         errorBuilder: (_, error, stack) {
           return Container(
+            height: widget.placeholderHeight,
             decoration: BoxDecoration(
               color: Colors.grey.withValues(alpha: .1),
             ),
@@ -61,8 +65,9 @@ class _LocalImageState extends State<LocalImage> {
         },
         frameBuilder: (context, child, frame, synchronous) {
           if (frame == null) {
-            return const Center(
-              child: CircularProgressIndicator(),
+            return SizedBox(
+              height: widget.placeholderHeight,
+              child: const Center(child: CircularProgressIndicator()),
             );
           }
 

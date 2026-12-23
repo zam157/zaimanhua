@@ -142,8 +142,8 @@ class _ComicStripViewportState extends State<ComicStripViewport>
     final velocity = _pan.end(event);
     _onPointerEnd(event);
     if (velocity != null && _animate) {
-      _momentum.fling(
-          Offset(_x, 0), Offset(velocity.dx, 0), Offset(_minimumX, 0));
+      _momentum.fling(Offset(_x, 0), Offset(velocity.dx, 0),
+          Rect.fromLTRB(_minimumX, 0, 0, 0));
     }
   }
 
