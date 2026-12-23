@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_swiper_view/flutter_swiper_view.dart';
+import 'package:zai_x/widgets/banner_swiper.dart';
 import 'package:zai_x/widgets/net_image.dart';
 
 class RecommendationBanner extends StatelessWidget {
@@ -23,20 +24,18 @@ class RecommendationBanner extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 12),
       child: LayoutBuilder(builder: (context, constraints) {
         // Preserve the original artwork ratio while showing more cards on wide screens.
-        final height = (constraints.maxWidth / (75 / 40)).clamp(0.0, 280.0);
-        final fraction = constraints.maxWidth == 0
-            ? 1.0
-            : height * (75 / 40) / constraints.maxWidth;
+        const ratio = 75 / 40;
+        const maxWidth = 280 * ratio;
+        final wide = constraints.maxWidth > maxWidth;
         return SizedBox(
-          height: height,
-          child: Swiper(
+          height: (wide ? maxWidth : constraints.maxWidth) / ratio,
+          child: BannerSwiper(
             itemCount: images.length,
-            loop: images.length > 1,
-            autoplay: autoplay && images.length > 1,
-            viewportFraction: fraction,
+            autoplay: autoplay,
+            maxPageWidth: maxWidth,
             onTap: onSelected,
             itemBuilder: (context, index) => Padding(
-              padding: EdgeInsets.symmetric(horizontal: fraction < 1 ? 6 : 0),
+              padding: EdgeInsets.symmetric(horizontal: wide ? 6 : 0),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(10),
                 child: Stack(fit: StackFit.expand, children: [

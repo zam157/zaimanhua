@@ -5,6 +5,7 @@ import 'package:zai_x/models/news/news_tag_model.dart';
 import 'package:zai_x/modules/news/home/news_list_controller.dart';
 import 'package:zai_x/routes/app_navigator.dart';
 import 'package:zai_x/services/app_settings_service.dart';
+import 'package:zai_x/widgets/banner_swiper.dart';
 import 'package:zai_x/widgets/keep_alive_wrapper.dart';
 import 'package:zai_x/widgets/net_image.dart';
 import 'package:zai_x/widgets/page_list_view.dart';
@@ -131,9 +132,7 @@ class NewsListView extends StatelessWidget {
             aspectRatio: 75 / 40,
             child: controller.banners.isEmpty
                 ? const SizedBox()
-                : Swiper(
-                    itemWidth: 750,
-                    itemHeight: 400,
+                : BannerSwiper(
                     autoplay: !AppSettingsService.instance.eInkMode.value,
                     itemCount: controller.banners.length,
                     onTap: (i) {
