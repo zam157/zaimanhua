@@ -81,10 +81,8 @@ class ComicSubscribeView extends StatelessWidget {
                         else
                           SliverPadding(
                             padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                            sliver: SliverMasonryGrid.count(
+                            sliver: ComicSubscriptionGrid(
                               crossAxisCount: count,
-                              mainAxisSpacing: 18,
-                              crossAxisSpacing: 12,
                               itemBuilder: (context, i) =>
                                   buildItem(controller.list[i]),
                               childCount: controller.list.length,
@@ -440,6 +438,34 @@ class ComicSubscribeView extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class ComicSubscriptionGrid extends StatelessWidget {
+  const ComicSubscriptionGrid({
+    super.key,
+    required this.crossAxisCount,
+    required this.childCount,
+    required this.itemBuilder,
+  });
+
+  final int crossAxisCount;
+  final int childCount;
+  final IndexedWidgetBuilder itemBuilder;
+
+  @override
+  Widget build(BuildContext context) {
+    return SliverMasonryGrid.count(
+      crossAxisCount: crossAxisCount,
+      mainAxisSpacing: 18,
+      crossAxisSpacing: 12,
+      childCount: childCount,
+      // Keep masonry's column offsets attached to each slot. Only the inner
+      // card is keyed by comic ID, so reordering cannot carry old offsets.
+      itemBuilder: (context, index) => SizedBox(
+        child: itemBuilder(context, index),
       ),
     );
   }
