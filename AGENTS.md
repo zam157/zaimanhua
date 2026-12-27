@@ -4,6 +4,7 @@
 
 ## 开发与验证
 
+- 每次打正式包前，在 `pubspec.yaml` 中按 SemVer 递增版本。相对上一正式版，兼容修复升 PATCH，兼容新功能升 MINOR，不兼容变更升 MAJOR，低位归零。同步递增 `+` 后的 Android `versionCode`，打包后核对 APK 的版本名和版本码。Debug 包不触发升版。
 - 在仓库根目录运行 `flutter pub get`、`flutter analyze --no-fatal-infos` 和 `flutter test`。局部改动可先运行 `flutter test test/<文件名>_test.dart`。Flutter 版本以 [发布工作流](.github/workflows/build_release.yml) 为准。
 - 现有页面用 GetX 绑定控制器，业务逻辑放在控制器或服务，官方接口集中在 `lib/requests/`。新增页面先确认它属于主路由还是内容子路由，并沿用 [AppNavigator](lib/routes/app_navigator.dart) 的入口。
 - Windows 下用纯 ASCII 路径运行 Flutter 命令。功能优先验证 Android，涉及宽屏、键盘、自更新或平台插件时补做相应平台验证。修改 `lib/` 下运行时代码且已有应用在运行时，普通 UI 或方法改动做 hot reload，初始化或全局状态改动做 hot restart。
