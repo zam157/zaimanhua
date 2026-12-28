@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:material_ui/material_ui.dart' as modern;
-import 'package:zai_x/app/material_region.dart';
+import 'package:zai_x/widgets/page_app_bar.dart';
 
 class TabAppBar extends StatelessWidget implements PreferredSizeWidget {
-  static const _toolbarHeight = 64.0;
   static const _tabHeight = 56.0;
 
   final String title;
@@ -24,47 +23,40 @@ class TabAppBar extends StatelessWidget implements PreferredSizeWidget {
   }) : assert((searchLabel == null) == (onSearch == null));
 
   @override
-  Size get preferredSize => const Size.fromHeight(_toolbarHeight + _tabHeight);
+  Size get preferredSize =>
+      const Size.fromHeight(PageAppBar.toolbarHeight + _tabHeight);
 
   @override
   Widget build(BuildContext context) {
-    final background = Theme.of(context).scaffoldBackgroundColor;
-    return MaterialRegion(
-      child: LayoutBuilder(builder: (context, constraints) {
-        final colors = modern.Theme.of(context).colorScheme;
-        final wide = constraints.maxWidth >= 600;
-        final inset = wide ? 28.0 : 20.0;
-        return modern.AppBar(
-          automaticallyImplyLeading: false,
-          centerTitle: false,
-          titleSpacing: inset,
-          toolbarHeight: _toolbarHeight,
-          backgroundColor: background,
-          scrolledUnderElevation: 0,
-          title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
-          actions: [
-            if (onSearch != null)
-              if (wide)
-                modern.FilledButton.tonalIcon(
-                  onPressed: onSearch,
-                  icon: const Icon(Icons.search),
-                  label: Text(searchLabel!),
-                )
-              else
-                modern.IconButton(
-                  onPressed: onSearch,
-                  tooltip: searchLabel,
-                  icon: const Icon(Icons.search),
-                ),
-            ...actions,
-            const SizedBox(width: 8),
-          ],
-          bottom: PreferredSize(
-            preferredSize: const Size.fromHeight(_tabHeight),
-            child: SizedBox(
-              height: _tabHeight,
-              width: double.infinity,
-              child: TabBar(
+    return LayoutBuilder(builder: (context, constraints) {
+      final wide = constraints.maxWidth >= 600;
+      return PageAppBar(
+        title: title,
+        automaticallyImplyLeading: false,
+        actions: [
+          if (onSearch != null)
+            if (wide)
+              modern.FilledButton.tonalIcon(
+                onPressed: onSearch,
+                icon: const Icon(Icons.search),
+                label: Text(searchLabel!),
+              )
+            else
+              modern.IconButton(
+                onPressed: onSearch,
+                tooltip: searchLabel,
+                icon: const Icon(Icons.search),
+              ),
+          ...actions,
+        ],
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(_tabHeight),
+          child: SizedBox(
+            height: _tabHeight,
+            width: double.infinity,
+            child: Builder(builder: (context) {
+              final colors = modern.Theme.of(context).colorScheme;
+              return TabBar(
                 controller: controller,
                 isScrollable: true,
                 tabAlignment: TabAlignment.start,
@@ -72,7 +64,8 @@ class TabAppBar extends StatelessWidget implements PreferredSizeWidget {
                 unselectedLabelColor: colors.onSurfaceVariant,
                 labelStyle:
                     const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-                labelPadding: EdgeInsets.symmetric(horizontal: inset),
+                labelPadding: EdgeInsets.symmetric(
+                    horizontal: PageAppBar.inset(constraints.maxWidth)),
                 indicator: UnderlineTabIndicator(
                   borderSide: BorderSide(width: 3, color: colors.primary),
                   borderRadius: BorderRadius.circular(3),
@@ -83,11 +76,11 @@ class TabAppBar extends StatelessWidget implements PreferredSizeWidget {
                 tabs: [
                   for (final text in tabs) Tab(text: text, height: _tabHeight)
                 ],
-              ),
-            ),
+              );
+            }),
           ),
-        );
-      }),
-    );
+        ),
+      );
+    });
   }
 }

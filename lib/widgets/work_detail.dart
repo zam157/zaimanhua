@@ -7,6 +7,7 @@ import 'package:zai_x/app/controller/base_controller.dart';
 import 'package:zai_x/app/i18n.dart';
 import 'package:zai_x/app/material_region.dart';
 import 'package:zai_x/widgets/net_image.dart';
+import 'package:zai_x/widgets/page_app_bar.dart';
 import 'package:zai_x/widgets/status/app_error_widget.dart';
 import 'package:zai_x/widgets/status/app_loadding_widget.dart';
 
@@ -38,15 +39,13 @@ class WorkDetail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => host.Scaffold(
-        appBar: host.AppBar(
-            title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
-            actions: [
-              if (favorite != null) favorite!,
-              host.IconButton(
-                  tooltip: '分享'.i18n,
-                  onPressed: onShare,
-                  icon: const Icon(Icons.share_outlined)),
-            ]),
+        appBar: PageAppBar(title: title, actions: [
+          if (favorite != null) favorite!,
+          IconButton(
+              tooltip: '分享'.i18n,
+              onPressed: onShare,
+              icon: const Icon(Icons.share_outlined)),
+        ]),
         body: MaterialRegion(child: Obx(() {
           if (controller.pageLoadding.value) return const AppLoaddingWidget();
           if (controller.pageError.value) {

@@ -4,6 +4,7 @@
 
 ## 开发与验证
 
+- 后续页面改版时，顶栏与首页保持相同的高度、标题排版、配色和操作区间距。标准顶栏可用 [PageAppBar](lib/widgets/page_app_bar.dart)，特殊交互按需独立布局，保留页面原有的返回和操作行为。
 - UI 改版以 Material 3 设计规范为依据。先梳理页面的主要任务、信息层级、操作位置和不同宽度下的排版，可以重新设计布局，不限于替换组件。保留用户已确认的设计与业务行为，检查明暗主题、窄屏大字号和宽屏效果。
 
 - 测试包默认在本地构建，不主动触发 GitHub Actions 测试构建。Android 默认使用 `flutter build apk --debug --target-platform android-arm64`，保留独立的 `.debug` 包名。正式 APK 同样只打包 `arm64-v8a`。

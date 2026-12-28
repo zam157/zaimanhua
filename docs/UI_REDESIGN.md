@@ -13,7 +13,7 @@
 ### 导航、首页与搜索进度
 
 - [AppNavigation](../lib/widgets/app_navigation.dart) 用同一份目的地顺序渲染底栏和侧栏。窗口宽度达到 840 时使用侧栏。点击位置需映射回控制器的页面编号，尤其要覆盖启用画廊后的顺序。
-- 漫画、轻小说、书架和资讯共用 [TabAppBar](../lib/widgets/tab_appbar.dart)，保留宿主 TabController。漫画和轻小说共用推荐分区、封面卡片和搜索入口。更新、排行共用 [DiscoveryList](../lib/widgets/discovery_list.dart)，始终按数据顺序逐行排列，排名显示在封面上。分类共用 [DiscoveryCategories](../lib/widgets/discovery_categories.dart)，漫画保留本地插画回退。专题合集和资讯列表也已改用填充卡片。
+- 漫画、轻小说、书架和资讯继续使用 [TabAppBar](../lib/widgets/tab_appbar.dart) 和宿主 TabController。它和作品详情通过 [PageAppBar](../lib/widgets/page_app_bar.dart) 统一顶栏样式，搜索和页签由 TabAppBar 管理。漫画和轻小说共用推荐分区、封面卡片和搜索入口。更新、排行共用 [DiscoveryList](../lib/widgets/discovery_list.dart)，始终按数据顺序逐行排列，排名显示在封面上。分类共用 [DiscoveryCategories](../lib/widgets/discovery_categories.dart)，漫画保留本地插画回退。专题合集和资讯列表也已改用填充卡片。
 - 运行 `flutter test --dart-define=DISCOVERY_PREVIEW=true test/book_list_layout_test.dart` 可用本地插画生成 `build/rank-360.png` 和 `build/rank-1200.png`。分类、资讯和专题回归分别见 `discovery_categories_test.dart`、`recommendation_layout_test.dart`、`special_pages_layout_test.dart`。
 - [DiscoverySearch](../lib/widgets/discovery_search.dart) 按任务区分输入、建议和结果。搜索框最大宽度为 800，建议与历史在 840 起并排显示，结果区最大宽度为 1320。官方结果和本地索引按可用宽度及字号共用列数规则。关键词、历史、AI 会话和漫画本地索引由原控制器处理。清空输入时需要主动通知控制器重新显示历史。
 - 回归时运行 `flutter test test/material_discovery_test.dart test/recommendation_layout_test.dart`，再用真机检查键盘收起、返回、切换搜索模式和打开详情。

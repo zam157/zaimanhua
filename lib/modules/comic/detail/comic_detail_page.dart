@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart' as host;
 import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
 import 'package:remixicon/remixicon.dart';
@@ -40,7 +39,7 @@ class ComicDetailPage extends StatelessWidget {
           resume: history == null
               ? null
               : '${history.chapterName} · 第${history.page}页'.i18n,
-          favorite: host.IconButton(
+          favorite: IconButton(
               tooltip: '本机收藏'.i18n,
               onPressed: controller.favorited.value
                   ? controller.cancelFavorite

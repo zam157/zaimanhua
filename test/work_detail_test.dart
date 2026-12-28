@@ -114,13 +114,22 @@ void main() {
               modern.GlobalMaterialLocalizations.delegate
             ],
             theme: width == 1200 ? AppStyle.darkTheme : AppStyle.lightTheme,
-            home: MediaQuery(
+            home: const Scaffold()));
+        final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+        navigator.push(MaterialPageRoute<void>(
+            builder: (_) => MediaQuery(
                 data: MediaQueryData(
                     size: tester.view.physicalSize,
                     textScaler: TextScaler.linear(width == 320 ? 1.8 : 1)),
                 child: RepaintBoundary(key: _shot, child: child))));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
+        final bar = tester.widget<modern.AppBar>(find.byType(modern.AppBar));
+        expect(bar.toolbarHeight, 64);
+        expect(bar.centerTitle, isFalse);
+        expect(bar.bottom, isNull);
+        expect(find.byType(modern.BackButton), findsOneWidget);
+        expect(find.byTooltip('分享'), findsOneWidget);
         if (_preview) {
           final boundary =
               tester.renderObject<RenderRepaintBoundary>(find.byKey(_shot));
@@ -193,6 +202,9 @@ void main() {
       await tester.tap(find.text('标记为已读'));
       await tester.pumpAndSettle();
       expect(comic.readChapterIds, contains(0));
+      await tester.tap(find.byType(modern.BackButton));
+      await tester.pumpAndSettle();
+      expect(find.byType(WorkDetail), findsNothing);
       final novel = _Novel();
       novel.detail.value
         ..novelId = 2
