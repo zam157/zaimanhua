@@ -150,17 +150,15 @@ class NovelDownloadedDetailController extends GetxController {
     editMode.value = false;
   }
 
-  var isSelectAll = false;
+  bool get isSelectAll =>
+      selectItems.isNotEmpty && selectItems.length == info.chapterCount;
+
   void selectAll() {
     if (isSelectAll) {
       selectItems.clear();
-      isSelectAll = false;
-      return;
+    } else {
+      selectItems.addAll(info.volumes.expand((volume) => volume.chapters));
     }
-    for (var volume in info.volumes) {
-      selectItems.addAll(volume.chapters);
-    }
-    isSelectAll = true;
   }
 
   void delete() {

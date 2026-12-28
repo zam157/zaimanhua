@@ -61,7 +61,9 @@ v2.6.0 通过 flutter_smart_dialog 间接锁定 material_ui 1.1.1，试点分支
 
 - 第三阶段首批覆盖漫画与轻小说详情、章节目录和「我的」主页。详情页共用 [WorkDetail](../lib/widgets/work_detail.dart)，可用宽度达到 900 且字号不超过 1.5 倍时并排展示作品信息和目录。阅读按钮固定在底部，首卷为空时跳过空卷。
 - 用 `flutter test --dart-define=DETAIL_PREVIEW=true test/work_detail_test.dart` 生成离线预览，图片位于 `build/`。用 `flutter test test/user_home_layout_test.dart` 检查个人中心。真机复核续读位置、订阅、长按章节和返回路径。
-- 评论、历史、下载、登录、设置和外部源列表分批跟进，阅读器仍归第四阶段。
+- 第二批覆盖作品评论与回复、本地和云端浏览记录、漫画与小说的下载队列和离线目录。评论保留单列阅读，历史和下载按容器宽度分列。离线删除须确认选中数量，取消后保留选择。
+- 用 `flutter test --dart-define=ACTIVITY_PREVIEW=true test/material_activity_test.dart` 生成评论卡片、阅读记录、任务和选章的离线样本预览。真实账号的评论发布、云端分页、断网恢复和文件删除需另行实机验证。
+- 登录、设置和外部源列表分批跟进，阅读器仍归第四阶段。
 
 ## 4. 分阶段交付
 

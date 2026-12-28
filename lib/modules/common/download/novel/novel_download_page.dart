@@ -1,3 +1,4 @@
+import 'package:zai_x/widgets/tab_appbar.dart';
 import 'package:flutter/material.dart';
 import 'package:zai_x/modules/common/download/novel/novel_downloaded_view.dart';
 import 'package:zai_x/modules/common/download/novel/novel_downloading_view.dart';
@@ -14,30 +15,18 @@ class NovelDownloadPage extends StatelessWidget {
       length: 2,
       initialIndex: type,
       child: Scaffold(
-        appBar: AppBar(
-          title: Container(
-            alignment: Alignment.center,
-            padding: const EdgeInsets.only(right: 56),
-            child: TabBar(
-              isScrollable: true,
-              tabAlignment: TabAlignment.start,
-              indicatorSize: TabBarIndicatorSize.label,
-              indicatorColor: Theme.of(context).colorScheme.primary,
-              labelColor: Theme.of(context).colorScheme.primary,
-              unselectedLabelColor:
-                  Get.isDarkMode ? Colors.white70 : Colors.black87,
-              tabs: [
-                Tab(text: "已完成".i18n),
-                Obx(
-                  () => Tab(
-                      text: NovelDownloadService.instance.taskQueues.isEmpty
-                          ? "下载中".i18n
-                          : "下载中(${NovelDownloadService.instance.taskQueues.length})".i18n),
-                )
-              ],
-            ),
-          ),
-        ),
+        appBar: PreferredSize(
+            preferredSize: TabAppBar.size,
+            child: Obx(() {
+              final count = NovelDownloadService.instance.taskQueues.length;
+              return TabAppBar(
+                  title: '小说下载'.i18n,
+                  automaticallyImplyLeading: true,
+                  tabs: [
+                    '已完成'.i18n,
+                    count == 0 ? '下载中'.i18n : '下载中($count)'.i18n
+                  ]);
+            })),
         body: const TabBarView(
           children: [
             NovelDownloadedView(),

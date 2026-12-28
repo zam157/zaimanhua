@@ -157,19 +157,15 @@ class ComicDownloadedDetailController extends GetxController {
     editMode.value = false;
   }
 
-  var isSelectAll = false;
+  bool get isSelectAll =>
+      selectItems.isNotEmpty && selectItems.length == info.chapterCount;
+
   void selectAll() {
     if (isSelectAll) {
       selectItems.clear();
-      isSelectAll = false;
-      return;
+    } else {
+      selectItems.addAll(info.volumes.expand((volume) => volume.chapters));
     }
-    for (var volume in info.volumes) {
-      for (var chapter in volume.chapters) {
-        selectItems.add(chapter);
-      }
-    }
-    isSelectAll = true;
   }
 
   void delete() {
