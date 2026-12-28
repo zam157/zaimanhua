@@ -15,6 +15,7 @@ import 'package:zai_x/widgets/custom_header.dart';
 import 'package:zai_x/widgets/chapter_swipe_boundary.dart';
 import 'package:zai_x/widgets/local_image.dart';
 import 'package:zai_x/widgets/net_image.dart';
+import 'package:zai_x/widgets/reader_icon_button.dart';
 import 'package:zai_x/widgets/status/app_error_widget.dart';
 import 'package:zai_x/widgets/status/app_loadding_widget.dart';
 import 'package:get/get.dart';
@@ -133,13 +134,13 @@ class ComicReaderPage extends GetView<ComicReaderController> {
                     padding: EdgeInsets.only(top: AppStyle.statusBarHeight),
                     child: Row(
                       children: [
-                        IconButton(
+                        ReaderIconButton(
                           onPressed: Get.back,
                           icon: const Icon(Icons.arrow_back),
                         ),
                         AppStyle.hGap12,
                         if (controller.externalSource != null)
-                          Obx(() => IconButton(
+                          Obx(() => ReaderIconButton(
                                 tooltip: '收藏'.i18n,
                                 onPressed:
                                     controller.externalSource!.toggleFavorite,
@@ -191,7 +192,7 @@ class ComicReaderPage extends GetView<ComicReaderController> {
                             child: Row(
                               children: [
                                 Expanded(
-                                  child: IconButton(
+                                  child: ReaderIconButton(
                                     onPressed: controller.forwardChapter,
                                     icon: const Icon(Remix.skip_back_line),
                                   ),
@@ -202,7 +203,7 @@ class ComicReaderPage extends GetView<ComicReaderController> {
                                             .comicReaderShowViewPoint.value &&
                                         controller.supportsComments,
                                     child: Expanded(
-                                      child: IconButton(
+                                      child: ReaderIconButton(
                                         onPressed: controller.showComment,
                                         icon: Badge(
                                           label: Text(
@@ -218,19 +219,19 @@ class ComicReaderPage extends GetView<ComicReaderController> {
                                   ),
                                 ),
                                 Expanded(
-                                  child: IconButton(
+                                  child: ReaderIconButton(
                                     onPressed: controller.showMenu,
                                     icon: const Icon(Remix.file_list_line),
                                   ),
                                 ),
                                 Expanded(
-                                  child: IconButton(
+                                  child: ReaderIconButton(
                                     onPressed: controller.showSettings,
                                     icon: const Icon(Remix.settings_line),
                                   ),
                                 ),
                                 Expanded(
-                                  child: IconButton(
+                                  child: ReaderIconButton(
                                     onPressed: controller.nextChapter,
                                     icon: const Icon(Remix.skip_forward_line),
                                   ),
