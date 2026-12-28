@@ -161,11 +161,7 @@ class NovelDetailControler extends BaseController {
 
   /// 开始/继续阅读
   void read() {
-    if (detail.value.volume.isEmpty) {
-      SmartDialog.showToast("没有可阅读的章节".i18n);
-      return;
-    }
-    if (detail.value.volume.first.chapters.isEmpty) {
+    if (!detail.value.volume.any((v) => v.chapters.isNotEmpty)) {
       SmartDialog.showToast("没有可阅读的章节".i18n);
       return;
     }

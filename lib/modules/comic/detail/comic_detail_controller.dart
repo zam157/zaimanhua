@@ -253,11 +253,7 @@ class ComicDetailControler extends BaseController {
 
   /// 开始/继续阅读
   void read() {
-    if (detail.value.volumes.isEmpty) {
-      SmartDialog.showToast("没有可阅读的章节".i18n);
-      return;
-    }
-    if (detail.value.volumes.first.chapters.isEmpty) {
+    if (!detail.value.volumes.any((v) => v.chapters.isNotEmpty)) {
       SmartDialog.showToast("没有可阅读的章节".i18n);
       return;
     }
@@ -298,7 +294,7 @@ class ComicDetailControler extends BaseController {
 
   void readStart() {
     //从头开始
-    var volume = detail.value.volumes.first;
+    var volume = detail.value.volumes.firstWhere((v) => v.chapters.isNotEmpty);
     var chapters = List<ComicDetailChapterItem>.from(volume.chapters);
     //正序
     chapters.sort((a, b) => a.chapterOrder.compareTo(b.chapterOrder));
