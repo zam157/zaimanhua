@@ -257,9 +257,12 @@ class ComicReaderPage extends GetView<ComicReaderController> {
       final detail = controller.detail.value;
       final direction = controller.direction.value;
       final vertical = direction == ReaderDirection.kUpToDown;
-      final ready = detail.chapterId != 0 &&
-          !controller.pageLoadding.value &&
-          !controller.pageError.value;
+      // An empty list would consume initialScrollIndex before the chapter arrives.
+      if (detail.pageUrls.isEmpty ||
+          controller.pageLoadding.value ||
+          controller.pageError.value) {
+        return const SizedBox.shrink();
+      }
       final animateZoom = !controller.settings.eInkMode.value;
       final zone = controller.settings.comicReaderTapZone.value / 100;
       void onTap(double x) {
@@ -273,14 +276,11 @@ class ComicReaderPage extends GetView<ComicReaderController> {
       }
 
       if (vertical) {
-        return Offstage(
-          offstage: detail.chapterId == 0,
-          child: ComicStripViewport(
-            zoomEnabled: ready,
-            animateZoom: animateZoom,
-            onTap: onTap,
-            builder: (_, scrollLocked) => Obx(() => buildVertical(scrollLocked)),
-          ),
+        return ComicStripViewport(
+          zoomEnabled: true,
+          animateZoom: animateZoom,
+          onTap: onTap,
+          builder: (_, scrollLocked) => Obx(() => buildVertical(scrollLocked)),
         );
       }
 
@@ -291,46 +291,43 @@ class ComicReaderPage extends GetView<ComicReaderController> {
       final page = dual ? controller.currentGroupIndex : index;
       final pageCount = dual ? groups.length : detail.pageUrls.length;
       final chapter = controller.chapterIndex.value;
-      return Offstage(
-        offstage: detail.chapterId == 0,
-        child: ComicReaderViewport(
-          zoomEnabled: ready &&
-              index >= 0 &&
-              index < detail.pageUrls.length &&
-              detail.pageUrls[index] != 'TC',
-          resetToken: (
-            direction,
-            dual,
-            controller.coverAlone,
-            size,
-          ),
-          pageKey: (
-            detail.chapterId,
-            dual && page < groups.length ? groups[page].first : index,
-          ),
-          animateZoom: animateZoom,
-          reverse: reverse,
-          onPreviousPage: page > 0 || chapter > 0
-              ? () => controller.forwardPage(anime: false)
-              : null,
-          onNextPage: page < pageCount - 1 ||
-                  chapter < controller.chapters.length - 1
-              ? () => controller.nextPage(anime: false)
-              : null,
-          previewBuilder: (next) {
-            final adjacent = page + (next ? 1 : -1);
-            if (adjacent < 0 || adjacent >= pageCount) return null;
-            final pages = dual ? groups[adjacent] : [adjacent];
-            final first = pages.first;
-            final urls = detail.pageUrls;
-            if (first >= urls.length || urls[first] == 'TC') return null;
-            final child = buildPageGroup(pages, urls, reverse, reportLoaded: false);
-            return (pageKey: (detail.chapterId, first), child: child);
-          },
-          onTap: onTap,
-          builder: (_, scrollLocked, decoratePage) => Obx(
-            () => buildHorizontal(scrollLocked, decoratePage),
-          ),
+      return ComicReaderViewport(
+        zoomEnabled: index >= 0 &&
+            index < detail.pageUrls.length &&
+            detail.pageUrls[index] != 'TC',
+        resetToken: (
+          direction,
+          dual,
+          controller.coverAlone,
+          size,
+        ),
+        pageKey: (
+          detail.chapterId,
+          dual && page < groups.length ? groups[page].first : index,
+        ),
+        animateZoom: animateZoom,
+        reverse: reverse,
+        onPreviousPage: page > 0 || chapter > 0
+            ? () => controller.forwardPage(anime: false)
+            : null,
+        onNextPage:
+            page < pageCount - 1 || chapter < controller.chapters.length - 1
+                ? () => controller.nextPage(anime: false)
+                : null,
+        previewBuilder: (next) {
+          final adjacent = page + (next ? 1 : -1);
+          if (adjacent < 0 || adjacent >= pageCount) return null;
+          final pages = dual ? groups[adjacent] : [adjacent];
+          final first = pages.first;
+          final urls = detail.pageUrls;
+          if (first >= urls.length || urls[first] == 'TC') return null;
+          final child =
+              buildPageGroup(pages, urls, reverse, reportLoaded: false);
+          return (pageKey: (detail.chapterId, first), child: child);
+        },
+        onTap: onTap,
+        builder: (_, scrollLocked, decoratePage) => Obx(
+          () => buildHorizontal(scrollLocked, decoratePage),
         ),
       );
     });
@@ -356,9 +353,13 @@ class ComicReaderPage extends GetView<ComicReaderController> {
             !controller.isLongComic && (mode == 2 || (mode == 1 && wide));
         if (shouldDual != controller.dualPageActive.value) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
-            controller.setDualPageActive(shouldDual);
+            if (generation == controller.pageGeneration) {
+              controller.setDualPageActive(shouldDual);
+            }
           });
+          return const SizedBox.shrink();
         }
+        final pager = controller.preloadPageController;
         return Obx(() => ChapterSwipeBoundary(
               key: ValueKey(generation),
               enabled: !scrollLocked && !controller.pageLoadding.value,
@@ -370,10 +371,12 @@ class ComicReaderPage extends GetView<ComicReaderController> {
               onPrevious: () => controller.forwardChapter(toLastPage: true),
               onNext: controller.nextChapter,
               child: PreloadPageView.builder(
-                controller: controller.preloadPageController,
+                key: ObjectKey(pager),
+                controller: pager,
                 onPageChanged: (e) {
                   if (controller.isClosed ||
-                      generation != controller.pageGeneration) {
+                      generation != controller.pageGeneration ||
+                      pager != controller.preloadPageController) {
                     return;
                   }
                   if (dualActive && e < groups.length) {
@@ -441,12 +444,14 @@ class ComicReaderPage extends GetView<ComicReaderController> {
   Widget buildPageImage(String url, int page,
       {bool vertical = false, bool reportLoaded = true}) {
     final generation = controller.pageGeneration;
-    final loaded =
-        reportLoaded ? () => controller.onPageImageLoaded(generation, page) : null;
+    final loaded = reportLoaded
+        ? () => controller.onPageImageLoaded(generation, page)
+        : null;
     final fit = vertical ? BoxFit.fitWidth : BoxFit.contain;
     // Reserve space only until decoding. Short strips must meet edge to edge.
     final placeholderHeight = vertical ? 200.0 : null;
-    return controller.detail.value.isLocal
+    final chapter = controller.detail.value;
+    return chapter.isLocal
         ? LocalImage(url,
             key: ValueKey('$generation:$page:$url'),
             fit: fit,
@@ -455,7 +460,9 @@ class ComicReaderPage extends GetView<ComicReaderController> {
         : NetImage(
             url,
             headers: controller.imageHeaders,
-            key: ValueKey('$generation:$page:$url'),
+            key: ValueKey((generation, page)),
+            retrySignal: controller.imageRetry,
+            resolveUrl: () => chapter.pageUrls[page],
             fit: fit,
             placeholderHeight: placeholderHeight,
             progress: true,
@@ -464,6 +471,7 @@ class ComicReaderPage extends GetView<ComicReaderController> {
   }
 
   Widget buildVertical(bool scrollLocked) {
+    final urls = controller.detail.value.pageUrls;
     return EasyRefresh(
       header: MaterialHeader2(
         triggerOffset: kScrollChapterSwitchTriggerOffset,
@@ -497,17 +505,17 @@ class ComicReaderPage extends GetView<ComicReaderController> {
       onRefresh: scrollLocked ? null : () async => controller.forwardChapter(),
       onLoad: scrollLocked ? null : () async => controller.nextChapter(),
       child: ScrollablePositionedList.builder(
+        key: ValueKey(controller.pageGeneration),
+        initialScrollIndex: controller.initialIndex,
         physics: scrollLocked ? const NeverScrollableScrollPhysics() : null,
         itemScrollController: controller.itemScrollController,
-        itemCount: controller.detail.value.pageUrls.length,
+        itemCount: urls.length,
         itemPositionsListener: controller.itemPositionsListener,
         itemBuilder: (_, i) {
-          if (i == controller.detail.value.pageUrls.length - 1 &&
-              controller.detail.value.pageUrls[i] == "TC") {
+          if (urls[i] == "TC") {
             return buildViewPoints(shrinkWrap: true);
           }
-          var url = controller.detail.value.pageUrls[i];
-          return buildPageImage(url, i, vertical: true);
+          return buildPageImage(urls[i], i, vertical: true);
         },
       ),
     );

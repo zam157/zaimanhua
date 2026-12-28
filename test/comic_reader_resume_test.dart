@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart' show MaterialApp;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:hive/hive.dart';
@@ -10,6 +12,8 @@ import 'package:zai_x/models/comic/detail_info.dart';
 import 'package:zai_x/models/db/comic_history.dart';
 import 'package:zai_x/models/user/comic_history_model.dart';
 import 'package:zai_x/modules/comic/reader/comic_reader_controller.dart';
+import 'package:zai_x/modules/comic/reader/comic_reader_page.dart';
+import 'package:zai_x/app/app_constant.dart';
 import 'package:zai_x/requests/comic_request.dart';
 import 'package:zai_x/services/app_settings_service.dart';
 import 'package:zai_x/services/db_service.dart';
@@ -136,11 +140,96 @@ void main() {
       resumed.loadDetail();
       await _settleReader();
       expect(resumed.currentIndex.value, page - 1);
-      expect(resumed.lastJump, page - 1);
+      expect(resumed.preloadPageController.initialPage, page - 1);
+      expect(resumed.lastJump, isNull);
       expect(db.getComicHistory(7)!.page, page);
       resumed.onDelete();
     });
   }
+
+  for (final direction in [
+    ReaderDirection.kLeftToRight,
+    ReaderDirection.kRightToLeft,
+    ReaderDirection.kUpToDown
+  ]) {
+    testWidgets('first frame starts at saved page in direction $direction',
+        (tester) async {
+      settings.comicReaderDualPage.value = 0;
+      final reader = _Reader(_ChapterRequest());
+      reader.direction.value = direction;
+      final page = _ReadingArea(reader);
+      await tester.pumpWidget(
+          MaterialApp(home: Builder(builder: page.buildReadingArea)));
+      await tester.runAsync(() => save(8));
+      await tester.runAsync(() async {
+        reader.loadDetail();
+        await Future<void>.delayed(Duration.zero);
+      });
+      await tester.pump();
+      expect(find.text('page-7').hitTestable(), findsOneWidget);
+      expect(find.text('page-0').hitTestable(), findsNothing);
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.runAsync(() async {
+        await _settleReader();
+        reader.onDelete();
+      });
+    });
+  }
+
+  test('spread opens on the saved group without a delayed jump', () async {
+    await save(8);
+    final reader = _Reader(_ChapterRequest())..dualPageActive.value = true;
+    reader.loadDetail();
+    await Future<void>.delayed(Duration.zero);
+    expect(reader.preloadPageController.initialPage, reader.groupIndexOf(7));
+    expect(reader.preloadPageController.keepPage, isFalse);
+    reader.currentIndex.value = 9;
+    await _settleReader();
+    expect(reader.currentIndex.value, 9);
+    expect(reader.lastJump, isNull);
+    reader.onDelete();
+  });
+
+  test('resume retries and renews stale URLs without resetting progress',
+      () async {
+    settings.comicReaderShowViewPoint.value = true;
+    final request = _ChapterRequest();
+    final reader = _Reader(request)..loadDetail();
+    await _settleReader();
+    reader.currentIndex.value = 7;
+    final pager = reader.preloadPageController;
+    final fresh = _chapter()..pageUrls[9] = 'renewed';
+    request.pending = Future.value(fresh);
+    reader.didChangeAppLifecycleState(AppLifecycleState.paused);
+    reader.didChangeAppLifecycleState(AppLifecycleState.resumed);
+    expect(reader.imageRetry.value, 1);
+    expect(reader.detail.value.pageUrls[9], 'page-9');
+    await reader.resumeImages(const Duration(hours: 1));
+    expect(reader.detail.value.pageUrls[9], 'renewed');
+    expect(reader.detail.value.pageUrls.last, 'TC');
+    expect(reader.currentIndex.value, 7);
+    expect(reader.preloadPageController, same(pager));
+    expect(reader.imageRetry.value, 2);
+    reader.onDelete();
+  });
+
+  test('late image refresh cannot replace a newly loaded chapter', () async {
+    final request = _ChapterRequest();
+    final reader = _Reader(request)..loadDetail();
+    await _settleReader();
+    final pending = Completer<ComicChapterDetail>();
+    request.pending = pending.future;
+    final refresh = reader.resumeImages(const Duration(hours: 1));
+    request.pending = Future.value(_chapter());
+    reader.loadDetail();
+    await _settleReader();
+    pending.complete(_chapter()..pageUrls[0] = 'stale');
+    await refresh;
+    expect(reader.detail.value.pageUrls.first, 'page-0');
+    expect(reader.imageRetry.value, 0);
+    reader.onDelete();
+  });
 
   test('comment page resumes at the last comic image', () async {
     await save(21);
@@ -278,6 +367,18 @@ class _ChapterRequest extends ComicRequest {
     required bool useHD,
   }) =>
       pending ?? Future.value(_chapter());
+}
+
+class _ReadingArea extends ComicReaderPage {
+  const _ReadingArea(this.controller);
+
+  @override
+  final ComicReaderController controller;
+
+  @override
+  Widget buildPageImage(String url, int page,
+          {bool vertical = false, bool reportLoaded = true}) =>
+      SizedBox(height: 300, child: Center(child: Text(url)));
 }
 
 class _Reader extends ComicReaderController {

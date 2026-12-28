@@ -13,6 +13,8 @@ class NetImage extends StatefulWidget {
   final bool progress;
   final bool thumbnail;
   final VoidCallback? onLoaded;
+  final Listenable? retrySignal;
+  final String Function()? resolveUrl;
   final Map<String, String> headers;
   const NetImage(this.picUrl,
       {this.width,
@@ -23,6 +25,8 @@ class NetImage extends StatefulWidget {
       this.progress = false,
       this.thumbnail = false,
       this.onLoaded,
+      this.retrySignal,
+      this.resolveUrl,
       this.headers = const {'Referer': 'http://www.zaimanhua.com/'},
       super.key});
 
@@ -34,6 +38,19 @@ class _NetImageState extends State<NetImage>
     with SingleTickerProviderStateMixin {
   late AnimationController animationController;
   String? _notifiedUrl;
+  late String _url;
+  ExtendedImageState? _pending;
+
+  void _retry() {
+    final pending = _pending;
+    if (pending == null) return;
+    final next = widget.resolveUrl?.call() ?? widget.picUrl;
+    if (next == _url) {
+      pending.reLoadImage();
+    } else {
+      setState(() => _url = next);
+    }
+  }
 
   void _notifyLoaded() {
     final url = widget.picUrl;
@@ -47,11 +64,21 @@ class _NetImageState extends State<NetImage>
   @override
   void didUpdateWidget(covariant NetImage oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.picUrl != widget.picUrl) _notifiedUrl = null;
+    if (oldWidget.retrySignal != widget.retrySignal) {
+      oldWidget.retrySignal?.removeListener(_retry);
+      widget.retrySignal?.addListener(_retry);
+    }
+    if (oldWidget.picUrl != widget.picUrl &&
+        (widget.retrySignal == null || _pending != null)) {
+      _notifiedUrl = null;
+      _url = widget.picUrl;
+    }
   }
 
   @override
   void initState() {
+    _url = widget.picUrl;
+    widget.retrySignal?.addListener(_retry);
     animationController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 400),
@@ -61,7 +88,7 @@ class _NetImageState extends State<NetImage>
 
   @override
   Widget build(BuildContext context) {
-    var picUrl = widget.picUrl;
+    var picUrl = _url;
 
     if (picUrl.isEmpty) {
       return Container(
@@ -92,6 +119,8 @@ class _NetImageState extends State<NetImage>
         borderRadius: BorderRadius.circular(widget.borderRadius),
         child: ExtendedImage.network(
           picUrl,
+          timeLimit:
+              widget.retrySignal == null ? null : const Duration(seconds: 30),
           fit: widget.fit,
           height: widget.height,
           width: widget.width,
@@ -102,6 +131,8 @@ class _NetImageState extends State<NetImage>
           borderRadius: BorderRadius.circular(widget.borderRadius),
           headers: widget.headers,
           loadStateChanged: (e) {
+            _pending =
+                e.extendedImageLoadState == LoadState.completed ? null : e;
             if (e.extendedImageLoadState == LoadState.loading) {
               animationController.reset();
               final double? progress =
@@ -143,6 +174,15 @@ class _NetImageState extends State<NetImage>
             }
             if (e.extendedImageLoadState == LoadState.failed) {
               animationController.reset();
+              if (widget.retrySignal != null) {
+                return SizedBox(
+                  height: widget.placeholderHeight,
+                  child: Center(
+                    child: IconButton(
+                        onPressed: _retry, icon: const Icon(Icons.refresh)),
+                  ),
+                );
+              }
               return Container(
                 height: widget.placeholderHeight,
                 decoration: BoxDecoration(
@@ -175,6 +215,7 @@ class _NetImageState extends State<NetImage>
 
   @override
   void dispose() {
+    widget.retrySignal?.removeListener(_retry);
     animationController.dispose();
     super.dispose();
   }

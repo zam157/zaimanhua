@@ -35,7 +35,7 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 import 'package:zai_x/app/i18n.dart';
 import 'comic_reader_source.dart';
 
-class ComicReaderController extends BaseController {
+class ComicReaderController extends BaseController with WidgetsBindingObserver {
   final ComicReaderSource? externalSource;
   bool get supportsComments => externalSource == null;
   Map<String, String> get imageHeaders =>
@@ -66,7 +66,21 @@ class ComicReaderController extends BaseController {
   final settings = AppSettingsService.instance;
 
   /// 预加载控制器
-  final PreloadPageController preloadPageController = PreloadPageController();
+  PreloadPageController preloadPageController =
+      PreloadPageController(keepPage: false);
+
+  void _preparePager() {
+    final previous = preloadPageController;
+    preloadPageController = PreloadPageController(
+      initialPage: isDualPaging ? groupIndexOf(initialIndex) : initialIndex,
+      keepPage: false,
+    );
+    if (previous.hasClients) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => previous.dispose());
+    } else {
+      previous.dispose();
+    }
+  }
 
   /// 上下模式控制器
   final ItemScrollController itemScrollController = ItemScrollController();
@@ -153,6 +167,7 @@ class ComicReaderController extends BaseController {
 
   @override
   void onInit() {
+    WidgetsBinding.instance.addObserver(this);
     preferences.value = _preferencesStore.read(comicId);
     if (externalSource == null) _completion = ComicCompletionService.current();
     initConnectivity();
@@ -245,6 +260,8 @@ class ComicReaderController extends BaseController {
 
   @override
   void onClose() {
+    WidgetsBinding.instance.removeObserver(this);
+    imageRetry.dispose();
     _loadGeneration++;
     _layoutGeneration++;
     _pageWorker?.dispose();
@@ -369,10 +386,15 @@ class ComicReaderController extends BaseController {
       buildPageGroups();
       // 章节内容真的载入了才算看过，避免 VIP、载入失败的话被标成已读
       _markChapterRead(chapterId);
-      final targetIndex = initialIndex;
+      _preparePager();
+      // Keep the history guard, but never jump after the user can start reading.
+      final layout = _layoutGeneration;
       Future.delayed(const Duration(milliseconds: 100), () {
-        if (isClosed || generation != _loadGeneration) return;
-        jumpToPage(targetIndex);
+        if (isClosed ||
+            generation != _loadGeneration ||
+            layout != _layoutGeneration) {
+          return;
+        }
         _historyReady = true;
         markCompletedIfVisible();
         uploadHistory();
@@ -388,6 +410,66 @@ class ComicReaderController extends BaseController {
         pageLoadding.value = false;
       }
     }
+  }
+
+  final imageRetry = ValueNotifier<int>(0);
+  DateTime? _pausedAt;
+  int _refreshGeneration = 0;
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden) {
+      _pausedAt ??= DateTime.now();
+    } else if (state == AppLifecycleState.resumed && _pausedAt != null) {
+      final elapsed = DateTime.now().difference(_pausedAt!);
+      _pausedAt = null;
+      unawaited(resumeImages(elapsed));
+    }
+  }
+
+  Future<void> resumeImages(Duration elapsed) async {
+    final chapter = detail.value;
+    final refresh = ++_refreshGeneration;
+    final generation = _loadGeneration;
+    final renew = elapsed >= const Duration(minutes: 5);
+    if (renew) _prefetchedChapters.clear();
+    if (isClosed ||
+        pageLoadding.value ||
+        pageError.value ||
+        chapter.isLocal ||
+        chapter.pageUrls.isEmpty) {
+      return;
+    }
+    bool current() =>
+        !isClosed &&
+        generation == _loadGeneration &&
+        refresh == _refreshGeneration &&
+        identical(chapter, detail.value);
+    if (renew) {
+      try {
+        final fresh = await (externalSource?.load() ??
+                request.chapterDetail(
+                  comicId: comicId,
+                  chapterId: chapter.chapterId,
+                  useHD: settings.comicReaderHD.value,
+                ))
+            .timeout(const Duration(seconds: 10));
+        if (!current()) return;
+        final count = chapter.pageUrls.where((url) => url != 'TC').length;
+        // Preserve page indices, the optional comments page and mounted images.
+        if (!fresh.isLocal &&
+            fresh.chapterId == chapter.chapterId &&
+            fresh.comicId == chapter.comicId &&
+            fresh.pageUrls.length == count &&
+            fresh.pageUrls.every((url) => url.isNotEmpty && url != 'TC')) {
+          chapter.pageUrls.setRange(0, count, fresh.pageUrls);
+        }
+      } catch (_) {
+        // A temporary network failure should not replace the chapter with an error.
+      }
+    }
+    if (current()) imageRetry.value++;
   }
 
   /// 预先抓好的章节内容（章节id -> 内容）
@@ -413,13 +495,14 @@ class ComicReaderController extends BaseController {
       return;
     }
     _prefetchingChapterId = item.chapterId;
+    final refresh = _refreshGeneration;
     try {
       var result = await request.chapterDetail(
         comicId: comicId,
         chapterId: item.chapterId,
         useHD: AppSettingsService.instance.comicReaderHD.value,
       );
-      if (isClosed) return;
+      if (isClosed || refresh != _refreshGeneration) return;
       _prefetchedChapters.clear();
       _prefetchedChapters[item.chapterId] = result;
       for (var url in result.pageUrls.take(2)) {
@@ -1226,7 +1309,10 @@ class ComicReaderController extends BaseController {
     final layout = ++_layoutGeneration;
     final generation = _loadGeneration;
     _historyReady = false;
-    initialIndex = page;
+    if (detail.value.pageUrls.isEmpty) return;
+    initialIndex = page.clamp(0, detail.value.pageUrls.length - 1);
+    currentIndex.value = initialIndex;
+    _preparePager();
     Future.delayed(const Duration(milliseconds: 150), () {
       if (isClosed ||
           generation != _loadGeneration ||
@@ -1238,9 +1324,9 @@ class ComicReaderController extends BaseController {
           pageError.value) {
         return;
       }
-      jumpToPage(page.clamp(0, detail.value.pageUrls.length - 1));
       _historyReady = true;
       markCompletedIfVisible();
+      uploadHistory();
     });
   }
 

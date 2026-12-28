@@ -65,7 +65,7 @@ void main() {
         transform.value.getTranslation().y +
         500 * transform.value.getMaxScaleOnAxis();
     await _doubleTap(tester, const Offset(400, 10), settle: false);
-    await tester.pump(const Duration(milliseconds: 110));
+    await tester.pump(kComicReaderZoomDuration ~/ 2);
     expect(top(), closeTo(0, 1e-6));
     await tester.pumpAndSettle();
     expect(top(), closeTo(0, 1e-6));
@@ -205,7 +205,7 @@ void main() {
     final transform = _transform(tester);
     await _doubleTap(tester, point, settle: false);
     expect(transform.value.getMaxScaleOnAxis(), 1);
-    await tester.pump(const Duration(milliseconds: 110));
+    await tester.pump(const Duration(milliseconds: 220));
     expect(transform.value.getMaxScaleOnAxis(), inExclusiveRange(1.0, 2.5));
     expect((transform.toScene(point) - point).distance, lessThan(1e-6));
     await tester.pumpAndSettle();
