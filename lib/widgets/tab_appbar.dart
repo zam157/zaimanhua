@@ -5,6 +5,7 @@ import 'package:zai_x/widgets/page_app_bar.dart';
 class TabAppBar extends StatelessWidget implements PreferredSizeWidget {
   static const _tabHeight = 56.0;
 
+  final bool automaticallyImplyLeading;
   final String title;
   final List<String> tabs;
   final TabController? controller;
@@ -17,14 +18,15 @@ class TabAppBar extends StatelessWidget implements PreferredSizeWidget {
     required this.title,
     required this.tabs,
     this.controller,
+    this.automaticallyImplyLeading = false,
     this.searchLabel,
     this.onSearch,
     this.actions = const [],
   }) : assert((searchLabel == null) == (onSearch == null));
 
+  static const size = Size.fromHeight(PageAppBar.toolbarHeight + _tabHeight);
   @override
-  Size get preferredSize =>
-      const Size.fromHeight(PageAppBar.toolbarHeight + _tabHeight);
+  Size get preferredSize => size;
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +34,7 @@ class TabAppBar extends StatelessWidget implements PreferredSizeWidget {
       final wide = constraints.maxWidth >= 600;
       return PageAppBar(
         title: title,
-        automaticallyImplyLeading: false,
+        automaticallyImplyLeading: automaticallyImplyLeading,
         actions: [
           if (onSearch != null)
             if (wide)

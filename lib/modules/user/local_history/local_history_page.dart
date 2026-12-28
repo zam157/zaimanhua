@@ -1,5 +1,6 @@
+import 'package:zai_x/widgets/tab_appbar.dart';
+import 'package:material_ui/material_ui.dart' as modern;
 import 'package:flutter/material.dart';
-import 'package:zai_x/app/app_style.dart';
 import 'package:zai_x/modules/user/local_history/comic/comic_history_view.dart';
 import 'package:zai_x/modules/user/local_history/novel/novel_history_view.dart';
 import 'package:zai_x/routes/app_navigator.dart';
@@ -20,37 +21,20 @@ class LocalHistoryPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
+      appBar: TabAppBar(
+        title: '浏览记录'.i18n,
+        automaticallyImplyLeading: true,
+        controller: controller.tabController,
+        tabs: ['漫画'.i18n, '小说'.i18n],
         actions: [
-          Obx(() => Visibility(
-                visible: UserService.instance.logined.value,
-                child: IconButton(
+          Obx(() => UserService.instance.logined.value
+              ? modern.IconButton(
                   tooltip: '云端记录'.i18n,
                   icon: const Icon(Icons.cloud_outlined),
                   onPressed: () => AppNavigator.toUserHistory(
-                      type: controller.tabController.index),
-                ),
-              )),
+                      type: controller.tabController.index))
+              : const SizedBox.shrink())
         ],
-        title: Container(
-          alignment: Alignment.center,
-          padding: EdgeInsets.zero,
-          child: TabBar(
-            controller: controller.tabController,
-            isScrollable: true,
-            tabAlignment: TabAlignment.start,
-            labelPadding: AppStyle.edgeInsetsH12,
-            indicatorColor: Theme.of(context).colorScheme.primary,
-            indicatorSize: TabBarIndicatorSize.label,
-            labelColor: Theme.of(context).colorScheme.primary,
-            unselectedLabelColor:
-                Get.isDarkMode ? Colors.white70 : Colors.black87,
-            tabs: [
-              Tab(text: "漫画记录".i18n),
-              Tab(text: "小说记录".i18n),
-            ],
-          ),
-        ),
       ),
       body: TabBarView(
         controller: controller.tabController,

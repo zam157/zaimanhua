@@ -12,6 +12,7 @@ class BookListView extends StatelessWidget {
     this.padding,
     this.header,
     this.firstRefresh = true,
+    this.loadMore = true,
     this.showPageLoadding = false,
     this.rowSeparator,
   });
@@ -20,7 +21,7 @@ class BookListView extends StatelessWidget {
   final IndexedWidgetBuilder itemBuilder;
   final EdgeInsets? padding;
   final Widget? header;
-  final bool firstRefresh, showPageLoadding;
+  final bool loadMore, firstRefresh, showPageLoadding;
   final Widget? rowSeparator;
 
   static int columnsFor(BuildContext context, double width) {
@@ -36,7 +37,7 @@ class BookListView extends StatelessWidget {
       return Obx(() {
         final count = controller.list.length;
         // A full API page can be shorter than the viewport after reflow.
-        if (count > 0 && controller.canLoadMore.value) {
+        if (loadMore && count > 0 && controller.canLoadMore.value) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             final scroll = controller.scrollController;
             if (!context.mounted ||
@@ -56,6 +57,7 @@ class BookListView extends StatelessWidget {
           pageController: controller,
           padding: padding,
           firstRefresh: firstRefresh,
+          loadMore: loadMore,
           showPageLoadding: showPageLoadding,
           header: header,
           itemCount: (count + columns - 1) ~/ columns,
