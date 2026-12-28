@@ -62,9 +62,14 @@ class _PageBounds extends Notification {
   }
 }
 
-/// Keep every frame in bounds, including InteractiveViewer's pinch animation.
+/// Constrain user panning and InteractiveViewer's pinch animation.
 class _PageTransform extends TransformationController {
   _PageBounds? bounds;
+
+  // Double taps interpolate between valid endpoints. Clamping intermediate
+  // frames would recenter a letterboxed axis until the image fills it,
+  // then abruptly move the tapped detail back under the finger.
+  void setZoomFrame(Matrix4 matrix) => super.value = matrix;
 
   void updateBounds(_PageBounds next) {
     bounds = next;
@@ -171,7 +176,15 @@ class _ComicReaderViewportState extends State<ComicReaderViewport>
       vsync: this,
       duration: kComicReaderZoomDuration,
     )
-      ..addListener(() => _transform.value = _zoomTransition.value)
+      ..addListener(() {
+        final frame = _zoomTransition.value;
+        if (_zoomAnimation.isCompleted) {
+          // A newly decoded image may have changed the bounds mid-animation.
+          _transform.value = frame;
+        } else {
+          _transform.setZoomFrame(frame);
+        }
+      })
       ..addStatusListener((_) => setState(() {}));
     _pageSlide = AnimationController.unbounded(vsync: this);
   }
@@ -188,7 +201,9 @@ class _ComicReaderViewportState extends State<ComicReaderViewport>
         _pageBounds.clear();
       } else if (oldWidget.zoomEnabled && !_restoreAfterScroll) {
         if (_zoomed) {
-          _pageTransforms[oldWidget.pageKey] = _transform.value.clone();
+          final current = _transform.value;
+          _pageTransforms[oldWidget.pageKey] =
+              (_transform.bounds?.constrain(current) ?? current).clone();
         } else {
           _pageTransforms.remove(oldWidget.pageKey);
         }
@@ -246,7 +261,7 @@ class _ComicReaderViewportState extends State<ComicReaderViewport>
     if (widget.zoomEnabled && _pointers.length == 2 && !_pinching) {
       // Stop the scrollable from claiming a drag as soon as a second finger
       // lands, even before the scale crosses its gesture threshold.
-      _zoomAnimation.stop();
+      _stopZoomAnimation();
       _pan.cancel();
       _restoreAfterScroll = false;
       _pageSlide.value = 0;
@@ -286,6 +301,8 @@ class _ComicReaderViewportState extends State<ComicReaderViewport>
   void _stopZoomAnimation() {
     if (_zoomAnimation.isAnimating) {
       setState(_zoomAnimation.stop);
+      final bounds = _transform.bounds;
+      if (bounds != null) _transform.updateBounds(bounds);
     }
   }
 
@@ -408,7 +425,8 @@ class _ComicReaderViewportState extends State<ComicReaderViewport>
       _transform.value = matrix;
       return;
     }
-    _zoomTransition = Matrix4Tween(begin: _transform.value, end: matrix)
+    final target = _transform.bounds?.constrain(matrix) ?? matrix;
+    _zoomTransition = Matrix4Tween(begin: _transform.value, end: target)
         .chain(CurveTween(curve: Curves.easeInOutCubic))
         .animate(_zoomAnimation);
     _zoomAnimation.forward(from: 0);

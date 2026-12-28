@@ -50,6 +50,30 @@ Widget _readerWithImages(List<Widget> images, {int page = 0}) => MaterialApp(
     );
 
 void main() {
+  testWidgets(
+      'off-center double tap keeps the painted point still on every frame',
+      (tester) async {
+    // Fit leaves 100px above and below. The tapped point can stay fixed
+    // at 2.5x without exposing either edge.
+    final image = await _image(tester, 80, 40);
+    await tester.pumpWidget(_readerWithImages([
+      RawImage(image: image, fit: BoxFit.contain),
+    ]));
+    const point = Offset(620, 185);
+    final painted = tester.renderObject<RenderBox>(find.byType(RawImage));
+    final local = painted.globalToLocal(point);
+    for (final target in [2.5, 1.0]) {
+      await _doubleTap(tester, point, settle: false);
+      final drift = <double>[];
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(kComicReaderZoomDuration ~/ 20);
+        drift.add((painted.localToGlobal(local) - point).distance);
+      }
+      expect(_transform(tester).value.getMaxScaleOnAxis(), target);
+      expect(drift, everyElement(lessThan(1e-5)));
+    }
+  });
+
   testWidgets('zoom and fling stop at the painted top and bottom',
       (tester) async {
     // The image occupies y=100..500 inside the 800x600 viewport at fit.
@@ -66,7 +90,8 @@ void main() {
         500 * transform.value.getMaxScaleOnAxis();
     await _doubleTap(tester, const Offset(400, 10), settle: false);
     await tester.pump(kComicReaderZoomDuration ~/ 2);
-    expect(top(), closeTo(0, 1e-6));
+    // A tap in the margin should close it smoothly and stop at the edge.
+    expect(top(), inExclusiveRange(0, 100));
     await tester.pumpAndSettle();
     expect(top(), closeTo(0, 1e-6));
     await tester.flingFrom(const Offset(400, 480), const Offset(0, -180), 4500);
@@ -519,8 +544,14 @@ void main() {
         item.itemTrailingEdge > 0 &&
         item.itemLeadingEdge < 1);
     final firstImage = find.byKey(const ValueKey('strip-0'));
-    const focal = Offset(400, 120);
-    await _doubleTap(tester, focal);
+    const focal = Offset(560, 120);
+    await _doubleTap(tester, focal, settle: false);
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(kComicReaderZoomDuration ~/ 20);
+      final painted = tester.getTopLeft(firstImage) + focal * scale();
+      expect((painted - focal).distance, lessThan(1e-5));
+    }
+    await tester.pumpAndSettle();
     expect(scale(), 2.5);
     expect(position().viewportDimension, 240);
     expect(position().pixels, closeTo(72, 1e-6));
