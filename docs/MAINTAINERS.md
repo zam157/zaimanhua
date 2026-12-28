@@ -1,6 +1,6 @@
 # 再漫画X 开发与维护指南
 
-再漫画X（ZAI-X）是再漫画的 Flutter 第三方客户端，包含漫画、轻小说、资讯、账号任务和离线下载。应用连接再漫画服务，另有本地漫画索引、可选 AI 功能和独立的 Hitomi 漫画源。Android、Windows 和 iOS 有发布流程。macOS、Linux 保留工程目录。
+再漫画X（ZAI-X）是再漫画的 Flutter 第三方客户端，包含漫画、轻小说、资讯、账号任务和离线下载。应用连接再漫画服务，另有本地漫画索引、可选 AI 功能和独立的 Hitomi 漫画源。Android 和 Windows 启用发布流程，iOS 构建暂时停用。macOS、Linux 保留工程目录。
 
 改动前用本指南定位入口。应用版本以 [pubspec.yaml](../pubspec.yaml) 为准，Flutter 版本和打包参数以 [发布工作流](../.github/workflows/build_release.yml) 为准。对外功能、设计演进和历史验证分别见 [README](../README.md)、[路线图](ROADMAP.md) 和各版 `docs/QA-*.md`。
 
@@ -93,7 +93,7 @@ flutter test
 ```
 
 - 发布 CI 允许 info 级别提示，error 和 warning 会使分析失败。优先复用 `test/` 中的 fixture 和 fake。真机或在线验证记录平台、登录条件、实际操作和结果。
-- [build_release.yml](../.github/workflows/build_release.yml) 默认只生成测试产物。正式发布选 `patch`、`minor` 或 `major`，也可推送已升版的稳定版标签。按[发版指南](RELEASE.md)配置签名、核对版本和处理失败。三端构建均成功后统一发布 APK、Windows ZIP、未签名 IPA、校验值和更新日志。打包优先采用经笔数校验的 `comic-index` 分支快照。
-- Android fork 的应用 ID 为 `io.github.zam157.zaix`，可与上游版本同时安装，应用内更新读取 `zam157/zaimanhua` 的 GitHub Releases。Android 按应用 ID 隔离数据目录，首次安装 fork 需要重新登录。
+- [build_release.yml](../.github/workflows/build_release.yml) 默认只生成测试产物。正式发布选 `patch`、`minor` 或 `major`，也可推送已升版的稳定版标签。按[发版指南](RELEASE.md)配置签名、核对版本和处理失败。Android 和 Windows 都构建成功后统一发布 APK、Windows ZIP、校验值和更新日志。打包优先采用经笔数校验的 `comic-index` 分支快照。
+- Android fork 的应用 ID 为 `io.github.zam157.zaix`，可与上游版本同时安装，各平台应用内更新统一读取 `zam157/zaimanhua` 的 GitHub Releases。Android 按应用 ID 隔离数据目录，首次安装 fork 需要重新登录。
 - 同一应用 ID 的 Android 正式包使用既有签名以支持覆盖安装。本地 Gradle 缺少 `android/zai_key.properties` 时会使用 debug 签名。正式 CI 在构建后用原密钥重新签名并校验证书，只上传校验通过的 APK。CI 从 `ZAI_AI_CONFIG` 注入可选 AI 配置。TestFlight 由 macOS 上的签名上传流程处理。发版核对 `pubspec.yaml` 版本、tag、产物名称、签名与 Release digest，记录方式见 [v2.4.1 发版记录](QA-v2.4.1.md)。
 - [comic_index.yml](../.github/workflows/comic_index.yml) 定时增量更新 `comic-index` 数据分支。[daily_signin.yml](../.github/workflows/daily_signin.yml) 是独立的可选定时签到，需显式启用，和 App 启动签到分开。[Issue 自动化](../.github/codex/README.md) 有自己的分析、补丁验证和发布流程。
