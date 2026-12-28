@@ -1,6 +1,12 @@
 # 再漫画X 界面改版规划
 
-基线为 v2.6.0。本文件是设计提案，未改变应用行为。第一轮交付聚焦书架，使用真实组件和离线样本展示手机、桌面两套布局。先确定读书、找书和继续阅读的体验，再把验证过的规则应用到全站。
+基线为 v2.6.0。第一轮交付聚焦书架，使用真实组件和离线样本展示手机、桌面两套布局。先确定读书、找书和继续阅读的体验，再把验证过的规则应用到全站。
+
+### 书架试点进度
+
+- `feat/material-ui-redesign` 先保留 GetMaterialApp 和原有 TabController，在应用根节点同时注册两种 Material 本地化委托。新版 [MaterialRegion](../lib/app/material_region.dart) 只给迁移区域提供主题和 Material 画布，沿用宿主明暗模式。旧版主题仍供其他页面使用。
+- 已接入最近阅读、漫画订阅卡片、阅读状态、筛选与批量管理。书架页签仍使用宿主控制器，历史按钮使用新版组件。全局导航、小说订阅列表和阅读器留在后续阶段。
+- 运行 `flutter test --dart-define=SHELF_PREVIEW=true test/material_shelf_test.dart` 可用内置分类插画生成 `build/shelf-*.png`。模拟数据与账号无关。桌面截图仅包含扣除侧栏后的实际书架区域。常规测试不导出图片。
 
 ## 1. 先看改版后的书架
 
@@ -34,7 +40,7 @@
 
 ## 3. material_ui 迁移路线
 
-当前 [pubspec.lock](../pubspec.lock) 通过 flutter_smart_dialog 间接锁定 material_ui 1.1.1。应用入口是 [GetMaterialApp](../lib/main.dart)，两套主题显式关闭 Material 3。lib 中有 126 个文件引用 flutter/material.dart。第三方组件、GetX 和新版组件能否共享主题、本地化及弹层，需要先验证。
+v2.6.0 通过 flutter_smart_dialog 间接锁定 material_ui 1.1.1，试点分支已将同一版本声明为直接依赖。应用入口是 [GetMaterialApp](../lib/main.dart)，宿主两套主题显式关闭 Material 3。改版前 lib 中有 126 个文件引用 flutter/material.dart。切换宿主前仍需验证第三方组件、GetX 和新版组件能否共享主题、本地化及弹层。
 
 1. **独立验证入口**。把 material_ui 声明为直接依赖，先验证现有锁定版本和本地、发版 Flutter SDK。用独立预览入口建立新版 MaterialApp、主题和本地化，渲染一组书架组件。保留生产入口。参考 [官方迁移说明](https://pub.dev/packages/material_ui)。
 2. **验证新旧边界**。当前 GetX 仍使用旧 Material 类型。分别验证主题切换、zh_CN / zh_TW、SmartDialog、弹出菜单、Get.back、内容子导航和全屏阅读器返回。官方 MaterialUiCompatibilityBridge 用于新版主题向旧组件传递主题和本地化，不能直接把新版 ThemeData 传给旧 GetMaterialApp。先验证旧宿主中显式提供新版主题与本地化的区域；若弹层脱离主题范围，保留预览入口，先解决宿主集成。

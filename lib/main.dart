@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart' as modern;
 import 'package:flutter/services.dart';
 import 'package:zai_x/app/app_style.dart';
 import 'package:zai_x/app/i18n.dart';
@@ -153,6 +154,7 @@ class DMZJApp extends StatelessWidget {
           ? Transition.noTransition
           : Transition.cupertino,
       localizationsDelegates: const [
+        modern.GlobalMaterialLocalizations.delegate,
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,

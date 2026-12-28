@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zai_x/app/material_region.dart';
+import 'package:zai_x/modules/bookshelf/shelf_book_card.dart';
 import 'package:zai_x/app/i18n.dart';
 import 'package:zai_x/models/db/comic_history.dart';
 import 'package:zai_x/modules/bookshelf/comic_shelf_layout.dart';
@@ -36,6 +38,10 @@ class RecentComicsRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (histories.isEmpty) return const SizedBox.shrink();
+    return MaterialRegion(child: Builder(builder: _content));
+  }
+
+  Widget _content(BuildContext context) {
     final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(
@@ -43,11 +49,7 @@ class RecentComicsRow extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('最近阅读'.i18n,
-              style: theme.textTheme.titleMedium
-                  ?.copyWith(fontWeight: FontWeight.w600)),
-          const SizedBox(height: 4),
-          Text('接着上次的故事'.i18n, style: theme.textTheme.bodySmall),
+          Text('最近阅读'.i18n, style: theme.textTheme.titleMedium),
           const SizedBox(height: 12),
           LayoutBuilder(builder: (context, constraints) {
             final count =
@@ -64,60 +66,13 @@ class RecentComicsRow extends StatelessWidget {
                         EdgeInsets.only(right: item == visible.last ? 0 : gap),
                     child: SizedBox(
                       width: width,
-                      child: Semantics(
-                        button: true,
-                        label:
-                            '${item.comicName}，${item.chapterName}，第${item.page}页'
-                                .i18n,
-                        child: InkWell(
-                          key: ValueKey('recent-${item.comicId}'),
-                          borderRadius: BorderRadius.circular(10),
-                          onTap: () => onSelected(item),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Stack(
-                                children: [
-                                  AspectRatio(
-                                    aspectRatio: 3 / 4,
-                                    child: NetImage(item.comicCover,
-                                        borderRadius: 10, thumbnail: true),
-                                  ),
-                                  Positioned(
-                                    left: 6,
-                                    right: 6,
-                                    bottom: 6,
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 6, vertical: 4),
-                                      decoration: BoxDecoration(
-                                          color: Colors.black87,
-                                          borderRadius:
-                                              BorderRadius.circular(6)),
-                                      child: Text('第${item.page}页'.i18n,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                              color: Colors.white,
-                                              fontSize: 11)),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 8),
-                              Text(item.comicName.i18n,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: theme.textTheme.bodyMedium
-                                      ?.copyWith(fontWeight: FontWeight.w600)),
-                              const SizedBox(height: 3),
-                              Text(item.chapterName.i18n,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: theme.textTheme.bodySmall),
-                            ],
-                          ),
-                        ),
+                      child: ShelfBookCard(
+                        key: ValueKey('recent-${item.comicId}'),
+                        title: item.comicName.i18n,
+                        chapter: item.chapterName.i18n,
+                        corner: '第${item.page}页'.i18n,
+                        cover: NetImage(item.comicCover, thumbnail: true),
+                        onTap: () => onSelected(item),
                       ),
                     ),
                   ),

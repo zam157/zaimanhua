@@ -35,7 +35,8 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(360, 900));
     await tester.pumpWidget(page(1));
     final card = find.byWidgetPredicate((widget) =>
-        widget is InkWell && widget.key.toString().contains('recent-'));
+        widget.key is ValueKey<String> &&
+        widget.key.toString().contains('recent-'));
     expect(card, findsNWidgets(3));
     final narrowWidth =
         tester.getSize(find.byKey(const ValueKey('recent-1'))).width;

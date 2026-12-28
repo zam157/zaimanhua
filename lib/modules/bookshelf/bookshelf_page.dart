@@ -7,7 +7,8 @@ import 'package:zai_x/modules/user/subscribe/novel/novel_subscribe_view.dart';
 import 'package:zai_x/modules/user/subscribe/user_subscribe_controller.dart';
 import 'package:zai_x/services/user_service.dart';
 import 'package:zai_x/routes/app_navigator.dart';
-import 'package:zai_x/widgets/tab_appbar.dart';
+import 'package:zai_x/app/material_region.dart';
+import 'package:material_ui/material_ui.dart' as modern;
 
 /// 阅读与订阅的统一入口。
 class BookshelfPage extends StatelessWidget {
@@ -21,20 +22,41 @@ class BookshelfPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: TabAppBar(
-        tabs: [
-          Tab(text: "漫画".i18n),
-          Tab(text: "小说".i18n),
-        ],
-        controller: controller.tabController,
-        action: TextButton.icon(
-          onPressed: () {
-            final type = controller.tabController.index;
-            AppNavigator.toLocalHistory(type: type);
-          },
-          icon: const Icon(Icons.history_rounded, size: 21),
-          label: Text('浏览记录'.i18n),
+      appBar: AppBar(
+        automaticallyImplyLeading: false,
+        titleSpacing: 8,
+        title: TabBar(
+          controller: controller.tabController,
+          isScrollable: true,
+          tabAlignment: TabAlignment.start,
+          labelPadding: const EdgeInsets.symmetric(horizontal: 12),
+          labelStyle: Theme.of(context)
+              .textTheme
+              .titleMedium
+              ?.copyWith(fontWeight: FontWeight.w600),
+          labelColor: Theme.of(context).colorScheme.primary,
+          unselectedLabelColor: Theme.of(context).colorScheme.onSurface,
+          indicatorSize: TabBarIndicatorSize.label,
+          tabs: [Tab(text: '漫画'.i18n), Tab(text: '小说'.i18n)],
         ),
+        actions: [
+          MaterialRegion(child: Builder(builder: (context) {
+            void history() => AppNavigator.toLocalHistory(
+                type: controller.tabController.index);
+            if (MediaQuery.sizeOf(context).width < 400 ||
+                MediaQuery.textScalerOf(context).scale(14) > 18) {
+              return modern.IconButton(
+                  tooltip: '浏览记录'.i18n,
+                  onPressed: history,
+                  icon: const Icon(Icons.history_rounded));
+            }
+            return modern.TextButton.icon(
+                onPressed: history,
+                icon: const Icon(Icons.history_rounded),
+                label: Text('浏览记录'.i18n));
+          })),
+          const SizedBox(width: 8),
+        ],
       ),
       body: Obx(
         () => UserService.instance.logined.value
