@@ -30,6 +30,7 @@ void main() {
     for (final size in [
       const Size(360, 850),
       const Size(1100, 850),
+      const Size(1800, 1329),
       const Size(320, 850)
     ]) {
       await tester.binding.setSurfaceSize(size);

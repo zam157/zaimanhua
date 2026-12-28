@@ -12,6 +12,7 @@ typedef IndexedWidgetBuilder = Widget Function(BuildContext context, int index);
 class PageListView extends StatelessWidget {
   final BasePageController pageController;
   final IndexedWidgetBuilder itemBuilder;
+  final int? itemCount;
   final IndexedWidgetBuilder? separatorBuilder;
   final EdgeInsets? padding;
   final bool firstRefresh;
@@ -21,6 +22,7 @@ class PageListView extends StatelessWidget {
   final Widget? header;
   const PageListView({
     required this.itemBuilder,
+    this.itemCount,
     required this.pageController,
     this.padding,
     this.firstRefresh = false,
@@ -50,9 +52,8 @@ class PageListView extends StatelessWidget {
             child: ListView.separated(
               padding: padding ?? EdgeInsets.zero,
               controller: pageController.scrollController,
-              itemCount: header == null
-                  ? pageController.list.length
-                  : pageController.list.length + 1,
+              itemCount: (itemCount ?? pageController.list.length) +
+                  (header == null ? 0 : 1),
               itemBuilder: header == null
                   ? itemBuilder
                   : (context, index) {

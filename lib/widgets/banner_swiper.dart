@@ -25,9 +25,18 @@ class BannerSwiper extends StatelessWidget {
     return LayoutBuilder(builder: (context, constraints) {
       // Swiper simulates looping with two billion pages. Fractional extents
       // amplify rounding errors in Flutter's scroll extent estimate.
-      final width = constraints.maxWidth.ceilToDouble();
+      var width = constraints.maxWidth.ceilToDouble();
       if (width == 0) return const SizedBox.shrink();
-      final pageWidth = (maxPageWidth ?? width).clamp(0.0, width);
+      final pageWidth =
+          (maxPageWidth ?? width).clamp(0.0, width).floorToDouble();
+      if (pageWidth == 0) return const SizedBox.shrink();
+      // Some fractions round back to e.g. 749.9999999999999. Expand the
+      // clipped viewport until the page extent is exactly representable.
+      // At the latest, division by the next power of two is exact.
+      final limit = (1 << width.toInt().bitLength).toDouble();
+      while (width < limit && pageWidth / width * width != pageWidth) {
+        width++;
+      }
       return ClipRect(
         child: OverflowBox(
           minWidth: width,

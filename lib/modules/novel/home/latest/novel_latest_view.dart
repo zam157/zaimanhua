@@ -7,7 +7,7 @@ import 'package:zai_x/routes/app_navigator.dart';
 import 'package:zai_x/services/user_service.dart';
 import 'package:zai_x/widgets/keep_alive_wrapper.dart';
 import 'package:zai_x/widgets/net_image.dart';
-import 'package:zai_x/widgets/page_list_view.dart';
+import 'package:zai_x/widgets/book_list_view.dart';
 import 'package:get/get.dart';
 import 'package:zai_x/app/i18n.dart';
 
@@ -18,20 +18,9 @@ class NovelLatestView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return KeepAliveWrapper(
-      child: PageListView(
-        pageController: controller,
-        firstRefresh: true,
-        showPageLoadding: false,
-        separatorBuilder: (context, i) => Divider(
-          endIndent: 12,
-          indent: 12,
-          color: Colors.grey.withValues(alpha: .2),
-          height: 1,
-        ),
-        itemBuilder: (context, i) {
-          var item = controller.list[i];
-          return buildItem(item);
-        },
+      child: BookListView(
+        controller: controller,
+        itemBuilder: (context, i) => buildItem(controller.list[i]),
       ),
     );
   }
@@ -46,11 +35,15 @@ class NovelLatestView extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            NetImage(
-              item.cover ?? "",
+            SizedBox(
               width: 80,
               height: 110,
-              borderRadius: 4,
+              child: NetImage(
+                item.cover ?? "",
+                width: 80,
+                height: 110,
+                borderRadius: 4,
+              ),
             ),
             AppStyle.hGap12,
             Expanded(

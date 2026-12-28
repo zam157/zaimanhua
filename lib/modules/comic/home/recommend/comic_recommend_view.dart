@@ -5,29 +5,28 @@ import 'package:zai_x/modules/comic/home/recommend/comic_recommend_controller.da
 import 'package:zai_x/services/app_settings_service.dart';
 import 'package:zai_x/widgets/keep_alive_wrapper.dart';
 import 'package:zai_x/widgets/net_image.dart';
-import 'package:zai_x/widgets/page_list_view.dart';
+import 'package:zai_x/widgets/recommendation_feed.dart';
 import 'package:zai_x/widgets/refresh_until_widget.dart';
-import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:zai_x/widgets/recommendation_banner.dart';
 import 'package:get/get.dart';
 import 'package:zai_x/app/i18n.dart';
 
 class ComicRecommendView extends StatelessWidget {
   final ComicRecommendController controller;
-  ComicRecommendView({super.key})
-      : controller = Get.put(ComicRecommendController());
+  ComicRecommendView({super.key, ComicRecommendController? controller})
+      : controller = controller ?? Get.put(ComicRecommendController());
 
   @override
   Widget build(BuildContext context) {
     return KeepAliveWrapper(
-      child: PageListView(
-        pageController: controller,
-        padding: AppStyle.edgeInsetsH12,
-        firstRefresh: true,
-        loadMore: false,
-        showPageLoadding: true,
-        itemBuilder: (context, i) {
-          var item = controller.list[i];
+      child: RecommendationFeed<ComicRecommendModel>(
+        controller: controller,
+        visible: (item) => item.categoryId != 45 && item.data.isNotEmpty,
+        bookCount: (item) =>
+            const {49, 47, 52, 54, 56}.contains(item.categoryId)
+                ? item.data.length
+                : 0,
+        section: (context, item) {
           //大图推荐
           if (item.categoryId == 95) {
             return buildBanner(item);
@@ -36,7 +35,7 @@ class ComicRecommendView extends StatelessWidget {
           if (item.categoryId == 49) {
             return buildCard(
               context,
-              child: buildTreeColumnGridView(item.data),
+              child: buildBookGrid(item.data),
               title: '我的书架'.i18n,
               action: buildShowMore(onTap: controller.toMySubscribe),
             );
@@ -59,14 +58,10 @@ class ComicRecommendView extends StatelessWidget {
             }
             return buildCard(
               context,
-              child: buildTreeColumnGridView(item.data),
+              child: buildBookGrid(item.data),
               title: item.title.toString(),
               action: action,
             );
-          }
-
-          if (item.categoryId == 45) {
-            return const SizedBox.shrink();
           }
 
           //火热专题\美漫大事件\条漫
@@ -88,14 +83,7 @@ class ComicRecommendView extends StatelessWidget {
               title: item.title.toString(),
             );
           }
-          return buildCard(
-            context,
-            child: Container(
-              height: 100,
-              color: Colors.blue,
-            ),
-            title: item.title.toString(),
-          );
+          return const SizedBox.shrink();
         },
       ),
     );
@@ -166,136 +154,75 @@ class ComicRecommendView extends StatelessWidget {
         ));
   }
 
-  Widget buildTreeColumnGridView(List<ComicRecommendItemModel> items) {
-    return LayoutBuilder(builder: (context, box) {
-      return MasonryGridView.count(
-        padding: EdgeInsets.zero,
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        crossAxisCount: gridCount(box.maxWidth, 160, 3, items.length),
-        mainAxisSpacing: 12,
-        crossAxisSpacing: 12,
-        itemCount: items.length,
-        itemBuilder: (_, i) {
-          var item = items[i];
-          return InkWell(
-            onTap: () => controller.openDetail(item),
-            borderRadius: AppStyle.radius4,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                ClipRRect(
-                  borderRadius: AppStyle.radius4,
-                  child: AspectRatio(
-                    aspectRatio: 27 / 36,
-                    child: NetImage(
-                      item.cover,
-                      width: 270,
-                      thumbnail: true,
-                      height: 360,
-                    ),
+  Widget buildBookGrid(List<ComicRecommendItemModel> items) {
+    return RecommendationGrid(
+      itemCount: items.length,
+      itemBuilder: (_, i) {
+        var item = items[i];
+        return InkWell(
+          onTap: () => controller.openDetail(item),
+          borderRadius: AppStyle.radius4,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ClipRRect(
+                borderRadius: AppStyle.radius4,
+                child: AspectRatio(
+                  aspectRatio: 27 / 36,
+                  child: NetImage(
+                    item.cover,
+                    width: 270,
+                    thumbnail: true,
+                    height: 360,
                   ),
                 ),
-                AppStyle.vGap8,
-                Text(
-                  item.title.i18n,
-                  maxLines: 1,
-                  style: const TextStyle(height: 1.2),
+              ),
+              AppStyle.vGap8,
+              Text(
+                item.title.i18n,
+                maxLines: 1,
+                style: const TextStyle(height: 1.2),
+                overflow: TextOverflow.ellipsis,
+              ),
+              Text(
+                (item.subTitle ?? item.status ?? '').i18n,
+                maxLines: 1,
+                style: const TextStyle(
+                  height: 1.2,
+                  fontSize: 12,
+                  color: Colors.grey,
                   overflow: TextOverflow.ellipsis,
                 ),
-                Text(
-                  (item.subTitle ?? item.status ?? '').i18n,
-                  maxLines: 1,
-                  style: const TextStyle(
-                    height: 1.2,
-                    fontSize: 12,
-                    color: Colors.grey,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                AppStyle.vGap8,
-              ],
-            ),
-          );
-        },
-      );
-    });
+              ),
+              AppStyle.vGap8,
+            ],
+          ),
+        );
+      },
+    );
   }
 
   Widget buildAuthorGridView(List<ComicRecommendItemModel> items) {
-    return LayoutBuilder(builder: (context, box) {
-      return MasonryGridView.count(
-        padding: EdgeInsets.zero,
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        crossAxisCount: gridCount(box.maxWidth, 120, 3, items.length),
-        mainAxisSpacing: 8,
-        crossAxisSpacing: 8,
-        itemCount: items.length,
-        itemBuilder: (_, i) {
-          var item = items[i];
-          return InkWell(
-            onTap: () => controller.openDetail(item),
-            borderRadius: AppStyle.radius8,
-            child: Padding(
-              padding: AppStyle.edgeInsetsA12,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  NetImage(
-                    item.cover,
-                    width: 56,
-                    thumbnail: true,
-                    height: 56,
-                    borderRadius: 32,
-                  ),
-                  Padding(
-                    padding: AppStyle.edgeInsetsV8,
-                    child: Text(
-                      item.title.i18n,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(height: 1.2, fontSize: 12),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          );
-        },
-      );
-    });
-  }
-
-  Widget buildTwoColumnGridView(List<ComicRecommendItemModel> items) {
-    return LayoutBuilder(builder: (context, box) {
-      return MasonryGridView.count(
-        padding: EdgeInsets.zero,
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        crossAxisCount: gridCount(box.maxWidth, 240, 2, items.length),
-        mainAxisSpacing: 12,
-        crossAxisSpacing: 12,
-        itemCount: items.length,
-        itemBuilder: (_, i) {
-          var item = items[i];
-          return InkWell(
-            onTap: () => controller.openDetail(item),
-            borderRadius: AppStyle.radius4,
+    return RecommendationGrid(
+      maxWidth: 132,
+      spacing: 8,
+      itemCount: items.length,
+      itemBuilder: (_, i) {
+        var item = items[i];
+        return InkWell(
+          onTap: () => controller.openDetail(item),
+          borderRadius: AppStyle.radius8,
+          child: Padding(
+            padding: AppStyle.edgeInsetsA12,
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                ClipRRect(
-                  borderRadius: AppStyle.radius4,
-                  child: AspectRatio(
-                    aspectRatio: 32 / 17,
-                    child: NetImage(
-                      item.cover,
-                      width: 320,
-                      thumbnail: true,
-                      height: 170,
-                    ),
-                  ),
+                NetImage(
+                  item.cover,
+                  width: 56,
+                  thumbnail: true,
+                  height: 56,
+                  borderRadius: 32,
                 ),
                 Padding(
                   padding: AppStyle.edgeInsetsV8,
@@ -303,31 +230,55 @@ class ComicRecommendView extends StatelessWidget {
                     item.title.i18n,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(height: 1.2),
+                    style: const TextStyle(height: 1.2, fontSize: 12),
                   ),
                 ),
               ],
             ),
-          );
-        },
-      );
-    });
+          ),
+        );
+      },
+    );
   }
 
-  /// 依可用寬度換算欄數：平板橫屏、折疊機展開態自動變多欄。
-  ///
-  /// 首頁各區塊的筆數由伺服器決定（例如「我的訂閱」只給 3 筆），欄數若多於
-  /// 筆數，右側就會留下空位，因此這裡再依 [itemCount] 收斂成能填滿的欄數。
-  /// * [itemWidth] 單欄理想寬度
-  /// * [min] 手機直向時的原始欄數，不低於此值
-  static int gridCount(double width, int itemWidth, int min, int itemCount) {
-    var count = width ~/ itemWidth;
-    if (count < min) count = min;
-    if (itemCount <= 0) return count;
-    if (itemCount < count) return itemCount;
-    for (var d = count; d >= min; d--) {
-      if (itemCount % d == 0) return d;
-    }
-    return count;
+  Widget buildTwoColumnGridView(List<ComicRecommendItemModel> items) {
+    return RecommendationGrid(
+      maxWidth: 420,
+      minColumns: 2,
+      itemCount: items.length,
+      itemBuilder: (_, i) {
+        var item = items[i];
+        return InkWell(
+          onTap: () => controller.openDetail(item),
+          borderRadius: AppStyle.radius4,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ClipRRect(
+                borderRadius: AppStyle.radius4,
+                child: AspectRatio(
+                  aspectRatio: 32 / 17,
+                  child: NetImage(
+                    item.cover,
+                    width: 320,
+                    thumbnail: true,
+                    height: 170,
+                  ),
+                ),
+              ),
+              Padding(
+                padding: AppStyle.edgeInsetsV8,
+                child: Text(
+                  item.title.i18n,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(height: 1.2),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
   }
 }

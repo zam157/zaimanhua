@@ -12,7 +12,7 @@ import 'package:zai_x/services/local_storage_service.dart';
 import 'package:zai_x/services/user_service.dart';
 
 /// 手机、折叠机展开、平板右侧内容区，以及繁体加大字
-const _sizes = [Size(360, 800), Size(840, 900), Size(1180, 900), Size(320, 800)];
+const _sizes = [Size(360, 800), Size(840, 900), Size(1180, 900), Size(1800, 1329), Size(320, 800)];
 
 Widget _app(Size size, Widget page) => GetMaterialApp(
       theme: AppStyle.lightTheme,

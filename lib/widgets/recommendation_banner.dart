@@ -23,12 +23,16 @@ class RecommendationBanner extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: LayoutBuilder(builder: (context, constraints) {
-        // Preserve the original artwork ratio while showing more cards on wide screens.
         const ratio = 75 / 40;
-        const maxWidth = 280 * ratio;
-        final wide = constraints.maxWidth > maxWidth;
-        return SizedBox(
-          height: (wide ? maxWidth : constraints.maxWidth) / ratio,
+        final heightLimit =
+            (MediaQuery.sizeOf(context).height * .38).clamp(180.0, 400.0);
+        final maxWidth = (heightLimit * ratio).floorToDouble();
+        final pageWidth = constraints.maxWidth.clamp(0.0, maxWidth);
+        final wide = images.length > 1 && constraints.maxWidth > maxWidth + 12;
+        return Center(
+            child: SizedBox(
+          width: wide ? constraints.maxWidth : pageWidth,
+          height: (wide ? pageWidth - 12 : pageWidth) / ratio,
           child: BannerSwiper(
             itemCount: images.length,
             autoplay: autoplay,
@@ -74,7 +78,7 @@ class RecommendationBanner extends StatelessWidget {
                     ),
                   ),
           ),
-        );
+        ));
       }),
     );
   }

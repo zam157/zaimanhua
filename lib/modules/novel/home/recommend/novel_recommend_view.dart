@@ -5,30 +5,25 @@ import 'package:zai_x/modules/novel/home/recommend/novel_recommend_controller.da
 import 'package:zai_x/services/app_settings_service.dart';
 import 'package:zai_x/widgets/keep_alive_wrapper.dart';
 import 'package:zai_x/widgets/net_image.dart';
-import 'package:zai_x/widgets/page_list_view.dart';
+import 'package:zai_x/widgets/recommendation_feed.dart';
 import 'package:zai_x/widgets/refresh_until_widget.dart';
-import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:zai_x/widgets/recommendation_banner.dart';
 import 'package:get/get.dart';
-import 'package:zai_x/modules/comic/home/recommend/comic_recommend_view.dart';
 import 'package:zai_x/app/i18n.dart';
 
 class NovelRecommendView extends StatelessWidget {
   final NovelRecommendController controller;
-  NovelRecommendView({super.key})
-      : controller = Get.put(NovelRecommendController());
+  NovelRecommendView({super.key, NovelRecommendController? controller})
+      : controller = controller ?? Get.put(NovelRecommendController());
 
   @override
   Widget build(BuildContext context) {
     return KeepAliveWrapper(
-      child: PageListView(
-        pageController: controller,
-        padding: AppStyle.edgeInsetsH12,
-        firstRefresh: true,
-        loadMore: false,
-        showPageLoadding: true,
-        itemBuilder: (context, i) {
-          var item = controller.list[i];
+      child: RecommendationFeed<NovelRecommendModel>(
+        controller: controller,
+        visible: (item) => item.data.isNotEmpty,
+        bookCount: (item) => item.categoryId != 57 ? item.data.length : 0,
+        section: (context, item) {
           if (item.categoryId == 57) {
             return buildBanner(item);
           }
@@ -39,7 +34,7 @@ class NovelRecommendView extends StatelessWidget {
           }
           return buildCard(
             context,
-            child: buildTreeColumnGridView(item.data),
+            child: buildBookGrid(item.data),
             title: item.title.toString(),
             action: action,
           );
@@ -113,60 +108,51 @@ class NovelRecommendView extends StatelessWidget {
         ));
   }
 
-  Widget buildTreeColumnGridView(List<NovelRecommendItemModel> items) {
-    return LayoutBuilder(builder: (context, box) {
-      var count =
-          ComicRecommendView.gridCount(box.maxWidth, 160, 3, items.length);
-      return MasonryGridView.count(
-        padding: EdgeInsets.zero,
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        crossAxisCount: count,
-        mainAxisSpacing: 12,
-        crossAxisSpacing: 12,
-        itemCount: items.length,
-        itemBuilder: (_, i) {
-          var item = items[i];
-          return InkWell(
-            onTap: () => controller.openDetail(item),
-            borderRadius: AppStyle.radius4,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                ClipRRect(
-                  borderRadius: AppStyle.radius4,
-                  child: AspectRatio(
-                    aspectRatio: 27 / 36,
-                    child: NetImage(
-                      item.cover,
-                      width: 270,
-                      height: 360,
-                    ),
+  Widget buildBookGrid(List<NovelRecommendItemModel> items) {
+    return RecommendationGrid(
+      itemCount: items.length,
+      itemBuilder: (_, i) {
+        var item = items[i];
+        return InkWell(
+          onTap: () => controller.openDetail(item),
+          borderRadius: AppStyle.radius4,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ClipRRect(
+                borderRadius: AppStyle.radius4,
+                child: AspectRatio(
+                  aspectRatio: 27 / 36,
+                  child: NetImage(
+                    item.cover,
+                    width: 270,
+                    thumbnail: true,
+                    height: 360,
                   ),
                 ),
-                AppStyle.vGap8,
-                Text(
-                  item.title.i18n,
-                  maxLines: 1,
-                  style: const TextStyle(height: 1.2),
+              ),
+              AppStyle.vGap8,
+              Text(
+                item.title.i18n,
+                maxLines: 1,
+                style: const TextStyle(height: 1.2),
+                overflow: TextOverflow.ellipsis,
+              ),
+              Text(
+                (item.subTitle ?? item.status ?? '').i18n,
+                maxLines: 1,
+                style: const TextStyle(
+                  height: 1.2,
+                  fontSize: 12,
+                  color: Colors.grey,
                   overflow: TextOverflow.ellipsis,
                 ),
-                Text(
-                  (item.subTitle ?? item.status ?? '').i18n,
-                  maxLines: 1,
-                  style: const TextStyle(
-                    height: 1.2,
-                    fontSize: 12,
-                    color: Colors.grey,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                AppStyle.vGap8,
-              ],
-            ),
-          );
-        },
-      );
-    });
+              ),
+              AppStyle.vGap8,
+            ],
+          ),
+        );
+      },
+    );
   }
 }
