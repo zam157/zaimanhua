@@ -179,22 +179,27 @@ void main() {
       tester.view.physicalSize = Size(width.toDouble(), height.toDouble());
       final rail = width >= 840 ? 85.0 : 0.0;
       if (_preview) {
-        final available = width - rail - 32;
+        final available = width - rail - 2 * AppStyle.pageInset(width - rail);
         final count = ComicShelfLayout.countFor(available, scale);
-        final cacheWidth =
-            thumbnailDecodeWidth((available + 12) / count - 12, 1);
-        for (final item in shelf.list) {
-          if (item.cover.isEmpty) continue;
-          final provider = ExtendedImage.network(item.cover,
-                  cache: true,
-                  headers: const {'Referer': 'http://www.zaimanhua.com/'},
-                  cacheWidth: cacheWidth)
-              .image;
-          final key = await provider.obtainKey(ImageConfiguration.empty);
-          imageCache.putIfAbsent(
-              key,
-              () => OneFrameImageStreamCompleter(Future.value(
-                  ImageInfo(image: covers[item.id % covers.length].clone()))));
+        for (final cacheWidth in {
+          thumbnailDecodeWidth((available + 12) / count - 12, 1),
+          thumbnailDecodeWidth(
+              (available - 2 * AppStyle.panelInset + 12) / count - 12, 1),
+          thumbnailDecodeWidth(84, 1),
+        }) {
+          for (final item in shelf.list) {
+            if (item.cover.isEmpty) continue;
+            final provider = ExtendedImage.network(item.cover,
+                    cache: true,
+                    headers: const {'Referer': 'http://www.zaimanhua.com/'},
+                    cacheWidth: cacheWidth)
+                .image;
+            final key = await provider.obtainKey(ImageConfiguration.empty);
+            imageCache.putIfAbsent(
+                key,
+                () => OneFrameImageStreamCompleter(Future.value(ImageInfo(
+                    image: covers[item.id % covers.length].clone()))));
+          }
         }
       }
       await tester.pumpWidget(GetMaterialApp(

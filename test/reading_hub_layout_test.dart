@@ -38,8 +38,9 @@ void main() {
         widget.key is ValueKey<String> &&
         widget.key.toString().contains('recent-'));
     expect(card, findsNWidgets(3));
-    final narrowWidth =
-        tester.getSize(find.byKey(const ValueKey('recent-1'))).width;
+    expect(tester.getTopLeft(card.first).dx, 28);
+    expect(tester.getTopRight(card.last).dx, closeTo(360 - 28, .01));
+    expect(tester.getSize(card.first).width, closeTo(93.33, .01));
     await tester.tap(find.byKey(const ValueKey('recent-2')));
     expect(selected, 2);
 
@@ -52,7 +53,7 @@ void main() {
         .toSet();
     expect(positions.length, 1);
     expect(tester.getSize(find.byKey(const ValueKey('recent-1'))).width,
-        lessThan(narrowWidth * 1.5));
+        closeTo((1000 - 2 * 36 - 5 * 12) / 6, .01));
     expect(tester.takeException(), isNull);
 
     // The 2560px desktop has a navigation rail and a one-pixel divider.
@@ -61,9 +62,9 @@ void main() {
     expect(card, findsNWidgets(13));
     final first = find.byKey(const ValueKey('recent-1'));
     final last = find.byKey(const ValueKey('recent-13'));
-    expect(tester.getSize(first).width, closeTo(177, 1));
+    expect(tester.getSize(first).width, closeTo(174, 1));
     expect(tester.getTopLeft(first).dy, tester.getTopLeft(last).dy);
-    expect(tester.getTopRight(last).dx, closeTo(2475 - 16, .01));
+    expect(tester.getTopRight(last).dx, closeTo(2475 - 36, .01));
     expect(tester.takeException(), isNull);
 
     await tester.binding.setSurfaceSize(const Size(320, 900));

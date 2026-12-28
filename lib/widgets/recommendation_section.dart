@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:zai_x/app/app_style.dart';
 import 'package:zai_x/app/i18n.dart';
 import 'package:zai_x/app/material_region.dart';
 import 'package:zai_x/widgets/net_image.dart';
+import 'package:zai_x/widgets/recommendation_banner.dart';
 
 class RecommendationSection extends StatelessWidget {
   const RecommendationSection({
@@ -31,21 +33,23 @@ class RecommendationSection extends StatelessWidget {
                         ? colors.onSecondaryContainer
                         : colors.onSurface)));
         return Padding(
-          padding: const EdgeInsets.only(bottom: 16),
+          padding: const EdgeInsets.symmetric(
+              horizontal: RecommendationBanner.itemInset),
           child: Material(
             color: shelf ? colors.secondaryContainer : Colors.transparent,
             borderRadius: BorderRadius.circular(28),
             child: Padding(
               padding: (shelf || MediaQuery.sizeOf(context).width >= 840)
-                  ? const EdgeInsets.fromLTRB(12, 8, 12, 12)
-                  : const EdgeInsets.only(top: 8),
+                  ? EdgeInsets.fromLTRB(AppStyle.panelInset, 8,
+                      AppStyle.panelInset, shelf ? AppStyle.panelInset : 0)
+                  : EdgeInsets.zero,
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Padding(
-                        padding: const EdgeInsets.only(left: 4, bottom: 6),
+                        padding: const EdgeInsets.only(bottom: 8),
                         child: ConstrainedBox(
-                            constraints: const BoxConstraints(minHeight: 56),
+                            constraints: const BoxConstraints(minHeight: 48),
                             child: Row(children: [
                               if (shelf && !compact) ...[
                                 Icon(Icons.bookmarks_rounded,

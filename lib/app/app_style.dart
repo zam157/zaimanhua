@@ -4,6 +4,10 @@ import 'package:zai_x/app/app_color.dart';
 import 'package:get/get.dart';
 
 class AppStyle {
+  static const sectionGap = 16.0;
+  static const panelInset = 12.0;
+  static double pageInset(double width) => width >= 600 ? 24 : 16;
+
   /// 内建思源黑体 Medium：部分安卓 ROM 无视字重请求导致中文过细，
   /// 内建字体彻底绕过系统映射（简繁字形完整）
   static const String appFontFamily = 'SourceHanSansSC';

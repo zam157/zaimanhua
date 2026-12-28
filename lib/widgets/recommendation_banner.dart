@@ -12,6 +12,7 @@ class RecommendationBanner extends StatefulWidget {
     required this.autoplay,
   });
 
+  static const itemInset = 4.0;
   final List<String> images;
   final List<String> titles;
   final ValueChanged<int> onSelected;
@@ -71,47 +72,43 @@ class _RecommendationBannerState extends State<RecommendationBanner> {
   Widget build(BuildContext context) {
     final count = widget.images.length;
     if (count == 0) return const SizedBox.shrink();
-    return MaterialRegion(
-        child: Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: LayoutBuilder(builder: (context, box) {
-        final limit =
-            (MediaQuery.sizeOf(context).height * .38).clamp(180.0, 400.0);
-        final width = box.maxWidth;
-        final weights = count == 1
-            ? [1]
-            : width < 600
-                ? [8, 1]
-                : width < 1100 || count == 2
-                    ? [3, 2]
-                    : [5, 4, 2];
-        return SizedBox(
-          height:
-              (width * weights.first / weights.reduce((a, b) => a + b) * .56)
-                  .clamp(144.0, limit),
-          child: Listener(
-            onPointerDown: (_) => _timer?.cancel(),
-            onPointerUp: (_) => _schedule(),
-            onPointerCancel: (_) => _schedule(),
-            child: CarouselView.weighted(
-              controller: _controller,
-              flexWeights: weights,
-              itemSnapping: true,
-              infinite: count > 1,
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(24)),
-              onIndexChanged: (i) => _index = i,
-              onTap: widget.onSelected,
-              children: [
-                for (var i = 0; i < count; i++)
-                  _Feature(image: widget.images[i], title: widget.titles[i]),
-              ],
-            ),
+    return MaterialRegion(child: LayoutBuilder(builder: (context, box) {
+      final limit =
+          (MediaQuery.sizeOf(context).height * .38).clamp(180.0, 400.0);
+      final width = box.maxWidth;
+      final weights = count == 1
+          ? [1]
+          : width < 600
+              ? [8, 1]
+              : width < 1100 || count == 2
+                  ? [3, 2]
+                  : [5, 4, 2];
+      return SizedBox(
+        height: (width * weights.first / weights.reduce((a, b) => a + b) * .56)
+            .clamp(144.0, limit),
+        child: Listener(
+          onPointerDown: (_) => _timer?.cancel(),
+          onPointerUp: (_) => _schedule(),
+          onPointerCancel: (_) => _schedule(),
+          child: CarouselView.weighted(
+            controller: _controller,
+            flexWeights: weights,
+            itemSnapping: true,
+            infinite: count > 1,
+            padding: const EdgeInsets.symmetric(
+                horizontal: RecommendationBanner.itemInset),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+            onIndexChanged: (i) => _index = i,
+            onTap: widget.onSelected,
+            children: [
+              for (var i = 0; i < count; i++)
+                _Feature(image: widget.images[i], title: widget.titles[i]),
+            ],
           ),
-        );
-      }),
-    ));
+        ),
+      );
+    }));
   }
 }
 

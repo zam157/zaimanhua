@@ -21,6 +21,7 @@ import 'package:zai_x/modules/novel/home/recommend/novel_recommend_view.dart';
 import 'package:zai_x/services/app_settings_service.dart';
 import 'package:zai_x/widgets/net_image.dart';
 import 'package:zai_x/widgets/recommendation_banner.dart';
+import 'package:zai_x/widgets/recommendation_section.dart';
 
 class _Settings extends AppSettingsService {
   @override
@@ -197,8 +198,7 @@ void main() {
         expect(images, findsWidgets, reason: '$size');
         final cover = tester.getSize(images.first);
         expect(cover.width, lessThanOrEqualTo(210));
-        final height =
-            tester.getSize(find.byType(RecommendationBanner)).height - 12;
+        final height = tester.getSize(find.byType(RecommendationBanner)).height;
         expect(height, lessThanOrEqualTo(size.height * .38 + 1));
         if (size.width >= 1800) {
           expect(height, greaterThan(360));
@@ -210,6 +210,16 @@ void main() {
             await tester.tap(right);
             expect(comics.selected, '近期必看-0');
           }
+        }
+        if (comic && size.width == 360) {
+          final sections = find.byType(RecommendationSection);
+          final banner = tester.getRect(find.byType(RecommendationBanner));
+          final shelf = tester.getRect(sections.first);
+          final next = tester.getRect(sections.at(1));
+          expect(shelf.top - banner.bottom, 16);
+          expect(next.top - shelf.bottom, 16);
+          expect(tester.getTopLeft(images.first).dx, 28);
+          expect(tester.getTopLeft(images.at(3)).dx, 16);
         }
         if (size.width == 360) {
           expect(tester.getTopLeft(images.first).dy,

@@ -97,7 +97,7 @@ class NewsListView extends StatelessWidget {
 
   Widget buildBanner() {
     return Padding(
-      padding: AppStyle.edgeInsetsH12,
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
       child: Obx(() {
         final banners = controller.banners.toList();
         return RecommendationBanner(

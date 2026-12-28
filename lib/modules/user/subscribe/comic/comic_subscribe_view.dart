@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:zai_x/app/app_style.dart';
 import 'package:zai_x/app/material_region.dart';
 import 'package:zai_x/modules/bookshelf/shelf_book_card.dart';
 import 'package:zai_x/modules/bookshelf/shelf_filter.dart';
@@ -34,8 +35,9 @@ class ComicSubscribeView extends StatelessWidget {
         children: [
           Expanded(
             child: LayoutBuilder(builder: (context, constraints) {
+              final inset = AppStyle.pageInset(constraints.maxWidth);
               final count = ComicShelfLayout.columns(
-                  context, constraints.maxWidth - 2 * ComicShelfLayout.inset);
+                  context, constraints.maxWidth - 2 * inset);
               return Obx(() => EasyRefresh(
                     header: const MaterialHeader(),
                     controller: controller.easyRefreshController,
@@ -44,7 +46,8 @@ class ComicSubscribeView extends StatelessWidget {
                       controller: controller.scrollController,
                       slivers: [
                         const SliverToBoxAdapter(child: RecentComics()),
-                        SliverToBoxAdapter(child: _buildFilters(context)),
+                        SliverToBoxAdapter(
+                            child: _buildFilters(context, inset)),
                         if (controller.preparing.value)
                           const SliverToBoxAdapter(
                             child: SizedBox(
@@ -85,11 +88,7 @@ class ComicSubscribeView extends StatelessWidget {
                           ))
                         else
                           SliverPadding(
-                            padding: const EdgeInsets.fromLTRB(
-                                ComicShelfLayout.inset,
-                                0,
-                                ComicShelfLayout.inset,
-                                24),
+                            padding: EdgeInsets.fromLTRB(inset, 0, inset, 24),
                             sliver: ComicSubscriptionGrid(
                               crossAxisCount: count,
                               itemBuilder: (context, i) =>
@@ -149,11 +148,11 @@ class ComicSubscribeView extends StatelessWidget {
       controller.type.value != 1 ||
       controller.readFilter.value != 0;
 
-  Widget _buildFilters(BuildContext context) {
+  Widget _buildFilters(BuildContext context, double inset) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+      padding: EdgeInsets.fromLTRB(inset, 0, inset, AppStyle.sectionGap),
       child: LayoutBuilder(
           builder: (context, box) => Obx(() {
                 final scale = MediaQuery.textScalerOf(context).scale(14) / 14;

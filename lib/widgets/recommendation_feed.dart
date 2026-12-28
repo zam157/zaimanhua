@@ -2,8 +2,10 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:zai_x/app/app_style.dart';
 import 'package:zai_x/app/controller/base_controller.dart';
 import 'package:zai_x/widgets/page_list_view.dart';
+import 'package:zai_x/widgets/recommendation_banner.dart';
 
 /// Adjacent book sections can share a row. Keep banners and topics full width.
 class RecommendationFeed<T> extends StatelessWidget {
@@ -23,9 +25,10 @@ class RecommendationFeed<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(builder: (context, box) {
-      final width =
-          (box.maxWidth - (box.maxWidth >= 600 ? 48 : 32)).clamp(0.0, 1680.0);
+      final width = (box.maxWidth - 2 * AppStyle.pageInset(box.maxWidth))
+          .clamp(0.0, 1680.0);
       final inset = (box.maxWidth - width) / 2;
+      final outerInset = math.max(0.0, inset - RecommendationBanner.itemInset);
       final scale =
           (MediaQuery.textScalerOf(context).scale(14) / 14).clamp(1.0, 1.5);
       final capacity = width ~/ (126 * scale + 12);
@@ -44,7 +47,11 @@ class RecommendationFeed<T> extends StatelessWidget {
         }
         return PageListView(
           pageController: controller,
-          padding: EdgeInsets.symmetric(horizontal: inset),
+          // Carousel items already include their own horizontal insets.
+          padding: EdgeInsets.fromLTRB(
+              outerInset, 0, outerInset, AppStyle.sectionGap),
+          separatorBuilder: (_, index) =>
+              const SizedBox(height: AppStyle.sectionGap),
           firstRefresh: true,
           loadMore: false,
           showPageLoadding: true,
@@ -56,7 +63,10 @@ class RecommendationFeed<T> extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 for (var i = 0; i < row.length; i++) ...[
-                  if (i > 0) const SizedBox(width: 24),
+                  if (i > 0)
+                    const SizedBox(
+                        width: AppStyle.sectionGap -
+                            2 * RecommendationBanner.itemInset),
                   Expanded(
                       flex: bookCount(row[i]), child: section(context, row[i])),
                 ],
