@@ -76,49 +76,38 @@ class ShelfFilter<T extends Object> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final foreground =
+        active ? colors.onPrimaryContainer : colors.onSurfaceVariant;
     return Tooltip(
       message: tooltip,
-      child: Material(
-          type: MaterialType.transparency,
-          child: InkWell(
-            onTap: () => _open(context),
-            customBorder: const StadiumBorder(),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
-              child: Center(
-                  widthFactor: 1,
-                  heightFactor: 1,
-                  child: Ink(
-                    decoration: ShapeDecoration(
-                        shape: const StadiumBorder(),
-                        color: active
-                            ? colors.primaryContainer
-                            : colors.surfaceContainer),
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-                    child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      Flexible(
-                          child: Text(label ?? (types[value] ?? '').i18n,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .labelMedium
-                                  ?.copyWith(
-                                      color: active
-                                          ? colors.onPrimaryContainer
-                                          : colors.onSurfaceVariant))),
-                      const SizedBox(width: 2),
-                      if (loading)
-                        const SizedBox.square(
-                            dimension: 14,
-                            child: CircularProgressIndicator(strokeWidth: 2))
-                      else
-                        const Icon(Icons.expand_more, size: 16),
-                    ]),
-                  )),
-            ),
-          )),
+      // Keep the padded touch target outside the painted stadium and its ink.
+      child: FilledButton(
+        onPressed: () => _open(context),
+        style: FilledButton.styleFrom(
+          shape: const StadiumBorder(),
+          minimumSize: const Size(48, 32),
+          padding: const EdgeInsets.all(8),
+          visualDensity: VisualDensity.standard,
+          tapTargetSize: MaterialTapTargetSize.padded,
+          backgroundColor:
+              active ? colors.primaryContainer : colors.surfaceContainer,
+          foregroundColor: foreground,
+          textStyle: Theme.of(context).textTheme.labelMedium,
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Flexible(
+              child: Text(label ?? (types[value] ?? '').i18n,
+                  maxLines: 1, overflow: TextOverflow.ellipsis)),
+          const SizedBox(width: 2),
+          if (loading)
+            SizedBox.square(
+                dimension: 14,
+                child: CircularProgressIndicator(
+                    strokeWidth: 2, color: foreground))
+          else
+            const Icon(Icons.expand_more, size: 16),
+        ]),
+      ),
     );
   }
 }
