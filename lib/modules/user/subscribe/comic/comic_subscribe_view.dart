@@ -10,6 +10,7 @@ import 'package:zai_x/widgets/net_image.dart';
 import 'package:easy_refresh/easy_refresh.dart';
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:zai_x/modules/bookshelf/recent_comics.dart';
+import 'package:zai_x/modules/bookshelf/comic_shelf_layout.dart';
 import 'package:zai_x/widgets/status/app_error_widget.dart';
 import 'package:zai_x/widgets/shadow_card.dart';
 import 'package:zai_x/widgets/status/app_loadding_widget.dart';
@@ -29,10 +30,8 @@ class ComicSubscribeView extends StatelessWidget {
         children: [
           Expanded(
             child: LayoutBuilder(builder: (context, constraints) {
-              final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
-              final count = ((constraints.maxWidth - 20) / (100 * scale + 12))
-                  .floor()
-                  .clamp(1, 24);
+              final count = ComicShelfLayout.columns(
+                  context, constraints.maxWidth - 2 * ComicShelfLayout.inset);
               return Obx(() => EasyRefresh(
                     header: const MaterialHeader(),
                     controller: controller.easyRefreshController,
@@ -80,7 +79,11 @@ class ComicSubscribeView extends StatelessWidget {
                           ))
                         else
                           SliverPadding(
-                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                            padding: const EdgeInsets.fromLTRB(
+                                ComicShelfLayout.inset,
+                                0,
+                                ComicShelfLayout.inset,
+                                24),
                             sliver: ComicSubscriptionGrid(
                               crossAxisCount: count,
                               itemBuilder: (context, i) =>
@@ -460,7 +463,7 @@ class ComicSubscriptionGrid extends StatelessWidget {
     return SliverMasonryGrid.count(
       crossAxisCount: crossAxisCount,
       mainAxisSpacing: 18,
-      crossAxisSpacing: 12,
+      crossAxisSpacing: ComicShelfLayout.gap,
       childCount: childCount,
       // Keep masonry's column offsets attached to each slot. Only the inner
       // card is keyed by comic ID, so reordering cannot carry old offsets.

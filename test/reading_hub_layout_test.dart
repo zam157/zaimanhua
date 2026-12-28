@@ -22,7 +22,7 @@ ComicHistory history(int id, {int page = 5}) => ComicHistory(
 void main() {
   testWidgets('recent row reveals more books when unfolded and keeps one row',
       (tester) async {
-    final books = List.generate(12, (index) => history(index + 1));
+    final books = List.generate(28, (index) => history(index + 1));
     int? selected;
     Widget page(double scale) => MaterialApp(
             home: Scaffold(
@@ -52,6 +52,17 @@ void main() {
     expect(positions.length, 1);
     expect(tester.getSize(find.byKey(const ValueKey('recent-1'))).width,
         lessThan(narrowWidth * 1.5));
+    expect(tester.takeException(), isNull);
+
+    // The 2560px desktop has a navigation rail and a one-pixel divider.
+    await tester.binding.setSurfaceSize(const Size(2475, 1392));
+    await tester.pump();
+    expect(card, findsNWidgets(13));
+    final first = find.byKey(const ValueKey('recent-1'));
+    final last = find.byKey(const ValueKey('recent-13'));
+    expect(tester.getSize(first).width, closeTo(177, 1));
+    expect(tester.getTopLeft(first).dy, tester.getTopLeft(last).dy);
+    expect(tester.getTopRight(last).dx, closeTo(2475 - 16, .01));
     expect(tester.takeException(), isNull);
 
     await tester.binding.setSurfaceSize(const Size(320, 900));

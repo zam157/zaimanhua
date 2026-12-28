@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:zai_x/app/i18n.dart';
 import 'package:zai_x/models/db/comic_history.dart';
+import 'package:zai_x/modules/bookshelf/comic_shelf_layout.dart';
 import 'package:zai_x/routes/app_navigator.dart';
 import 'package:zai_x/services/db_service.dart';
 import 'package:zai_x/widgets/net_image.dart';
@@ -37,7 +38,8 @@ class RecentComicsRow extends StatelessWidget {
     if (histories.isEmpty) return const SizedBox.shrink();
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+      padding: const EdgeInsets.fromLTRB(
+          ComicShelfLayout.inset, 8, ComicShelfLayout.inset, 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -48,11 +50,10 @@ class RecentComicsRow extends StatelessWidget {
           Text('接着上次的故事'.i18n, style: theme.textTheme.bodySmall),
           const SizedBox(height: 12),
           LayoutBuilder(builder: (context, constraints) {
-            final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
-            final count = ((constraints.maxWidth + 12) / (100 * scale + 12))
-                .floor()
-                .clamp(1, 24);
-            final width = (constraints.maxWidth - (count - 1) * 12) / count;
+            final count =
+                ComicShelfLayout.columns(context, constraints.maxWidth);
+            const gap = ComicShelfLayout.gap;
+            final width = (constraints.maxWidth - (count - 1) * gap) / count;
             final visible = histories.take(count).toList();
             return Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -60,7 +61,7 @@ class RecentComicsRow extends StatelessWidget {
                 for (final item in visible)
                   Padding(
                     padding:
-                        EdgeInsets.only(right: item == visible.last ? 0 : 12),
+                        EdgeInsets.only(right: item == visible.last ? 0 : gap),
                     child: SizedBox(
                       width: width,
                       child: Semantics(
