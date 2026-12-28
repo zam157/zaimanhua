@@ -18,17 +18,18 @@ class DiscoverySearch extends StatelessWidget {
                 bottom: false,
                 child: Center(
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 880),
+                    constraints: const BoxConstraints(maxWidth: 1320),
                     child: Column(children: [
                       Padding(
                           padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-                          child: field),
+                          child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 800),
+                              child: field)),
                       if (toggle != null)
                         Padding(
                             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                             child: Align(
-                                alignment: Alignment.centerLeft,
-                                child: toggle)),
+                                alignment: Alignment.center, child: toggle)),
                       Expanded(child: body),
                     ]),
                   ),
@@ -108,7 +109,9 @@ class SearchResultTile extends StatelessWidget {
       required this.author,
       required this.tags,
       required this.chapter,
+      this.badge,
       required this.onTap});
+  final String? badge;
   final String title, cover, author, tags, chapter;
   final VoidCallback onTap;
 
@@ -117,42 +120,68 @@ class SearchResultTile extends StatelessWidget {
     final theme = Theme.of(context);
     final secondary = theme.textTheme.bodyMedium
         ?.copyWith(color: theme.colorScheme.onSurfaceVariant);
-    return InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Row(children: [
-            NetImage(cover, width: 84, height: 112, borderRadius: 12),
-            const SizedBox(width: 16),
-            Expanded(
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                  Text(title.i18n,
-                      style: theme.textTheme.titleMedium,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis),
-                  for (final line in [author, tags])
-                    if (line.isNotEmpty)
-                      Padding(
-                          padding: const EdgeInsets.only(top: 3),
-                          child: Text(line.i18n,
-                              style: secondary,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis)),
-                  if (chapter.isNotEmpty)
-                    Padding(
-                        padding: const EdgeInsets.only(top: 6),
-                        child: Text(chapter.i18n,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.labelLarge
-                                ?.copyWith(color: theme.colorScheme.primary))),
-                ])),
-            Icon(Icons.chevron_right,
-                size: 20, color: theme.colorScheme.outline),
-          ]),
-        ));
+    return Card.filled(
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        color: badge == null
+            ? theme.colorScheme.surfaceContainerLow
+            : theme.colorScheme.secondaryContainer,
+        child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(16),
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Row(children: [
+                Stack(children: [
+                  NetImage(cover, width: 84, height: 112, borderRadius: 14),
+                  if (badge != null)
+                    Positioned(
+                        bottom: 4,
+                        left: 4,
+                        right: 4,
+                        child: Material(
+                            color: theme.colorScheme.secondary,
+                            shape: const StadiumBorder(),
+                            child: Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 3),
+                                child: Text(badge!,
+                                    textAlign: TextAlign.center,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: theme.textTheme.labelMedium
+                                        ?.copyWith(
+                                            color: theme
+                                                .colorScheme.onSecondary))))),
+                ]),
+                const SizedBox(width: 16),
+                Expanded(
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                      Text(title.i18n,
+                          style: theme.textTheme.titleMedium,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis),
+                      for (final line in [author, tags])
+                        if (line.isNotEmpty)
+                          Padding(
+                              padding: const EdgeInsets.only(top: 3),
+                              child: Text(line.i18n,
+                                  style: secondary,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis)),
+                      if (chapter.isNotEmpty)
+                        Padding(
+                            padding: const EdgeInsets.only(top: 6),
+                            child: Text(chapter.i18n,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.labelLarge?.copyWith(
+                                    color: theme.colorScheme.primary))),
+                    ])),
+              ]),
+            )));
   }
 }

@@ -1,9 +1,6 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:remixicon/remixicon.dart';
-import 'package:zai_x/app/app_style.dart';
 import 'package:zai_x/app/i18n.dart';
 import 'package:zai_x/services/search_history_service.dart';
-import 'package:zai_x/widgets/ai_search_view.dart';
 
 /// 搜索框下方的历史与本地建议
 ///
@@ -37,143 +34,105 @@ class SearchSuggestionView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: EdgeInsets.zero,
-      children: [
-        if (aiMode) ..._buildAiIntro(context),
-        if (suggestions.isNotEmpty) ...[
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final related = aiMode || suggestions.isNotEmpty;
+    final matches = Material(
+        color: aiMode ? colors.tertiaryContainer : colors.surfaceContainer,
+        borderRadius: BorderRadius.circular(24),
+        clipBehavior: Clip.antiAlias,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Padding(
-            padding: AppStyle.edgeInsetsA12,
-            child: Text(
-              "本机相关".i18n,
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-          ),
-          ...suggestions.map(
-            (e) => ListTile(
-              leading:
-                  const CircleAvatar(child: Icon(Remix.book_2_line, size: 20)),
-              trailing: const Icon(Icons.chevron_right),
-              title: Text(
-                e.title.i18n,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              subtitle: Text(e.from.i18n),
-              onTap: () => onOpen(e.id),
-            ),
-          ),
-          const Divider(height: 1),
-        ],
-        Padding(
-          padding: AppStyle.edgeInsetsA12,
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  (aiMode ? "AI 搜索历史" : "搜索历史").i18n,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-              ),
-              if (history.isNotEmpty)
-                TextButton.icon(
-                  icon: const Icon(Icons.delete_outline, size: 18),
-                  onPressed: onClearHistory,
-                  label: Text("清除".i18n),
-                ),
-            ],
-          ),
-        ),
-        if (history.isEmpty)
-          Padding(
-            padding: AppStyle.edgeInsetsA24,
-            child: Text(
-              (aiMode ? "还没有 AI 搜索记录" : "还没有搜索记录").i18n,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  fontSize: 14),
-            ),
-          )
-        else
-          Padding(
-            padding: AppStyle.edgeInsetsH12.copyWith(bottom: 12),
-            child: Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: history
-                  .map(
-                    (e) => InputChip(
-                      backgroundColor:
-                          Theme.of(context).colorScheme.secondaryContainer,
-                      side: BorderSide.none,
-                      label: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 260),
-                        child: Text(
-                          e.i18n,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      onPressed: () => onSearch(e),
-                      onDeleted: () => onRemoveHistory(e),
-                      deleteIcon: const Icon(Icons.close, size: 16),
-                    ),
-                  )
-                  .toList(),
-            ),
-          ),
-      ],
-    );
-  }
-
-  List<Widget> _buildAiIntro(BuildContext context) {
-    return [
-      Padding(
-        padding: const EdgeInsets.fromLTRB(12, 12, 12, 2),
-        child: Row(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+              child: Row(children: [
+                Icon(aiMode ? Icons.auto_awesome : Icons.bookmarks_outlined,
+                    color:
+                        aiMode ? colors.onTertiaryContainer : colors.primary),
+                const SizedBox(width: 10),
+                Expanded(
+                    child: Text((aiMode ? '用一句话描述想看的作品' : '本机相关').i18n,
+                        style: theme.textTheme.titleMedium)),
+              ])),
+          if (aiMode) ...[
+            Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Text('AI 会依标题、题材与简介帮你挑选'.i18n,
+                    style: theme.textTheme.bodySmall)),
+            const SizedBox(height: 8),
+            for (final example in examples)
+              ListTile(
+                  title: Text(example.i18n),
+                  trailing: const Icon(Icons.north_west_rounded, size: 18),
+                  onTap: () => onSearch(example.i18n)),
+          ] else
+            for (final item in suggestions)
+              ListTile(
+                  title: Text(item.title.i18n,
+                      maxLines: 2, overflow: TextOverflow.ellipsis),
+                  subtitle: Text(item.from.i18n),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => onOpen(item.id)),
+          const SizedBox(height: 8),
+        ]));
+    final recent =
+        Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        Expanded(
+            child: Text((aiMode ? 'AI 搜索历史' : '搜索历史').i18n,
+                style: theme.textTheme.titleMedium)),
+        if (history.isNotEmpty)
+          TextButton.icon(
+              icon: const Icon(Icons.delete_outline, size: 18),
+              onPressed: onClearHistory,
+              label: Text('清除'.i18n)),
+      ]),
+      if (history.isEmpty)
+        Center(
+            child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 36),
+                child: Column(children: [
+                  CircleAvatar(
+                      radius: 32,
+                      backgroundColor: colors.secondaryContainer,
+                      child: Icon(Icons.history_rounded,
+                          size: 32, color: colors.onSecondaryContainer)),
+                  const SizedBox(height: 16),
+                  Text((aiMode ? '还没有 AI 搜索记录' : '还没有搜索记录').i18n,
+                      style: theme.textTheme.bodyLarge),
+                ])))
+      else
+        Wrap(spacing: 8, runSpacing: 4, children: [
+          for (final word in history)
+            InputChip(
+                backgroundColor: colors.surfaceContainerHigh,
+                side: BorderSide.none,
+                shape: const StadiumBorder(),
+                label: Text(word.i18n,
+                    maxLines: 1, overflow: TextOverflow.ellipsis),
+                onPressed: () => onSearch(word),
+                onDeleted: () => onRemoveHistory(word),
+                deleteIcon: const Icon(Icons.close, size: 16)),
+        ]),
+    ]);
+    return LayoutBuilder(builder: (context, box) {
+      final split = related && box.maxWidth >= 840;
+      final inset = split
+          ? 24.0
+          : ((box.maxWidth - 768) / 2).clamp(16.0, double.infinity);
+      return ListView(
+          padding: EdgeInsets.fromLTRB(inset, 12, inset, 32),
           children: [
-            const Icon(Icons.auto_awesome, size: 16, color: kAiAccent),
-            AppStyle.hGap8,
-            Expanded(
-              child: Text(
-                "用一句话描述想看的作品".i18n,
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-            ),
-          ],
-        ),
-      ),
-      Padding(
-        padding: const EdgeInsets.fromLTRB(36, 0, 12, 10),
-        child: Text(
-          "AI 会依标题、题材与简介帮你挑选".i18n,
-          style: TextStyle(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-              fontSize: 12),
-        ),
-      ),
-      if (examples.isNotEmpty)
-        Padding(
-          padding: AppStyle.edgeInsetsH12.copyWith(bottom: 12),
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final example in examples)
-                ActionChip(
-                  avatar: const Icon(
-                    Icons.auto_awesome,
-                    size: 14,
-                    color: kAiAccent,
-                  ),
-                  label: Text(example.i18n),
-                  onPressed: () => onSearch(example.i18n),
-                ),
+            if (split)
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Expanded(child: matches),
+                const SizedBox(width: 24),
+                Expanded(child: recent)
+              ])
+            else ...[
+              if (related) ...[matches, const SizedBox(height: 20)],
+              recent
             ],
-          ),
-        ),
-      const Divider(height: 1),
-    ];
+          ]);
+    });
   }
 }

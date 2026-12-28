@@ -35,7 +35,7 @@ class ShelfBookCard extends StatelessWidget {
     final checked = selected == true;
     final label = theme.textTheme.labelSmall
         ?.copyWith(color: Colors.white, fontWeight: FontWeight.w600);
-    const radius = BorderRadius.all(Radius.circular(10));
+    const radius = BorderRadius.all(Radius.circular(16));
     return Semantics(
       button: true,
       checked: selected,
@@ -107,14 +107,15 @@ class ShelfBookCard extends StatelessWidget {
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 7, vertical: 3),
                               decoration: BoxDecoration(
-                                  color:
-                                      unread ? colors.primary : Colors.black87,
-                                  borderRadius: BorderRadius.circular(8)),
+                                  color: unread
+                                      ? colors.primary
+                                      : colors.surfaceContainerHighest,
+                                  borderRadius: BorderRadius.circular(20)),
                               child: Text(unread ? '未读更新'.i18n : '已追平'.i18n,
                                   style: label?.copyWith(
                                       color: unread
                                           ? colors.onPrimary
-                                          : Colors.white),
+                                          : colors.onSurfaceVariant),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis),
                             ),
@@ -125,8 +126,7 @@ class ShelfBookCard extends StatelessWidget {
             Text(title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.bodyMedium
-                    ?.copyWith(fontWeight: FontWeight.w600)),
+                style: theme.textTheme.titleSmall),
             const SizedBox(height: 2),
             Text(chapter,
                 maxLines: 1,

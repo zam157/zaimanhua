@@ -4,6 +4,8 @@
 
 ### 书架试点进度
 
+- 最近阅读独立成组。仅有一本或只能排一列时切换为左图右文，避免单封面占满首屏。管理模式在底部集中提供已选数量、收藏、取消订阅和完成操作。
+
 - `feat/material-ui-redesign` 先保留 GetMaterialApp 和原有 TabController，在应用根节点同时注册两种 Material 本地化委托。新版 [MaterialRegion](../lib/app/material_region.dart) 只给迁移区域提供主题和 Material 画布，沿用宿主明暗模式。旧版主题仍供其他页面使用。
 - 已接入最近阅读、漫画订阅卡片、阅读状态、筛选与批量管理。书架页签仍使用宿主控制器，历史按钮使用新版组件。小说订阅列表和阅读器留在后续阶段。
 - 运行 `flutter test --dart-define=SHELF_PREVIEW=true test/material_shelf_test.dart` 可用内置分类插画生成 `build/shelf-*.png`。模拟数据与账号无关。桌面截图仅包含扣除侧栏后的实际书架区域。常规测试不导出图片。
@@ -11,8 +13,8 @@
 ### 导航、首页与搜索进度
 
 - [AppNavigation](../lib/widgets/app_navigation.dart) 用同一份目的地顺序渲染底栏和侧栏。窗口宽度达到 840 时使用侧栏。点击位置需映射回控制器的页面编号，尤其要覆盖启用画廊后的顺序。
-- 漫画、轻小说和资讯共用 [TabAppBar](../lib/widgets/tab_appbar.dart)，保留宿主 TabController。漫画和轻小说共用推荐分区、封面卡片和搜索入口。更新、分类、排行和资讯列表正文仍沿用原组件。
-- [DiscoverySearch](../lib/widgets/discovery_search.dart) 统一搜索框和结果行，宽屏内容最大宽度为 880。关键词、历史、AI 会话和漫画本地索引由原控制器处理。清空输入时需要主动通知控制器重新显示历史。
+- 漫画、轻小说、书架和资讯共用 [TabAppBar](../lib/widgets/tab_appbar.dart)，保留宿主 TabController。漫画和轻小说共用推荐分区、封面卡片和搜索入口。更新、分类、排行和资讯列表正文仍沿用原组件。
+- [DiscoverySearch](../lib/widgets/discovery_search.dart) 按任务区分输入、建议和结果。搜索框最大宽度为 800，建议与历史在 840 起并排显示，结果区最大宽度为 1320。官方结果和本地索引按可用宽度及字号共用列数规则。关键词、历史、AI 会话和漫画本地索引由原控制器处理。清空输入时需要主动通知控制器重新显示历史。
 - 回归时运行 `flutter test test/material_discovery_test.dart test/recommendation_layout_test.dart`，再用真机检查键盘收起、返回、切换搜索模式和打开详情。
 
 ## 1. 先看改版后的书架

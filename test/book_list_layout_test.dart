@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart' as modern;
+import 'package:zai_x/widgets/discovery_search.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:zai_x/services/local_storage_service.dart';
@@ -78,6 +80,43 @@ class _NovelRank extends NovelRankController {
 }
 
 void main() {
+  testWidgets(
+      'Search preserves its header and result order across column changes',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final data = _ComicLatest();
+    data.list.assignAll(await data.getData(1, 19));
+    data.canLoadMore.value = false;
+    int? selected;
+    for (final width in [360.0, 1280.0]) {
+      tester.view.physicalSize = Size(width, 800);
+      await tester.pumpWidget(MaterialApp(
+          localizationsDelegates: const [
+            modern.GlobalMaterialLocalizations.delegate
+          ],
+          home: DiscoverySearch(
+              field: const SizedBox(height: 56),
+              body: BookListView(
+                controller: data,
+                firstRefresh: false,
+                header: const Text('本地索引'),
+                itemBuilder: (_, i) => SearchResultTile(
+                    title: '作品$i',
+                    cover: '',
+                    author: '作者',
+                    tags: '冒险',
+                    chapter: '第1话',
+                    onTap: () => selected = i),
+              ))));
+      await tester.pumpAndSettle();
+      final first = tester.getTopLeft(find.text('作品0'));
+      expect(first.dy, greaterThan(tester.getTopLeft(find.text('本地索引')).dy));
+      expect(tester.getTopLeft(find.text('作品1')).dy == first.dy, width >= 800);
+      await tester.tap(find.text('作品1'));
+      expect(selected, 1);
+    }
+  });
   for (final (name, create, ranked) in [
     (
       'ComicLatest',

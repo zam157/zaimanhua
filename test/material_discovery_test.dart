@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' as modern;
 import 'package:zai_x/widgets/app_navigation.dart';
+import 'package:zai_x/widgets/ai_search_view.dart';
 import 'package:zai_x/widgets/discovery_search.dart';
 import 'package:zai_x/widgets/search_suggestion_view.dart';
 import 'package:zai_x/widgets/tab_appbar.dart';
@@ -98,6 +99,48 @@ void main() {
     await tester.pumpAndSettle();
     expect(
         DefaultTabController.of(tester.element(find.byType(TabBar))).index, 3);
+  });
+
+  testWidgets('AI examples and history reflow with the available width',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    String? query;
+    bool? mode;
+    for (final width in [320.0, 1200.0]) {
+      tester.view.physicalSize = Size(width, 900);
+      await tester.pumpWidget(_app(MediaQuery(
+          data: MediaQueryData(
+              size: Size(width, 900),
+              textScaler: TextScaler.linear(width == 320 ? 1.8 : 1)),
+          child: DiscoverySearch(
+            field: const SizedBox(height: 52),
+            toggle: AiSearchToggle(value: true, onChanged: (v) => mode = v),
+            body: SearchSuggestionView(
+                aiMode: true,
+                examples: const ['校园恋爱'],
+                history: const ['国漫'],
+                suggestions: const [],
+                onSearch: (s) => query = s,
+                onOpen: (_) {},
+                onClearHistory: () {},
+                onRemoveHistory: (_) {}),
+          ))));
+      await tester.pumpAndSettle();
+      final example = find.text('校园恋爱');
+      final history = find.text('AI 搜索历史');
+      if (width == 320) {
+        expect(tester.getTopLeft(history).dy,
+            greaterThan(tester.getBottomLeft(example).dy));
+      } else {
+        expect(tester.getTopLeft(history).dx,
+            greaterThan(tester.getTopRight(example).dx));
+      }
+      await tester.tap(example);
+      expect(query, '校园恋爱');
+      await tester.tap(find.text('普通搜索'));
+      expect(mode, false);
+    }
   });
 
   testWidgets('Submit, clear and reuse search history', (tester) async {

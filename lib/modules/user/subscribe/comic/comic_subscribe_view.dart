@@ -102,35 +102,43 @@ class ComicSubscribeView extends StatelessWidget {
                   ));
             }),
           ),
-          Obx(() => Visibility(
-                visible: controller.editMode.value,
-                child: SafeArea(
+          Obx(() {
+            if (!controller.editMode.value) return const SizedBox.shrink();
+            final count =
+                controller.list.where((item) => item.isChecked.value).length;
+            final colors = theme.colorScheme;
+            return Material(
+              color: colors.surfaceContainerHigh,
+              borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(24)),
+              child: SafeArea(
                   top: false,
-                  child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    width: double.infinity,
-                    color: theme.colorScheme.surfaceContainer,
-                    child: Wrap(
-                      alignment: WrapAlignment.end,
-                      spacing: 8,
-                      children: [
-                        TextButton.icon(
-                            onPressed: controller.addFavorite,
-                            icon: const Icon(Icons.star_border),
-                            label: Text('添加收藏'.i18n)),
-                        TextButton.icon(
-                            onPressed: controller.cancelSub,
-                            icon: const Icon(Icons.favorite_border),
-                            label: Text('取消订阅'.i18n)),
-                        TextButton(
+                  child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 6),
+                      child: Row(children: [
+                        Expanded(
+                            child: Semantics(
+                                liveRegion: true,
+                                child: Text('已选 $count 部'.i18n,
+                                    style: theme.textTheme.titleMedium))),
+                        IconButton(
+                            tooltip: '添加收藏'.i18n,
+                            onPressed:
+                                count == 0 ? null : controller.addFavorite,
+                            icon: const Icon(Icons.star_outline_rounded)),
+                        IconButton(
+                            tooltip: '取消订阅'.i18n,
+                            onPressed: count == 0 ? null : controller.cancelSub,
+                            icon: Icon(Icons.heart_broken_outlined,
+                                color: count == 0 ? null : colors.error)),
+                        const SizedBox(width: 8),
+                        FilledButton.tonal(
                             onPressed: controller.cancelEdit,
                             child: Text('完成'.i18n)),
-                      ],
-                    ),
-                  ),
-                ),
-              )),
+                      ]))),
+            );
+          }),
         ],
       ),
     );
@@ -150,19 +158,11 @@ class ComicSubscribeView extends StatelessWidget {
           builder: (context, box) => Obx(() {
                 final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
                 final compact = box.maxWidth < 680 * scale;
-                final manage = TextButton(
-                  onPressed: controller.list.isEmpty
-                      ? null
-                      : () {
-                          if (controller.editMode.value) {
-                            controller.cancelEdit();
-                          } else {
-                            controller.editMode.value = true;
-                          }
-                        },
-                  child:
-                      Text(controller.editMode.value ? '完成'.i18n : '管理'.i18n),
-                );
+                final manage = controller.list.isEmpty
+                    ? null
+                    : () {
+                        controller.editMode.value = true;
+                      };
                 final filters = Wrap(
                     spacing: 4,
                     crossAxisAlignment: WrapCrossAlignment.center,
@@ -213,9 +213,10 @@ class ComicSubscribeView extends StatelessWidget {
                             constraints:
                                 BoxConstraints(maxWidth: box.maxWidth * .6),
                             child: Text('订阅作品'.i18n,
-                                style: theme.textTheme.titleMedium)),
+                                style: theme.textTheme.titleLarge
+                                    ?.copyWith(fontWeight: FontWeight.w600))),
                         const SizedBox(width: 8),
-                        if (box.maxWidth >= 180 * scale)
+                        if (box.maxWidth >= 220 * scale)
                           DecoratedBox(
                               decoration: ShapeDecoration(
                                   color: colors.secondaryContainer,
@@ -236,18 +237,17 @@ class ComicSubscribeView extends StatelessWidget {
                                   child: filters))
                         ] else
                           const Spacer(),
-                        if (box.maxWidth < 180 * scale)
-                          IconButton(
-                            tooltip: controller.editMode.value
-                                ? '完成'.i18n
-                                : '管理'.i18n,
-                            onPressed: manage.onPressed,
-                            icon: Icon(controller.editMode.value
-                                ? Icons.done
-                                : Icons.edit_outlined),
-                          )
-                        else
-                          manage,
+                        if (!controller.editMode.value)
+                          if (box.maxWidth < 260 * scale)
+                            IconButton(
+                                tooltip: '管理'.i18n,
+                                onPressed: manage,
+                                icon: const Icon(Icons.edit_outlined))
+                          else
+                            TextButton.icon(
+                                onPressed: manage,
+                                icon: const Icon(Icons.edit_outlined, size: 18),
+                                label: Text('管理'.i18n)),
                       ]),
                       if (compact) filters,
                       if (controller.savedAt.value != null ||

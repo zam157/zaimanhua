@@ -4,6 +4,8 @@
 
 ## 开发与验证
 
+- UI 改版以 Material 3 设计规范为依据。先梳理页面的主要任务、信息层级、操作位置和不同宽度下的排版，可以重新设计布局，不限于替换组件。保留用户已确认的设计与业务行为，检查明暗主题、窄屏大字号和宽屏效果。
+
 - 测试包默认在本地构建，不主动触发 GitHub Actions 测试构建。Android 默认使用 `flutter build apk --debug --target-platform android-arm64`，保留独立的 `.debug` 包名。正式 APK 同样只打包 `arm64-v8a`。
 - 每次打正式包前，在 `pubspec.yaml` 中按 SemVer 递增版本。相对上一正式版，兼容修复升 PATCH，兼容新功能升 MINOR，不兼容变更升 MAJOR，低位归零。同步递增 `+` 后的 Android `versionCode`，打包后核对 APK 的版本名和版本码。Debug 包不触发升版。
 - 在仓库根目录运行 `flutter pub get`、`flutter analyze --no-fatal-infos` 和 `flutter test`。局部改动可先运行 `flutter test test/<文件名>_test.dart`。Flutter 版本以 [发布工作流](.github/workflows/build_release.yml) 为准。

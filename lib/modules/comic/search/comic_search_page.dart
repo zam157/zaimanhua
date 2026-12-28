@@ -6,8 +6,7 @@ import 'package:zai_x/routes/app_navigator.dart';
 import 'package:zai_x/services/comic_index/comic_index.dart';
 import 'package:zai_x/widgets/ai_search_view.dart';
 import 'package:zai_x/widgets/discovery_search.dart';
-import 'package:zai_x/widgets/net_image.dart';
-import 'package:zai_x/widgets/page_list_view.dart';
+import 'package:zai_x/widgets/book_list_view.dart';
 import 'package:zai_x/widgets/search_suggestion_view.dart';
 import 'package:get/get.dart';
 import 'package:zai_x/app/i18n.dart';
@@ -42,17 +41,12 @@ class ComicSearchPage extends StatelessWidget {
           : null,
       body: Stack(
         children: [
-          PageListView(
-            pageController: controller,
+          BookListView(
+            controller: controller,
             firstRefresh: false,
             showPageLoadding: true,
             header: _buildLocalSection(context),
-            separatorBuilder: (context, i) => Divider(
-              endIndent: 12,
-              indent: 12,
-              color: Colors.grey.withValues(alpha: .2),
-              height: 1,
-            ),
+            rowSeparator: const SizedBox(height: 4),
             itemBuilder: (context, i) {
               var item = controller.list[i];
               return buildItem(item);
@@ -109,12 +103,6 @@ class ComicSearchPage extends StatelessWidget {
       final shown =
           hits.take(expanded ? kExpandedLimit : kCollapsedCount).toList();
       final theme = Theme.of(context);
-      final divider = Divider(
-        endIndent: 12,
-        indent: 12,
-        color: Colors.grey.withValues(alpha: .2),
-        height: 1,
-      );
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -141,10 +129,14 @@ class ComicSearchPage extends StatelessWidget {
               style: const TextStyle(color: Colors.grey, fontSize: 12),
             ),
           ),
-          for (var i = 0; i < shown.length; i++) ...[
-            if (i > 0) divider,
-            _buildLocalItem(shown[i]),
-          ],
+          LayoutBuilder(builder: (context, box) {
+            final columns = BookListView.columnsFor(context, box.maxWidth);
+            return Wrap(runSpacing: 4, children: [
+              for (final hit in shown)
+                SizedBox(
+                    width: box.maxWidth / columns, child: _buildLocalItem(hit)),
+            ]);
+          }),
           if (expanded && hits.length > kExpandedLimit)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -161,7 +153,7 @@ class ComicSearchPage extends StatelessWidget {
               label: Text(expanded ? "收起".i18n : "展开全部 ${hits.length} 部".i18n),
             ),
           if (!onlyLocal) ...[
-            Container(height: 8, color: Colors.grey.withValues(alpha: .08)),
+            const SizedBox(height: 12),
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 10, 12, 2),
               child: Text("官方搜索结果".i18n, style: theme.textTheme.titleSmall),
@@ -174,87 +166,19 @@ class ComicSearchPage extends StatelessWidget {
 
   Widget _buildLocalItem(ComicIndexHit hit) {
     final brief = controller.briefOf(hit.id);
-    const grey = TextStyle(color: Colors.grey, fontSize: 14);
-    return InkWell(
-      onTap: () {
-        AppNavigator.toComicDetail(hit.id);
-      },
-      child: Container(
-        padding: AppStyle.edgeInsetsA12,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Obx(
-              () => NetImage(
-                brief.value?.cover ?? "",
-                width: 80,
-                height: 110,
-                borderRadius: 4,
-              ),
-            ),
-            AppStyle.hGap12,
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Row(
-                    children: [
-                      Flexible(
-                        child: Text(
-                          hit.title.i18n,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      AppStyle.hGap4,
-                      _buildBadge(hit),
-                    ],
-                  ),
-                  const SizedBox(height: 2),
-                  Text.rich(
-                    TextSpan(children: [
-                      const WidgetSpan(
-                          child: Icon(
-                        Icons.account_circle,
-                        color: Colors.grey,
-                        size: 18,
-                      )),
-                      const TextSpan(text: " "),
-                      TextSpan(text: hit.authors, style: grey),
-                    ]),
-                  ),
-                  AppStyle.vGap4,
-                  Obx(() => Text((brief.value?.types ?? "").i18n, style: grey)),
-                  AppStyle.vGap4,
-                  Obx(() {
-                    final last = brief.value?.lastChapterName ?? "";
-                    return Text(
-                      (last.isNotEmpty ? last : _statusText(hit.status)).i18n,
-                      style: grey,
-                    );
-                  }),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildBadge(ComicIndexHit hit) {
-    final color = hit.isHidden ? Colors.deepOrange : Colors.blueGrey;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: .12),
-        borderRadius: BorderRadius.circular(4),
-      ),
-      child: Text(
-        (hit.isHidden ? "神隐" : "未收录").i18n,
-        style: TextStyle(fontSize: 11, color: color),
-      ),
-    );
+    return Obx(() {
+      final info = brief.value;
+      final chapter = info?.lastChapterName ?? '';
+      return SearchResultTile(
+        title: hit.title,
+        author: hit.authors,
+        tags: info?.types ?? '',
+        cover: info?.cover ?? '',
+        chapter: chapter.isEmpty ? _statusText(hit.status) : chapter,
+        badge: (hit.isHidden ? '神隐' : '未收录').i18n,
+        onTap: () => AppNavigator.toComicDetail(hit.id),
+      );
+    });
   }
 
   static String _statusText(int status) => switch (status) {

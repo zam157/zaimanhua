@@ -250,6 +250,8 @@ void main() {
     await tester.tap(find.byKey(const ValueKey(1)));
     await tester.pumpAndSettle();
     expect(shelf.list[1].isChecked.value, isTrue);
+    expect(find.text('已选 2 部'), findsOneWidget);
+    expect(find.text('完成'), findsOneWidget);
     await _capture(tester, 'edit');
     await tester.tap(find.text('完成').last);
     await tester.pumpAndSettle();

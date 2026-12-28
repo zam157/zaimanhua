@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart' as modern;
 import 'package:get/get.dart';
 import 'package:zai_x/app/app_style.dart';
 import 'package:zai_x/app/i18n.dart';
@@ -38,51 +39,20 @@ class AiSearchToggle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Semantics(
-      toggled: value,
-      button: true,
-      child: Material(
-        color: value ? kAiAccent.withValues(alpha: .14) : Colors.transparent,
-        shape: StadiumBorder(
-          side: BorderSide(
-            color: value
-                ? kAiAccent.withValues(alpha: .7)
-                : Colors.grey.withValues(alpha: .4),
-          ),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: () => onChanged(!value),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(10, 3, 6, 3),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.auto_awesome, size: 16, color: kAiAccent),
-                const SizedBox(width: 4),
-                Text(
-                  "AI 搜索".i18n,
-                  style: theme.textTheme.bodyMedium?.copyWith(fontSize: 14),
-                ),
-                const SizedBox(width: 6),
-                SizedBox(
-                  width: 34,
-                  height: 20,
-                  child: FittedBox(
-                    child: Switch(
-                      value: value,
-                      onChanged: onChanged,
-                      activeThumbColor: kAiAccent,
-                      activeTrackColor: kAiAccent.withValues(alpha: .45),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
+    return modern.SegmentedButton<bool>(
+      showSelectedIcon: false,
+      segments: [
+        modern.ButtonSegment(
+            value: false,
+            icon: const Icon(Icons.search),
+            label: Text('普通搜索'.i18n)),
+        modern.ButtonSegment(
+            value: true,
+            icon: const Icon(Icons.auto_awesome),
+            label: Text('AI 搜索'.i18n)),
+      ],
+      selected: {value},
+      onSelectionChanged: (selection) => onChanged(selection.single),
     );
   }
 }
@@ -150,9 +120,7 @@ class AiSearchResultView extends StatelessWidget {
       final failed = session.moreError.value.isNotEmpty;
       if (failed || session.moreEmpty.value) {
         children.add(Text(
-          failed
-              ? session.moreError.value.i18n
-              : "这一批候选里没有符合的作品".i18n,
+          failed ? session.moreError.value.i18n : "这一批候选里没有符合的作品".i18n,
           textAlign: TextAlign.center,
           style: TextStyle(
             color: failed ? Colors.orange : Colors.grey,
@@ -357,9 +325,8 @@ class AiSearchResultView extends StatelessWidget {
   Widget _buildItem(BuildContext context, AiSearchResultItem item) {
     final work = item.work;
     final tags = work.tags.join('/');
-    final progress = [work.status, work.lastChapter]
-        .where((e) => e.isNotEmpty)
-        .join(' · ');
+    final progress =
+        [work.status, work.lastChapter].where((e) => e.isNotEmpty).join(' · ');
     return InkWell(
       onTap: () => onOpen(work.id),
       child: Padding(
@@ -454,7 +421,8 @@ class AiSearchResultView extends StatelessWidget {
                               ]),
                               maxLines: 3,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 13, height: 1.35),
+                              style:
+                                  const TextStyle(fontSize: 13, height: 1.35),
                             ),
                           ),
                         ],

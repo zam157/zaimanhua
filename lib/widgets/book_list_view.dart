@@ -10,18 +10,29 @@ class BookListView extends StatelessWidget {
     required this.controller,
     required this.itemBuilder,
     this.ranked = false,
+    this.header,
+    this.firstRefresh = true,
+    this.showPageLoadding = false,
+    this.rowSeparator,
   });
 
   final BasePageController controller;
   final IndexedWidgetBuilder itemBuilder;
   final bool ranked;
+  final Widget? header;
+  final bool firstRefresh, showPageLoadding;
+  final Widget? rowSeparator;
+
+  static int columnsFor(BuildContext context, double width) {
+    final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+    final minWidth = 160 + 240 * scale.clamp(1.0, 2.0);
+    return (width ~/ minWidth).clamp(1, 6);
+  }
 
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(builder: (context, constraints) {
-      final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
-      final minWidth = 160 + 240 * scale.clamp(1.0, 2.0);
-      final columns = (constraints.maxWidth ~/ minWidth).clamp(1, 6);
+      final columns = columnsFor(context, constraints.maxWidth);
       return Obx(() {
         final count = controller.list.length;
         // A full API page can be shorter than the viewport after reflow.
@@ -43,14 +54,18 @@ class BookListView extends StatelessWidget {
         }
         return PageListView(
           pageController: controller,
-          firstRefresh: true,
+          firstRefresh: firstRefresh,
+          showPageLoadding: showPageLoadding,
+          header: header,
           itemCount: (count + columns - 1) ~/ columns,
-          separatorBuilder: (_, i) => Divider(
-            endIndent: 12,
-            indent: 12,
-            height: 1,
-            color: Colors.grey.withValues(alpha: .2),
-          ),
+          separatorBuilder: (_, i) =>
+              rowSeparator ??
+              Divider(
+                endIndent: 12,
+                indent: 12,
+                height: 1,
+                color: Colors.grey.withValues(alpha: .2),
+              ),
           itemBuilder: (context, row) => Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

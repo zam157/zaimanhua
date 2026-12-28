@@ -4,7 +4,7 @@ import 'package:zai_x/modules/novel/search/novel_search_controller.dart';
 import 'package:zai_x/routes/app_navigator.dart';
 import 'package:zai_x/widgets/ai_search_view.dart';
 import 'package:zai_x/widgets/discovery_search.dart';
-import 'package:zai_x/widgets/page_list_view.dart';
+import 'package:zai_x/widgets/book_list_view.dart';
 import 'package:zai_x/widgets/search_suggestion_view.dart';
 import 'package:get/get.dart';
 import 'package:zai_x/app/i18n.dart';
@@ -34,16 +34,11 @@ class NovelSearchPage extends StatelessWidget {
           : null,
       body: Stack(
         children: [
-          PageListView(
-            pageController: controller,
+          BookListView(
+            controller: controller,
             firstRefresh: false,
             showPageLoadding: true,
-            separatorBuilder: (context, i) => Divider(
-              endIndent: 12,
-              indent: 12,
-              color: Colors.grey.withValues(alpha: .2),
-              height: 1,
-            ),
+            rowSeparator: const SizedBox(height: 4),
             itemBuilder: (context, i) {
               var item = controller.list[i];
               return buildItem(item);
