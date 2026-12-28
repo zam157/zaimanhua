@@ -15,11 +15,12 @@ class NovelHomePage extends GetView<NovelHomeController> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: TabAppBar(
+        title: '轻小说'.i18n,
         tabs: [
-          Tab(text: "推荐".i18n),
-          Tab(text: "更新".i18n),
-          Tab(text: "分类".i18n),
-          Tab(text: "排行".i18n),
+          "推荐".i18n,
+          "更新".i18n,
+          "分类".i18n,
+          "排行".i18n,
         ],
         controller: controller.tabController,
         searchLabel: '搜索轻小说'.i18n,

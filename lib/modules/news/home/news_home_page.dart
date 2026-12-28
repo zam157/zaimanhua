@@ -30,7 +30,8 @@ class NewsHomePage extends GetView<NewsHomeController> {
         }
         return Scaffold(
           appBar: TabAppBar(
-            tabs: controller.categores.map((e) => Tab(text: e.name.i18n)).toList(),
+            title: '资讯'.i18n,
+            tabs: controller.categores.map((e) => e.name.i18n).toList(),
             controller: controller.tabController,
           ),
           body: TabBarView(

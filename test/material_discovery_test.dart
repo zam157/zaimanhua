@@ -36,12 +36,8 @@ void main() {
               Expanded(
                   child: Scaffold(
                       appBar: TabAppBar(
-                tabs: const [
-                  Tab(text: '推荐'),
-                  Tab(text: '更新'),
-                  Tab(text: '分类'),
-                  Tab(text: '排行')
-                ],
+                title: '漫画',
+                tabs: const ['推荐', '更新', '分类', '排行'],
                 onSearch: () => searched = true,
                 searchLabel: '搜索漫画',
               ))),
@@ -50,6 +46,20 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(wide ? modern.NavigationRail : modern.NavigationBar),
           findsOneWidget);
+      final toolbar = find.byType(modern.AppBar);
+      final tabRow = find.byType(TabBar);
+      expect(tester.getCenter(find.byIcon(Icons.search)).dy,
+          lessThan(tester.getTopLeft(tabRow).dy));
+      expect(tester.getSize(tabRow).height, 56);
+      expect(tester.getBottomLeft(toolbar).dy - tester.getBottomLeft(tabRow).dy,
+          12);
+      expect(
+          tester.getTopLeft(find.text('更新')).dx -
+              tester.getTopRight(find.text('推荐')).dx,
+          greaterThanOrEqualTo(40));
+      await tester.tap(find.text('排行'));
+      await tester.pumpAndSettle();
+      expect(DefaultTabController.of(tester.element(tabRow)).index, 3);
       await tester.tap(find.text('书架'));
       expect(destination, 3);
       await tester.tap(find.byIcon(Icons.search));
@@ -57,6 +67,38 @@ void main() {
       expect(find.text('搜索漫画'), wide ? findsOneWidget : findsNothing);
     });
   }
+
+  testWidgets(
+      'Large labels scroll under the toolbar and respect the status bar',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 640);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(_app(MediaQuery(
+      data: const MediaQueryData(
+          size: Size(320, 640),
+          padding: EdgeInsets.only(top: 32),
+          textScaler: TextScaler.linear(1.8)),
+      child: const DefaultTabController(
+          length: 4,
+          child: Scaffold(
+            appBar: TabAppBar(
+                title: '资讯',
+                tabs: ['推荐', '最新资讯', '漫画资讯', '动画资讯'],
+                actions: [Icon(Icons.more_vert)]),
+            body: Text('正文'),
+          )),
+    )));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(find.text('资讯')).dy, greaterThanOrEqualTo(32));
+    expect(tester.getTopLeft(find.text('正文')).dy, 32 + 64 + 56 + 12);
+    await tester.drag(find.byType(TabBar), const Offset(-500, 0));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('动画资讯'));
+    await tester.pumpAndSettle();
+    expect(
+        DefaultTabController.of(tester.element(find.byType(TabBar))).index, 3);
+  });
 
   testWidgets('Submit, clear and reuse search history', (tester) async {
     tester.view.devicePixelRatio = 1;
