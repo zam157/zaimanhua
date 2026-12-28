@@ -15,7 +15,12 @@ apk=ZAI-X-android.apk
 "$tools/apksigner" sign --ks "$store" --ks-type PKCS12 --ks-key-alias "$ZAI_KEY_ALIAS" \
   --ks-pass env:ZAI_STORE_PASSWORD --key-pass env:ZAI_KEY_PASSWORD \
   --v4-signing-enabled false --out "$apk" build/app/outputs/flutter-apk/app-release.apk
-cert=$("$tools/apksigner" verify --print-certs "$apk" | sed -n 's/^Signer #[0-9]* certificate SHA-256 digest: //p')
+# Build Tools 37 labels the signing scheme (e.g. "V3.0 Signer:") instead
+# of numbering signers. Require one unambiguous signing certificate.
+cert=$("$tools/apksigner" verify --print-certs "$apk" |
+  sed -En 's/^(Signer #[0-9]+|V[0-9]+(\.[0-9]+)? Signer:) certificate SHA-256 digest: ([[:xdigit:]]{64})\r?$/\3/p')
+[[ -n "$cert" ]] ||
+  { echo "Cannot parse signing certificate SHA-256 with $tools/apksigner" >&2; exit 1; }
 [[ "$cert" == '41978be3aad47d729332caa7116804d1b7f068e13ff7d349a21bd470eae2c609' ]] ||
   { echo 'Unexpected Android signing certificate' >&2; exit 1; }
 info=$("$tools/aapt" dump badging "$apk")
