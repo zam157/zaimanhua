@@ -39,6 +39,8 @@ flutter run -d <设备ID>
 3. Android 与 iOS 初始化 Workmanager 并安排订阅检查。后台 `callbackDispatcher` 位于独立 isolate，使用通知服务自己的持久化状态。登录与退出会刷新后台任务的凭证，应用恢复前台会补查可领取任务。
 4. `DMZJApp` 通过 `GetMaterialApp` 进入 [IndexPage](../lib/modules/index/index_page.dart)。首页以 `IndexedStack` 保留已打开分区。分区 ID 由 [IndexController](../lib/modules/index/index_controller.dart) 维护，可选分区的显示顺序独立于 ID。
 
+界面改版按 [Material UI 改版规划](UI_REDESIGN.md) 分阶段推进。文档中的设计目标与当前已实现的行为分开验收。
+
 ### 路由与状态
 
 - [AppPages](../lib/routes/app_pages.dart) 用 `routes` 注册主路由，用 `generateSubRoute` 生成内容子路由。详情、列表等通过 [AppNavigator.toContentPage](../lib/routes/app_navigator.dart) 进入嵌套 Navigator（ID 1），漫画和小说阅读器在主路由全屏打开。
