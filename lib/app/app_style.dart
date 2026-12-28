@@ -4,6 +4,8 @@ import 'package:zai_x/app/app_color.dart';
 import 'package:get/get.dart';
 
 class AppStyle {
+  // Keep this inside the scrollable so the gap scrolls away under the tabs.
+  static const tabContentGap = 12.0;
   static const sectionGap = 16.0;
   static const panelInset = 12.0;
   static double pageInset(double width) => width >= 600 ? 24 : 16;

@@ -33,7 +33,8 @@ class NewsListView extends StatelessWidget {
                     final theme = modern.Theme.of(context);
                     return BookListView(
                       controller: controller,
-                      padding: EdgeInsets.fromLTRB(inset - 6, 0, inset - 6, 24),
+                      padding: EdgeInsets.fromLTRB(
+                          inset - 6, AppStyle.tabContentGap, inset - 6, 24),
                       rowSeparator: const SizedBox(height: 12),
                       header: tag.id == 0 ? buildBanner() : null,
                       itemBuilder: (context, i) {

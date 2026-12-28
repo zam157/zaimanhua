@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:zai_x/app/i18n.dart';
+import 'package:zai_x/app/app_style.dart';
 import 'package:zai_x/modules/bookshelf/recent_comics.dart';
 import 'package:zai_x/modules/user/subscribe/comic/comic_subscribe_view.dart';
 import 'package:zai_x/modules/user/subscribe/novel/novel_subscribe_view.dart';
@@ -49,12 +50,15 @@ class BookshelfPage extends StatelessWidget {
             ? TabBarView(
                 controller: controller.tabController,
                 children: [
-                  ComicSubscribeView(controllerTag: 'bookshelf-comics'),
+                  ComicSubscribeView(
+                      controllerTag: 'bookshelf-comics',
+                      topPadding: AppStyle.tabContentGap),
                   NovelSubscribeView(),
                 ],
               )
             : ListView(
                 children: [
+                  const SizedBox(height: AppStyle.tabContentGap),
                   const RecentComics(),
                   const SizedBox(height: 32),
                   buildNotLogin(),

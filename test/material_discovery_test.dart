@@ -53,7 +53,7 @@ void main() {
           lessThan(tester.getTopLeft(tabRow).dy));
       expect(tester.getSize(tabRow).height, 56);
       expect(tester.getBottomLeft(toolbar).dy - tester.getBottomLeft(tabRow).dy,
-          12);
+          0);
       expect(
           tester.getTopLeft(find.text('更新')).dx -
               tester.getTopRight(find.text('推荐')).dx,
@@ -92,7 +92,7 @@ void main() {
     )));
     await tester.pumpAndSettle();
     expect(tester.getTopLeft(find.text('资讯')).dy, greaterThanOrEqualTo(32));
-    expect(tester.getTopLeft(find.text('正文')).dy, 32 + 64 + 56 + 12);
+    expect(tester.getTopLeft(find.text('正文')).dy, 32 + 64 + 56);
     await tester.drag(find.byType(TabBar), const Offset(-500, 0));
     await tester.pumpAndSettle();
     await tester.tap(find.text('动画资讯'));

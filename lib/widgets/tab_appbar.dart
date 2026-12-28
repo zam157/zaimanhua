@@ -5,7 +5,6 @@ import 'package:zai_x/app/material_region.dart';
 class TabAppBar extends StatelessWidget implements PreferredSizeWidget {
   static const _toolbarHeight = 64.0;
   static const _tabHeight = 56.0;
-  static const _contentGap = 12.0;
 
   final String title;
   final List<String> tabs;
@@ -25,8 +24,7 @@ class TabAppBar extends StatelessWidget implements PreferredSizeWidget {
   }) : assert((searchLabel == null) == (onSearch == null));
 
   @override
-  Size get preferredSize =>
-      const Size.fromHeight(_toolbarHeight + _tabHeight + _contentGap);
+  Size get preferredSize => const Size.fromHeight(_toolbarHeight + _tabHeight);
 
   @override
   Widget build(BuildContext context) {
@@ -62,32 +60,29 @@ class TabAppBar extends StatelessWidget implements PreferredSizeWidget {
             const SizedBox(width: 8),
           ],
           bottom: PreferredSize(
-            preferredSize: const Size.fromHeight(_tabHeight + _contentGap),
-            child: Padding(
-              padding: const EdgeInsets.only(bottom: _contentGap),
-              child: SizedBox(
-                height: _tabHeight,
-                width: double.infinity,
-                child: TabBar(
-                  controller: controller,
-                  isScrollable: true,
-                  tabAlignment: TabAlignment.start,
-                  labelColor: colors.primary,
-                  unselectedLabelColor: colors.onSurfaceVariant,
-                  labelStyle: const TextStyle(
-                      fontSize: 16, fontWeight: FontWeight.w600),
-                  labelPadding: EdgeInsets.symmetric(horizontal: inset),
-                  indicator: UnderlineTabIndicator(
-                    borderSide: BorderSide(width: 3, color: colors.primary),
-                    borderRadius: BorderRadius.circular(3),
-                  ),
-                  indicatorSize: TabBarIndicatorSize.label,
-                  dividerColor: colors.outlineVariant,
-                  dividerHeight: 1,
-                  tabs: [
-                    for (final text in tabs) Tab(text: text, height: _tabHeight)
-                  ],
+            preferredSize: const Size.fromHeight(_tabHeight),
+            child: SizedBox(
+              height: _tabHeight,
+              width: double.infinity,
+              child: TabBar(
+                controller: controller,
+                isScrollable: true,
+                tabAlignment: TabAlignment.start,
+                labelColor: colors.primary,
+                unselectedLabelColor: colors.onSurfaceVariant,
+                labelStyle:
+                    const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                labelPadding: EdgeInsets.symmetric(horizontal: inset),
+                indicator: UnderlineTabIndicator(
+                  borderSide: BorderSide(width: 3, color: colors.primary),
+                  borderRadius: BorderRadius.circular(3),
                 ),
+                indicatorSize: TabBarIndicatorSize.label,
+                dividerColor: colors.outlineVariant,
+                dividerHeight: 1,
+                tabs: [
+                  for (final text in tabs) Tab(text: text, height: _tabHeight)
+                ],
               ),
             ),
           ),

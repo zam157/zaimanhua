@@ -20,7 +20,8 @@ import 'package:zai_x/app/i18n.dart';
 
 class ComicSubscribeView extends StatelessWidget {
   final ComicSubscribeController controller;
-  ComicSubscribeView({super.key, String? controllerTag})
+  final double topPadding;
+  ComicSubscribeView({super.key, String? controllerTag, this.topPadding = 0})
       : controller = Get.put(ComicSubscribeController(), tag: controllerTag);
 
   @override
@@ -45,7 +46,10 @@ class ComicSubscribeView extends StatelessWidget {
                     child: CustomScrollView(
                       controller: controller.scrollController,
                       slivers: [
-                        const SliverToBoxAdapter(child: RecentComics()),
+                        SliverToBoxAdapter(
+                            child: Padding(
+                                padding: EdgeInsets.only(top: topPadding),
+                                child: const RecentComics())),
                         SliverToBoxAdapter(
                             child: _buildFilters(context, inset)),
                         if (controller.preparing.value)

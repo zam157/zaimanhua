@@ -35,7 +35,11 @@ class DiscoveryList extends StatelessWidget {
               Expanded(
                   child: BookListView(
                       controller: controller,
-                      padding: EdgeInsets.fromLTRB(inset - 6, 0, inset - 6, 24),
+                      padding: EdgeInsets.fromLTRB(
+                          inset - 6,
+                          filters == null ? AppStyle.tabContentGap : 0,
+                          inset - 6,
+                          24),
                       rowSeparator: const SizedBox(height: 12),
                       itemBuilder: (context, i) => Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 6),

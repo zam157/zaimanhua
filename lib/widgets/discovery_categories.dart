@@ -26,7 +26,8 @@ class DiscoveryCategories extends StatelessWidget {
             firstRefresh: true,
             loadMore: false,
             crossAxisCount: columns,
-            padding: EdgeInsets.fromLTRB(inset, 0, inset, 24),
+            padding:
+                EdgeInsets.fromLTRB(inset, AppStyle.tabContentGap, inset, 24),
             mainAxisSpacing: 12,
             crossAxisSpacing: 12,
             itemBuilder: itemBuilder);

@@ -221,6 +221,14 @@ void main() {
           final banner = tester.getRect(find.byType(RecommendationBanner));
           final shelf = tester.getRect(sections.first);
           final next = tester.getRect(sections.at(1));
+          expect(banner.top, 12);
+          final scroll = comics.scrollController;
+          scroll.jumpTo(32);
+          await tester.pump();
+          expect(tester.getTopLeft(find.byType(RecommendationBanner)).dy, -20);
+          scroll.jumpTo(0);
+          await tester.pump();
+          expect(tester.getTopLeft(find.byType(RecommendationBanner)).dy, 12);
           expect(shelf.top - banner.bottom, 16);
           expect(next.top - shelf.bottom, 16);
           expect(tester.getTopLeft(images.first).dx, 28);

@@ -48,8 +48,8 @@ class RecommendationFeed<T> extends StatelessWidget {
         return PageListView(
           pageController: controller,
           // Carousel items already include their own horizontal insets.
-          padding: EdgeInsets.fromLTRB(
-              outerInset, 0, outerInset, AppStyle.sectionGap),
+          padding: EdgeInsets.fromLTRB(outerInset, AppStyle.tabContentGap,
+              outerInset, AppStyle.sectionGap),
           separatorBuilder: (_, index) =>
               const SizedBox(height: AppStyle.sectionGap),
           firstRefresh: true,
