@@ -146,11 +146,10 @@ class ComicSearchPage extends StatelessWidget {
               ),
             ),
           if (!onlyLocal && hits.length > kCollapsedCount)
-            TextButton.icon(
+            SearchResultsToggle(
+              expanded: expanded,
+              count: hits.length,
               onPressed: controller.hiddenExpanded.toggle,
-              icon: Icon(expanded ? Icons.expand_less : Icons.expand_more,
-                  size: 18),
-              label: Text(expanded ? "收起".i18n : "展开全部 ${hits.length} 部".i18n),
             ),
           if (!onlyLocal) ...[
             const SizedBox(height: 12),

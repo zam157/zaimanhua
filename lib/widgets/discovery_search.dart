@@ -101,6 +101,36 @@ class _DiscoverySearchBarState extends State<DiscoverySearchBar> {
   }
 }
 
+class SearchResultsToggle extends StatelessWidget {
+  const SearchResultsToggle({
+    super.key,
+    required this.expanded,
+    required this.count,
+    required this.onPressed,
+  });
+
+  final bool expanded;
+  final int count;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+        child: Center(
+          child: FilledButton.tonalIcon(
+            onPressed: onPressed,
+            icon: AnimatedRotation(
+              turns: expanded ? .5 : 0,
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeInOut,
+              child: const Icon(Icons.expand_more),
+            ),
+            label: Text(expanded ? "收起".i18n : "展开全部 $count 部".i18n),
+          ),
+        ),
+      );
+}
+
 class SearchResultTile extends StatelessWidget {
   const SearchResultTile(
       {super.key,

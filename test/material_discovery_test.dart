@@ -15,6 +15,51 @@ Widget _app(Widget home) => MaterialApp(
     );
 
 void main() {
+  testWidgets('Local search results expand and collapse with a tonal button',
+      (tester) async {
+    for (final wide in [false, true]) {
+      var expanded = false;
+      await tester.pumpWidget(MaterialApp(
+        theme: wide ? ThemeData.dark() : ThemeData.light(),
+        localizationsDelegates: const [
+          modern.GlobalMaterialLocalizations.delegate
+        ],
+        home: MediaQuery(
+          data: MediaQueryData(textScaler: TextScaler.linear(wide ? 1 : 1.8)),
+          child: Align(
+            child: SizedBox(
+              width: wide ? 800 : 320,
+              child: DiscoverySearch(
+                field: const SizedBox.shrink(),
+                body: StatefulBuilder(
+                    builder: (context, update) => Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            SearchResultsToggle(
+                              expanded: expanded,
+                              count: 12,
+                              onPressed: () =>
+                                  update(() => expanded = !expanded),
+                            ),
+                          ],
+                        )),
+              ),
+            ),
+          ),
+        ),
+      ));
+      final button = find.byType(modern.FilledButton);
+      expect(tester.getCenter(button).dx,
+          tester.getCenter(find.byType(DiscoverySearch)).dx);
+      await tester.tap(find.text('展开全部 12 部'));
+      await tester.pumpAndSettle();
+      expect(expanded, isTrue);
+      await tester.tap(find.text('收起'));
+      await tester.pumpAndSettle();
+      expect(find.text('展开全部 12 部'), findsOneWidget);
+    }
+  });
+
   for (final width in [320.0, 1200.0]) {
     testWidgets('Navigation and home search at $width', (tester) async {
       tester.view.devicePixelRatio = 1;
