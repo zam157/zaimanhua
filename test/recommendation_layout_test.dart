@@ -34,6 +34,7 @@ class _News extends NewsListController {
 
   @override
   Future<List<NewsListItemModel>> getData(int page, int pageSize) async {
+    if (page > 1) return [];
     banners.assignAll(List.generate(
         4, (i) => NewsBannerModel(id: i, title: '热点$i', picUrl: '')));
     return List.generate(
@@ -116,6 +117,10 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(
           tester.getTopLeft(find.text('资讯标题0')).dy, lessThan(size.height * .5));
+      expect(
+          tester.getTopLeft(find.text('资讯标题1')).dy ==
+              tester.getTopLeft(find.text('资讯标题0')).dy,
+          size.width >= 840);
       expect(tester.getSize(find.byType(RecommendationBanner)).width,
           lessThanOrEqualTo(1200));
     }

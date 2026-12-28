@@ -6,7 +6,8 @@ import 'package:zai_x/models/comic/comic_topic_model.dart';
 import 'package:zai_x/modules/comic/special/special_list_controller.dart';
 import 'package:zai_x/widgets/net_image.dart';
 import 'package:zai_x/widgets/page_grid_view.dart';
-import 'package:zai_x/widgets/shadow_card.dart';
+import 'package:material_ui/material_ui.dart' as modern;
+import 'package:zai_x/app/material_region.dart';
 
 /// 专题合集：横幅卡片，手机一栏，折叠机与平板依宽度增加栏数
 class SpecialListPage extends StatelessWidget {
@@ -33,60 +34,58 @@ class SpecialListPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: Text("专题合集".i18n)),
-      body: LayoutBuilder(
+      body: MaterialRegion(
+          child: LayoutBuilder(
         builder: (context, constraints) => PageGridView(
           pageController: controller,
           firstRefresh: true,
           showPageLoadding: true,
           crossAxisCount: columns(constraints.maxWidth),
-          padding: AppStyle.edgeInsetsA12,
+          padding: EdgeInsets.all(AppStyle.pageInset(constraints.maxWidth)),
           mainAxisSpacing: 12,
           crossAxisSpacing: 12,
           itemBuilder: (context, i) => _buildItem(context, controller.list[i]),
         ),
-      ),
+      )),
     );
   }
 
   Widget _buildItem(BuildContext context, ComicTopic item) {
-    return ShadowCard(
-      onTap: () => controller.open(item),
-      radius: 8,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          AspectRatio(
-            aspectRatio: 2.5,
-            child: NetImage(
-              item.cover,
-              width: 840,
-              height: 336,
-              thumbnail: true,
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    item.title.i18n,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                if (item.createTime.isNotEmpty) ...[
-                  AppStyle.hGap8,
-                  Text(
-                    item.createTime,
-                    style: const TextStyle(fontSize: 13, color: Colors.grey),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
+    final theme = modern.Theme.of(context);
+    return modern.Card.filled(
+        margin: EdgeInsets.zero,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        child: modern.InkWell(
+            onTap: () => controller.open(item),
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  AspectRatio(
+                      aspectRatio: 2.5,
+                      child: NetImage(item.cover,
+                          width: 840, height: 336, thumbnail: true)),
+                  Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Row(children: [
+                        Expanded(
+                            child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                              Text(item.title.i18n,
+                                  style: theme.textTheme.titleMedium,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis),
+                              if (item.createTime.isNotEmpty)
+                                Text(item.createTime,
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                        color: theme
+                                            .colorScheme.onSurfaceVariant)),
+                            ])),
+                        const SizedBox(width: 8),
+                        Icon(Icons.arrow_forward_rounded,
+                            color: theme.colorScheme.primary),
+                      ]))
+                ])));
   }
 }
