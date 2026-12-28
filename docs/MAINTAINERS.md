@@ -18,6 +18,7 @@ flutter run -d <设备ID>
 
 - Android 准备 Android SDK 和模拟器或真机。Windows 桌面构建需要 Visual Studio 的 C++ 桌面开发工具链。iOS 需在 macOS 配好 Xcode、CocoaPods，工程部署目标为 iOS 15。
 - Windows 上 Flutter 命令应从纯 ASCII 路径执行。已有中文目录的工作副本可按 [README 的开发说明](../README.md#开发) 使用目录联接访问同一份文件。
+- Windows 窗口在 [原生启动器](../windows/runner/win32_window.cpp) 创建时恢复尺寸。普通窗口尺寸、保存时的 DPI 和最大化状态写入当前用户的 `HKCU\Software\zam157\ZAI-X\WindowSizeV1`，不保存坐标。回归时检查首次启动（默认 1280×720）、调整大小后重启、最大化后重启再还原、最小化关闭，以及换到较小工作区后的尺寸限制。
 - 默认入口是 [lib/main.dart](../lib/main.dart)。无账号或 AI 配置也可启动，登录后才可验证云书架、同步、任务和账号权限。AI 配置缺省时，相关功能入口会隐藏。
 - Android 性能诊断使用 `flutter build apk --profile -t tools/profile_app.dart`，通过 `adb logcat -s flutter` 查看 `ZMH_PROFILE`。该入口输出帧耗时、缓存和内存数据。
 

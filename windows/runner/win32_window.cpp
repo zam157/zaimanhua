@@ -2,6 +2,8 @@
 
 #include <flutter_windows.h>
 
+#include <algorithm>
+
 #include "resource.h"
 
 namespace {
@@ -13,10 +15,44 @@ static int g_active_window_count = 0;
 
 using EnableNonClientDpiScaling = BOOL __stdcall(HWND hwnd);
 
-// Scale helper to convert logical scaler values to physical using passed in
-// scale factor
-int Scale(int source, double scale_factor) {
-  return static_cast<int>(source * scale_factor);
+constexpr wchar_t kSettingsKey[] = L"Software\\zam157\\ZAI-X";
+constexpr wchar_t kWindowSize[] = L"WindowSizeV1";
+
+// Store the original pixel size and DPI together to avoid rounding drift.
+struct WindowSize {
+  LONG width;
+  LONG height;
+  UINT dpi;
+  BOOL maximized;
+};
+
+WindowSize ReadWindowSize(const Win32Window::Size& fallback) {
+  WindowSize saved{};
+  DWORD bytes = sizeof(saved);
+  if (RegGetValueW(HKEY_CURRENT_USER, kSettingsKey, kWindowSize,
+                   RRF_RT_REG_BINARY, nullptr, &saved, &bytes) == ERROR_SUCCESS &&
+      bytes == sizeof(saved) && saved.width > 0 && saved.width <= 65535 &&
+      saved.height > 0 && saved.height <= 65535 && saved.dpi >= 48 &&
+      saved.dpi <= 960) {
+    return saved;
+  }
+  return {static_cast<LONG>(fallback.width), static_cast<LONG>(fallback.height),
+          96, FALSE};
+}
+
+void SaveWindowSize(HWND hwnd) {
+  WINDOWPLACEMENT placement{};
+  placement.length = sizeof(placement);
+  if (!GetWindowPlacement(hwnd, &placement)) return;
+
+  // rcNormalPosition remains valid even when minimized or maximized.
+  const RECT& rect = placement.rcNormalPosition;
+  const BOOL maximized = IsZoomed(hwnd) ||
+      (IsIconic(hwnd) && (placement.flags & WPF_RESTORETOMAXIMIZED));
+  const WindowSize saved{rect.right - rect.left, rect.bottom - rect.top,
+                         FlutterDesktopGetDpiForHWND(hwnd), maximized};
+  RegSetKeyValueW(HKEY_CURRENT_USER, kSettingsKey, kWindowSize, REG_BINARY,
+                  &saved, sizeof(saved));
 }
 
 // Dynamically loads the |EnableNonClientDpiScaling| from the User32 module.
@@ -113,19 +149,31 @@ bool Win32Window::CreateAndShow(const std::wstring& title,
   const POINT target_point = {static_cast<LONG>(origin.x),
                               static_cast<LONG>(origin.y)};
   HMONITOR monitor = MonitorFromPoint(target_point, MONITOR_DEFAULTTONEAREST);
-  UINT dpi = FlutterDesktopGetDpiForMonitor(monitor);
-  double scale_factor = dpi / 96.0;
+  const int dpi = static_cast<int>(FlutterDesktopGetDpiForMonitor(monitor));
+  const auto saved = ReadWindowSize(size);
+  int width = MulDiv(saved.width, dpi, static_cast<int>(saved.dpi));
+  int height = MulDiv(saved.height, dpi, static_cast<int>(saved.dpi));
+  int x = MulDiv(static_cast<int>(origin.x), dpi, 96);
+  int y = MulDiv(static_cast<int>(origin.y), dpi, 96);
+  MONITORINFO info{};
+  info.cbSize = sizeof(info);
+  if (GetMonitorInfo(monitor, &info)) {
+    const RECT& work = info.rcWork;
+    width = std::min<int>(width, work.right - work.left);
+    height = std::min<int>(height, work.bottom - work.top);
+    x = std::clamp<int>(x, work.left, work.right - width);
+    y = std::clamp<int>(y, work.top, work.bottom - height);
+  }
 
   HWND window = CreateWindow(
-      window_class, title.c_str(), WS_OVERLAPPEDWINDOW | WS_VISIBLE,
-      Scale(origin.x, scale_factor), Scale(origin.y, scale_factor),
-      Scale(size.width, scale_factor), Scale(size.height, scale_factor),
+      window_class, title.c_str(), WS_OVERLAPPEDWINDOW, x, y, width, height,
       nullptr, nullptr, GetModuleHandle(nullptr), this);
 
   if (!window) {
     return false;
   }
 
+  ShowWindow(window, saved.maximized ? SW_SHOWMAXIMIZED : SW_SHOWNORMAL);
   return OnCreate();
 }
 
@@ -155,6 +203,11 @@ Win32Window::MessageHandler(HWND hwnd,
                             WPARAM const wparam,
                             LPARAM const lparam) noexcept {
   switch (message) {
+    case WM_EXITSIZEMOVE:
+    case WM_CLOSE:
+      SaveWindowSize(hwnd);
+      break;
+
     case WM_DESTROY:
       window_handle_ = nullptr;
       Destroy();
