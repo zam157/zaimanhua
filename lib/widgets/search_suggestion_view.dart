@@ -1,5 +1,4 @@
-import 'package:flutter/material.dart';
-import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:remixicon/remixicon.dart';
 import 'package:zai_x/app/app_style.dart';
 import 'package:zai_x/app/i18n.dart';
@@ -41,18 +40,20 @@ class SearchSuggestionView extends StatelessWidget {
     return ListView(
       padding: EdgeInsets.zero,
       children: [
-        if (aiMode) ..._buildAiIntro(),
+        if (aiMode) ..._buildAiIntro(context),
         if (suggestions.isNotEmpty) ...[
           Padding(
             padding: AppStyle.edgeInsetsA12,
             child: Text(
               "本机相关".i18n,
-              style: Get.textTheme.titleSmall,
+              style: Theme.of(context).textTheme.titleMedium,
             ),
           ),
           ...suggestions.map(
             (e) => ListTile(
-              leading: const Icon(Remix.book_2_line),
+              leading:
+                  const CircleAvatar(child: Icon(Remix.book_2_line, size: 20)),
+              trailing: const Icon(Icons.chevron_right),
               title: Text(
                 e.title.i18n,
                 maxLines: 1,
@@ -71,17 +72,14 @@ class SearchSuggestionView extends StatelessWidget {
               Expanded(
                 child: Text(
                   (aiMode ? "AI 搜索历史" : "搜索历史").i18n,
-                  style: Get.textTheme.titleSmall,
+                  style: Theme.of(context).textTheme.titleMedium,
                 ),
               ),
               if (history.isNotEmpty)
-                TextButton(
-                  style: TextButton.styleFrom(
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    textStyle: const TextStyle(fontSize: 14),
-                  ),
+                TextButton.icon(
+                  icon: const Icon(Icons.delete_outline, size: 18),
                   onPressed: onClearHistory,
-                  child: Text("清除".i18n),
+                  label: Text("清除".i18n),
                 ),
             ],
           ),
@@ -92,7 +90,9 @@ class SearchSuggestionView extends StatelessWidget {
             child: Text(
               (aiMode ? "还没有 AI 搜索记录" : "还没有搜索记录").i18n,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.grey, fontSize: 14),
+              style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  fontSize: 14),
             ),
           )
         else
@@ -104,6 +104,9 @@ class SearchSuggestionView extends StatelessWidget {
               children: history
                   .map(
                     (e) => InputChip(
+                      backgroundColor:
+                          Theme.of(context).colorScheme.secondaryContainer,
+                      side: BorderSide.none,
                       label: ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 260),
                         child: Text(
@@ -124,7 +127,7 @@ class SearchSuggestionView extends StatelessWidget {
     );
   }
 
-  List<Widget> _buildAiIntro() {
+  List<Widget> _buildAiIntro(BuildContext context) {
     return [
       Padding(
         padding: const EdgeInsets.fromLTRB(12, 12, 12, 2),
@@ -135,7 +138,7 @@ class SearchSuggestionView extends StatelessWidget {
             Expanded(
               child: Text(
                 "用一句话描述想看的作品".i18n,
-                style: Get.textTheme.titleSmall,
+                style: Theme.of(context).textTheme.titleMedium,
               ),
             ),
           ],
@@ -145,7 +148,9 @@ class SearchSuggestionView extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(36, 0, 12, 10),
         child: Text(
           "AI 会依标题、题材与简介帮你挑选".i18n,
-          style: const TextStyle(color: Colors.grey, fontSize: 12),
+          style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+              fontSize: 12),
         ),
       ),
       if (examples.isNotEmpty)

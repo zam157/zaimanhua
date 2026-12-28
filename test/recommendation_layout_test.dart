@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart' as modern;
 import 'package:flutter/services.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -99,13 +100,16 @@ void main() {
     ]) {
       tester.view.physicalSize = size;
       await tester.pumpWidget(MaterialApp(
+          localizationsDelegates: const [
+            modern.GlobalMaterialLocalizations.delegate
+          ],
           home: Scaffold(
               body: MediaQuery(
-        data: MediaQueryData(
-            size: size,
-            textScaler: TextScaler.linear(size.width == 320 ? 1.8 : 1)),
-        child: NewsListView(tag: news.tag, controller: news),
-      ))));
+            data: MediaQueryData(
+                size: size,
+                textScaler: TextScaler.linear(size.width == 320 ? 1.8 : 1)),
+            child: NewsListView(tag: news.tag, controller: news),
+          ))));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(
@@ -155,6 +159,9 @@ void main() {
       ]) {
         tester.view.physicalSize = size;
         await tester.pumpWidget(MaterialApp(
+            localizationsDelegates: const [
+              modern.GlobalMaterialLocalizations.delegate
+            ],
             theme: ThemeData(
                 brightness: Brightness.dark,
                 fontFamily: previews != null ? 'Preview' : null),

@@ -6,8 +6,7 @@ import 'package:zai_x/modules/index/index_controller.dart';
 import 'package:zai_x/routes/app_navigator.dart';
 import 'package:zai_x/routes/app_pages.dart';
 import 'package:get/get.dart';
-import 'package:remixicon/remixicon.dart';
-import 'package:zai_x/app/i18n.dart';
+import 'package:zai_x/widgets/app_navigation.dart';
 
 class IndexPage extends GetView<IndexController> {
   const IndexPage({super.key});
@@ -23,7 +22,7 @@ class IndexPage extends GetView<IndexController> {
               children: [
                 SizedBox(
                   width: wide ? 84 : 0,
-                  child: wide ? _buildRail(context) : const SizedBox.shrink(),
+                  child: wide ? _navigation(wide) : const SizedBox.shrink(),
                 ),
                 Expanded(
                   child: AdaptiveWorkspace(
@@ -34,81 +33,18 @@ class IndexPage extends GetView<IndexController> {
                 ),
               ],
             ),
-            bottomNavigationBar: wide || controller.showContent.value
-                ? null
-                : BottomNavigationBar(
-                    currentIndex: controller.navigationOrder
-                        .indexOf(controller.index.value),
-                    onTap: (i) =>
-                        controller.setIndex(controller.navigationOrder[i]),
-                    type: BottomNavigationBarType.fixed,
-                    showSelectedLabels: true,
-                    showUnselectedLabels: true,
-                    selectedFontSize: 12,
-                    unselectedFontSize: 12,
-                    backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-                    elevation: 4,
-                    items: [
-                      for (final i in controller.navigationOrder)
-                        BottomNavigationBarItem(
-                          icon: Icon(_icons[i]),
-                          activeIcon: Icon(_activeIcons[i]),
-                          label: _labels[i].i18n,
-                        ),
-                    ],
-                  ),
+            bottomNavigationBar:
+                wide || controller.showContent.value ? null : _navigation(wide),
           ));
     });
   }
 
-  static const _labels = ['漫画', '资讯', '轻小说', '书架', '我的', '画廊'];
-  static const _icons = [
-    Remix.book_2_line,
-    Remix.article_line,
-    Remix.book_open_line,
-    Remix.book_marked_line,
-    Remix.user_smile_line,
-    Icons.auto_stories_outlined,
-  ];
-  static const _activeIcons = [
-    Remix.book_2_fill,
-    Remix.article_fill,
-    Remix.book_open_fill,
-    Remix.book_marked_fill,
-    Remix.user_smile_fill,
-    Icons.auto_stories,
-  ];
-
-  Widget _buildRail(BuildContext context) {
-    return NavigationRail(
-      minWidth: 84,
-      scrollable: true,
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      labelType: NavigationRailLabelType.all,
-      onDestinationSelected: (i) =>
-          controller.setIndex(controller.navigationOrder[i]),
-      selectedIndex: controller.navigationOrder.indexOf(controller.index.value),
-      leading: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 20),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(12),
-          child: Image.asset('assets/images/zaimanhua_x.png',
-              width: 40, height: 40),
-        ),
-      ),
-      selectedLabelTextStyle:
-          const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-      unselectedLabelTextStyle: const TextStyle(fontSize: 12),
-      destinations: [
-        for (final i in controller.navigationOrder)
-          NavigationRailDestination(
-            icon: Icon(_icons[i]),
-            selectedIcon: Icon(_activeIcons[i]),
-            label: Text(_labels[i].i18n),
-          ),
-      ],
-    );
-  }
+  AppNavigation _navigation(bool wide) => AppNavigation(
+        wide: wide,
+        order: controller.navigationOrder,
+        current: controller.index.value,
+        onSelected: controller.setIndex,
+      );
 
   Widget _buildIndexStack() {
     return Obx(

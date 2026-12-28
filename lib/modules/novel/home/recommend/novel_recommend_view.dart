@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:zai_x/app/app_style.dart';
 import 'package:zai_x/models/novel/recommend_model.dart';
 import 'package:zai_x/modules/novel/home/recommend/novel_recommend_controller.dart';
 import 'package:zai_x/services/app_settings_service.dart';
 import 'package:zai_x/widgets/keep_alive_wrapper.dart';
-import 'package:zai_x/widgets/net_image.dart';
 import 'package:zai_x/widgets/recommendation_feed.dart';
-import 'package:zai_x/widgets/refresh_until_widget.dart';
+import 'package:zai_x/widgets/recommendation_section.dart';
 import 'package:zai_x/widgets/recommendation_banner.dart';
 import 'package:get/get.dart';
 import 'package:zai_x/app/i18n.dart';
@@ -30,73 +28,16 @@ class NovelRecommendView extends StatelessWidget {
 
           Widget? action;
           if (item.categoryId == 58) {
-            action = buildShowMore(onTap: controller.toLatest);
+            action = MoreRecommendations(onTap: controller.toLatest);
           }
-          return buildCard(
-            context,
-            child: buildBookGrid(item.data),
+          return RecommendationSection(
             title: item.title.toString(),
             action: action,
+            child: buildBookGrid(item.data),
           );
         },
       ),
     );
-  }
-
-  Widget buildCard(
-    BuildContext context, {
-    required Widget child,
-    required String title,
-    Widget? action,
-  }) {
-    return Padding(
-      padding: AppStyle.edgeInsetsB8,
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: AppStyle.radius8,
-        ),
-        child: Column(
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Expanded(
-                  child: Text(
-                    title.i18n,
-                    style: const TextStyle(
-                        fontSize: 16, height: 1.0, fontWeight: FontWeight.bold),
-                  ),
-                ),
-                SizedBox(
-                  height: 48,
-                  child: action,
-                ),
-              ],
-            ),
-            child,
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget buildShowMore({required Function() onTap}) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Row(
-        children: [
-          Text(
-            "查看更多".i18n,
-            style: TextStyle(fontSize: 14, color: Colors.grey),
-          ),
-          Icon(Icons.chevron_right, size: 18, color: Colors.grey),
-        ],
-      ),
-    );
-  }
-
-  Widget buildRefresh({required Future Function() onRefresh}) {
-    return RefreshUntilWidget(onRefresh: onRefresh, text: "换一批".i18n);
   }
 
   Widget buildBanner(NovelRecommendModel item) {
@@ -112,46 +53,12 @@ class NovelRecommendView extends StatelessWidget {
     return RecommendationGrid(
       itemCount: items.length,
       itemBuilder: (_, i) {
-        var item = items[i];
-        return InkWell(
-          onTap: () => controller.openDetail(item),
-          borderRadius: AppStyle.radius4,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              ClipRRect(
-                borderRadius: AppStyle.radius4,
-                child: AspectRatio(
-                  aspectRatio: 27 / 36,
-                  child: NetImage(
-                    item.cover,
-                    width: 270,
-                    thumbnail: true,
-                    height: 360,
-                  ),
-                ),
-              ),
-              AppStyle.vGap8,
-              Text(
-                item.title.i18n,
-                maxLines: 1,
-                style: const TextStyle(height: 1.2),
-                overflow: TextOverflow.ellipsis,
-              ),
-              Text(
-                (item.subTitle ?? item.status ?? '').i18n,
-                maxLines: 1,
-                style: const TextStyle(
-                  height: 1.2,
-                  fontSize: 12,
-                  color: Colors.grey,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              AppStyle.vGap8,
-            ],
-          ),
-        );
+        final item = items[i];
+        return RecommendationBook(
+            title: item.title.i18n,
+            subtitle: (item.subTitle ?? item.status ?? '').i18n,
+            cover: item.cover,
+            onTap: () => controller.openDetail(item));
       },
     );
   }

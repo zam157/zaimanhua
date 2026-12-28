@@ -41,7 +41,7 @@ class RecommendationBanner extends StatelessWidget {
             itemBuilder: (context, index) => Padding(
               padding: EdgeInsets.symmetric(horizontal: wide ? 6 : 0),
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(18),
                 child: Stack(fit: StackFit.expand, children: [
                   NetImage(images[index], thumbnail: true),
                   Positioned(
@@ -49,7 +49,7 @@ class RecommendationBanner extends StatelessWidget {
                     left: 0,
                     right: 0,
                     child: Container(
-                      padding: const EdgeInsets.fromLTRB(12, 24, 12, 26),
+                      padding: const EdgeInsets.fromLTRB(16, 40, 16, 26),
                       decoration: const BoxDecoration(
                           gradient: LinearGradient(
                         begin: Alignment.topCenter,
@@ -60,7 +60,9 @@ class RecommendationBanner extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                              color: Colors.white, fontSize: 14)),
+                              color: Colors.white,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600)),
                     ),
                   ),
                 ]),

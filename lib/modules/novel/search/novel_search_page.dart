@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:zai_x/app/app_style.dart';
 import 'package:zai_x/models/novel/search_model.dart';
 import 'package:zai_x/modules/novel/search/novel_search_controller.dart';
 import 'package:zai_x/routes/app_navigator.dart';
 import 'package:zai_x/widgets/ai_search_view.dart';
-import 'package:zai_x/widgets/net_image.dart';
+import 'package:zai_x/widgets/discovery_search.dart';
 import 'package:zai_x/widgets/page_list_view.dart';
 import 'package:zai_x/widgets/search_suggestion_view.dart';
 import 'package:get/get.dart';
@@ -18,64 +17,21 @@ class NovelSearchPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        titleSpacing: 8,
-        title: SizedBox(
-          height: 40,
-          child: Obx(
-            () => TextField(
-              controller: controller.searchController,
-              autofocus: true,
-              decoration: InputDecoration(
-                hintText: controller.ai.enabled.value
-                    ? "用一句话描述想看的轻小说".i18n
-                    : "搜索轻小说".i18n,
-                contentPadding: AppStyle.edgeInsetsH12,
-                border: const OutlineInputBorder(),
-                prefixIcon: SizedBox(
-                  width: 48,
-                  child: IconButton(
-                    onPressed: () {
-                      AppNavigator.closePage();
-                    },
-                    icon: const Icon(Icons.arrow_back),
-                  ),
-                ),
-                suffixIcon: SizedBox(
-                  width: 48,
-                  child: IconButton(
-                    onPressed: controller.submit,
-                    icon: const Icon(Icons.search),
-                  ),
-                ),
-              ),
-              onSubmitted: (e) {
-                controller.submit();
-              },
-              onChanged: controller.onKeywordChanged,
-            ),
-          ),
-        ),
-        bottom: controller.ai.available
-            ? PreferredSize(
-                preferredSize: const Size.fromHeight(42),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: Obx(
-                      () => AiSearchToggle(
-                        value: controller.ai.enabled.value,
-                        onChanged: controller.setAiMode,
-                      ),
-                    ),
-                  ),
-                ),
-              )
-            : null,
-      ),
+    return DiscoverySearch(
+      field: Obx(() => DiscoverySearchBar(
+            controller: controller.searchController,
+            hint: controller.ai.enabled.value
+                ? "用一句话描述想看的轻小说".i18n
+                : "搜索轻小说".i18n,
+            onBack: () => AppNavigator.closePage(),
+            onSubmit: controller.submit,
+            onChanged: controller.onKeywordChanged,
+          )),
+      toggle: controller.ai.available
+          ? Obx(() => AiSearchToggle(
+              value: controller.ai.enabled.value,
+              onChanged: controller.setAiMode))
+          : null,
       body: Stack(
         children: [
           PageListView(
@@ -134,62 +90,12 @@ class NovelSearchPage extends StatelessWidget {
     );
   }
 
-  Widget buildItem(NovelSearchModel item) {
-    return InkWell(
-      onTap: () {
-        AppNavigator.toNovelDetail(item.id);
-      },
-      child: Container(
-        padding: AppStyle.edgeInsetsA12,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            NetImage(
-              item.cover ?? "",
-              width: 80,
-              height: 110,
-              borderRadius: 4,
-            ),
-            AppStyle.hGap12,
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(
-                    item.title.i18n,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 2),
-                  Text.rich(
-                    TextSpan(children: [
-                      const WidgetSpan(
-                          child: Icon(
-                        Icons.account_circle,
-                        color: Colors.grey,
-                        size: 18,
-                      )),
-                      const TextSpan(
-                        text: " ",
-                      ),
-                      TextSpan(
-                          text: item.authors,
-                          style:
-                              const TextStyle(color: Colors.grey, fontSize: 14))
-                    ]),
-                  ),
-                  AppStyle.vGap4,
-                  Text((item.types ?? "").i18n,
-                      style: const TextStyle(color: Colors.grey, fontSize: 14)),
-                  AppStyle.vGap4,
-                  Text((item.lastName ?? "").i18n,
-                      style: const TextStyle(color: Colors.grey, fontSize: 14)),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget buildItem(NovelSearchModel item) => SearchResultTile(
+        title: item.title,
+        cover: item.cover ?? '',
+        author: item.authors ?? '',
+        tags: item.types ?? '',
+        chapter: item.lastName ?? '',
+        onTap: () => AppNavigator.toNovelDetail(item.id),
+      );
 }

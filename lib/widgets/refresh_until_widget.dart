@@ -1,5 +1,4 @@
-import 'package:flutter/material.dart';
-import 'package:zai_x/app/app_style.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:remixicon/remixicon.dart';
 
 /// 一个加载图标会旋转的加载按钮。加载图标（[Remix.refresh_line]）在左，文字（[text])在
@@ -25,41 +24,39 @@ class RefreshUntilWidget extends StatefulWidget {
 }
 
 class _RefreshUntilWidgetState extends State<RefreshUntilWidget>
-    with TickerProviderStateMixin {
+    with SingleTickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
     duration: const Duration(seconds: 1),
     vsync: this,
   );
-  late final Animation<double> _animation = CurvedAnimation(
-    parent: _controller,
-    curve: Curves.linear,
-  );
 
   @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: () async {
-        _controller.repeat();
-        // 确保在网络很好的情况下，动画不会太快结束（至少1秒）
-        await Future.wait([
-          widget.onRefresh(),
-          Future.delayed(const Duration(seconds: 1)),
-        ]);
-        _controller.stop(canceled: false);
-      },
-      child: Row(
-        children: [
-          RotationTransition(
-            turns: _animation,
-            child: const Icon(Remix.refresh_line, size: 18, color: Colors.grey),
-          ),
-          AppStyle.hGap4,
-          Text(
-            widget.text,
-            style: const TextStyle(fontSize: 14, color: Colors.grey),
-          ),
-        ],
-      ),
-    );
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
   }
+
+  Future<void> _refresh() async {
+    if (_controller.isAnimating) return;
+    setState(() {
+      _controller.repeat();
+    });
+    try {
+      await Future.wait(
+          [widget.onRefresh(), Future.delayed(const Duration(seconds: 1))]);
+    } finally {
+      if (mounted) {
+        setState(() {
+          _controller.reset();
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => TextButton.icon(
+      onPressed: _controller.isAnimating ? null : _refresh,
+      icon: RotationTransition(
+          turns: _controller, child: const Icon(Remix.refresh_line, size: 18)),
+      label: Text(widget.text));
 }
