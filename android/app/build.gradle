@@ -57,6 +57,9 @@ android {
     }
     buildTypes {
         debug {
+            if (System.getenv("ZAI_CI_TEST") == "true") {
+                applicationIdSuffix ".ci"
+            }
             signingConfig hasReleaseKeystore ? signingConfigs.release : signingConfigs.debug
         }
         profile {
