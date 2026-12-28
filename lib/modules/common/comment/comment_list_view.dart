@@ -23,20 +23,19 @@ class CommentListView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return KeepAliveWrapper(
-      child: PageListView(
-        pageController: controller,
-        firstRefresh: true,
-        separatorBuilder: (context, i) => Divider(
-          endIndent: 12,
-          indent: 12,
-          color: Colors.grey.withValues(alpha: .2),
-          height: 4,
-        ),
-        itemBuilder: (context, i) {
-          var item = controller.list[i];
-          return CommentItemWidget(item);
-        },
-      ),
+      child: Center(
+          child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 800),
+              child: PageListView(
+                padding: const EdgeInsets.all(16),
+                pageController: controller,
+                firstRefresh: true,
+                separatorBuilder: (_, i) => const SizedBox(height: 12),
+                itemBuilder: (context, i) {
+                  var item = controller.list[i];
+                  return CommentItemWidget(item);
+                },
+              ))),
     );
   }
 }
