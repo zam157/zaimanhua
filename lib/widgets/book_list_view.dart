@@ -9,7 +9,7 @@ class BookListView extends StatelessWidget {
     super.key,
     required this.controller,
     required this.itemBuilder,
-    this.ranked = false,
+    this.padding,
     this.header,
     this.firstRefresh = true,
     this.showPageLoadding = false,
@@ -18,7 +18,7 @@ class BookListView extends StatelessWidget {
 
   final BasePageController controller;
   final IndexedWidgetBuilder itemBuilder;
-  final bool ranked;
+  final EdgeInsets? padding;
   final Widget? header;
   final bool firstRefresh, showPageLoadding;
   final Widget? rowSeparator;
@@ -54,6 +54,7 @@ class BookListView extends StatelessWidget {
         }
         return PageListView(
           pageController: controller,
+          padding: padding,
           firstRefresh: firstRefresh,
           showPageLoadding: showPageLoadding,
           header: header,
@@ -71,7 +72,7 @@ class BookListView extends StatelessWidget {
             children: [
               for (var col = 0; col < columns; col++)
                 Expanded(
-                  child: buildCell(context, row * columns + col, columns),
+                  child: buildCell(context, row * columns + col),
                 ),
             ],
           ),
@@ -80,43 +81,8 @@ class BookListView extends StatelessWidget {
     });
   }
 
-  Widget buildCell(BuildContext context, int index, int columns) {
-    if (index >= controller.list.length) return const SizedBox.shrink();
-    final item = itemBuilder(context, index);
-    if (columns == 1) return item;
-    return DefaultTextStyle.merge(
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      child: ranked
-          ? Stack(children: [
-              item,
-              PositionedDirectional(
-                start: 12,
-                top: 12,
-                child: IgnorePointer(
-                    child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: index < 3
-                        ? Theme.of(context).colorScheme.primary
-                        : Colors.black87,
-                    borderRadius: const BorderRadius.only(
-                        topLeft: Radius.circular(4),
-                        bottomRight: Radius.circular(6)),
-                  ),
-                  child: Text('#${index + 1}',
-                      style: TextStyle(
-                        color: index < 3
-                            ? Theme.of(context).colorScheme.onPrimary
-                            : Colors.white,
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                      )),
-                )),
-              ),
-            ])
-          : item,
-    );
-  }
+  Widget buildCell(BuildContext context, int index) =>
+      index >= controller.list.length
+          ? const SizedBox.shrink()
+          : itemBuilder(context, index);
 }

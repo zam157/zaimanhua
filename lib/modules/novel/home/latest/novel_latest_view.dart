@@ -1,113 +1,29 @@
 import 'package:flutter/material.dart';
-import 'package:zai_x/app/app_constant.dart';
-import 'package:zai_x/app/app_style.dart';
-import 'package:zai_x/models/novel/latest_model.dart';
+import 'package:zai_x/widgets/discovery_list.dart';
 import 'package:zai_x/modules/novel/home/latest/novel_latest_controller.dart';
 import 'package:zai_x/routes/app_navigator.dart';
-import 'package:zai_x/services/user_service.dart';
-import 'package:zai_x/widgets/keep_alive_wrapper.dart';
-import 'package:zai_x/widgets/net_image.dart';
-import 'package:zai_x/widgets/book_list_view.dart';
 import 'package:get/get.dart';
-import 'package:zai_x/app/i18n.dart';
 
 class NovelLatestView extends StatelessWidget {
   final NovelLatestController controller;
   NovelLatestView({super.key}) : controller = Get.put(NovelLatestController());
 
   @override
-  Widget build(BuildContext context) {
-    return KeepAliveWrapper(
-      child: BookListView(
+  Widget build(BuildContext context) => DiscoveryList(
         controller: controller,
-        itemBuilder: (context, i) => buildItem(controller.list[i]),
-      ),
-    );
-  }
-
-  Widget buildItem(NovelLatestModel item) {
-    return InkWell(
-      onTap: () {
-        AppNavigator.toNovelDetail(item.id);
-      },
-      child: Container(
-        padding: AppStyle.edgeInsetsA12,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            SizedBox(
-              width: 80,
-              height: 110,
-              child: NetImage(
-                item.cover ?? "",
-                width: 80,
-                height: 110,
-                borderRadius: 4,
-              ),
-            ),
-            AppStyle.hGap12,
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(
-                    item.title.i18n,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 2),
-                  Text.rich(
-                    TextSpan(children: [
-                      const WidgetSpan(
-                          child: Icon(
-                        Icons.account_circle,
-                        color: Colors.grey,
-                        size: 18,
-                      )),
-                      const TextSpan(
-                        text: " ",
-                      ),
-                      TextSpan(
-                          text: item.authors,
-                          style:
-                              const TextStyle(color: Colors.grey, fontSize: 14))
-                    ]),
-                  ),
-                  const SizedBox(height: 2),
-                  Text((item.types ?? "").i18n,
-                      style: const TextStyle(color: Colors.grey, fontSize: 14)),
-                  const SizedBox(height: 2),
-                  Text((item.lastName ?? "").i18n,
-                      style: const TextStyle(color: Colors.grey, fontSize: 14)),
-                ],
-              ),
-            ),
-            Center(
-              child: Obx(
-                () => UserService.instance.subscribedNovelIds.contains(item.id)
-                    ? IconButton(
-                        icon: const Icon(Icons.favorite),
-                        onPressed: () {
-                          UserService.instance.cancelSubscribe(
-                            [item.id],
-                            AppConstant.kTypeNovel,
-                          );
-                        },
-                      )
-                    : IconButton(
-                        icon: const Icon(Icons.favorite_border),
-                        onPressed: () {
-                          UserService.instance.addSubscribe(
-                            [item.id],
-                            AppConstant.kTypeNovel,
-                          );
-                        },
-                      ),
-              ),
-            )
-          ],
-        ),
-      ),
-    );
-  }
+        itemBuilder: (context, i) {
+          final item = controller.list[i];
+          return DiscoveryBook(
+            id: item.id,
+            novel: true,
+            cover: item.cover ?? '',
+            title: item.title,
+            author: item.authors ?? '',
+            tags: item.types ?? '',
+            chapter: item.lastName ?? '',
+            caption: item.status ?? '',
+            onOpen: () => AppNavigator.toNovelDetail(item.id),
+          );
+        },
+      );
 }

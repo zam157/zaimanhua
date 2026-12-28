@@ -1,3 +1,10 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:extended_image/extended_image.dart';
+import 'package:zai_x/widgets/net_image.dart';
+import 'package:zai_x/app/app_style.dart';
 import 'package:flutter/material.dart';
 import 'package:material_ui/material_ui.dart' as modern;
 import 'package:zai_x/widgets/discovery_search.dart';
@@ -40,6 +47,39 @@ class _ComicLatest extends ComicLatestController {
   }
 }
 
+const _preview = bool.fromEnvironment('DISCOVERY_PREVIEW');
+
+Future<void> _loadSamples() async {
+  for (final font in {
+    'MaterialIcons': 'fonts/MaterialIcons-Regular.otf',
+    AppStyle.appFontFamily: 'assets/fonts/SourceHanSansSC-Medium.otf'
+  }.entries) {
+    await (FontLoader(font.key)..addFont(rootBundle.load(font.value))).load();
+  }
+  final files = Directory('assets/category')
+      .listSync()
+      .whereType<File>()
+      .where((f) => f.path.endsWith('.webp'))
+      .toList()
+    ..sort((a, b) => a.path.compareTo(b.path));
+  for (var i = 0; i < 18; i++) {
+    final codec = await ui
+        .instantiateImageCodec(await files[i % files.length].readAsBytes());
+    final image = (await codec.getNextFrame()).image;
+    codec.dispose();
+    final provider = ExtendedImage.network('https://example.invalid/$i.webp',
+            cache: true,
+            headers: const {'Referer': 'http://www.zaimanhua.com/'},
+            cacheWidth: thumbnailDecodeWidth(90, 1))
+        .image;
+    final key = await provider.obtainKey(ImageConfiguration.empty);
+    imageCache.putIfAbsent(
+        key,
+        () => OneFrameImageStreamCompleter(
+            Future.value(ImageInfo(image: image))));
+  }
+}
+
 class _ComicRank extends ComicRankController {
   @override
   void loadFilter() {}
@@ -49,7 +89,12 @@ class _ComicRank extends ComicRankController {
     return List.generate(19, (i) {
       final id = (page - 1) * 19 + i + 1;
       return ComicRankListItemModel(
-          comicId: id, title: '作品$id', authors: '超长的作者名' * 10);
+          cover: _preview ? 'https://example.invalid/${id % 18}.webp' : '',
+          types: '冒险 / 奇幻',
+          lastUpdateChapterName: '第${i + 10}话',
+          comicId: id,
+          title: '作品$id',
+          authors: '超长的作者名' * 10);
     });
   }
 }
@@ -162,6 +207,7 @@ void main() {
         tester.view.resetPhysicalSize();
         tester.view.resetDevicePixelRatio();
       });
+      if (_preview && name == 'ComicRank') await tester.runAsync(_loadSamples);
       final page = create();
       for (final (width, scale, columns) in [
         (1832, 1.0, 4),
@@ -173,14 +219,34 @@ void main() {
       ]) {
         tester.view.physicalSize = Size(width.toDouble(), 1200);
         await tester.pumpWidget(MaterialApp(
+            localizationsDelegates: const [
+              modern.GlobalMaterialLocalizations.delegate
+            ],
             home: Scaffold(
                 body: MediaQuery(
                     data: MediaQueryData(
                         size: tester.view.physicalSize,
                         textScaler: TextScaler.linear(scale)),
-                    child: page))));
+                    child: RepaintBoundary(
+                        key: const ValueKey('discovery'), child: page)))));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
+        if (_preview &&
+            name == 'ComicRank' &&
+            scale == 1 &&
+            (width == 360 || width == 1200)) {
+          final boundary = tester.renderObject<RenderRepaintBoundary>(
+              find.byKey(const ValueKey('discovery')));
+          await tester.runAsync(() async {
+            final image =
+                await boundary.toImage(pixelRatio: width == 360 ? 1 : .65);
+            final bytes =
+                await image.toByteData(format: ui.ImageByteFormat.png);
+            await File('build/rank-$width.png')
+                .writeAsBytes(bytes!.buffer.asUint8List());
+            image.dispose();
+          });
+        }
         final controller =
             tester.widget<BookListView>(find.byType(BookListView)).controller;
         expect(controller.scrollController.position.maxScrollExtent,
@@ -191,8 +257,15 @@ void main() {
         expect(pos(columns).dy, pos(1).dy);
         expect(pos(columns + 1).dy, greaterThan(pos(1).dy));
         expect(pos(columns + 1).dx, pos(1).dx);
-        if (ranked && columns > 1) {
+        if (ranked) {
           expect(find.text('#$columns'), findsOneWidget);
+        }
+        if (name == 'ComicRank' && width == 360) {
+          await tester.tap(find.text('日排行'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('周排行'));
+          await tester.pumpAndSettle();
+          expect(Get.find<ComicRankController>().byTime.value, 1);
         }
         if (width == 1832) {
           expect(controller.list.length, greaterThan(19));
