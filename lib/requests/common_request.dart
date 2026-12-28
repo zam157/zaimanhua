@@ -15,9 +15,7 @@ class CommonRequest {
 
   final Dio _dio;
 
-  /// Android fork 的安装标识独立，更新也使用自己的发布仓库。
-  static const String kRepo = "funkeyyou/zaimanhua";
-  static const String kAndroidRepo = "zam157/zaimanhua";
+  static const String kRepo = "zam157/zaimanhua";
 
   Future<VersionModel> checkUpdate() async {
     return await checkUpdateGithubRelease();
@@ -26,9 +24,8 @@ class CommonRequest {
   /// 检查更新：读取仓库最新的 Release
   Future<VersionModel> checkUpdateGithubRelease({bool? android}) async {
     final isAndroid = android ?? Platform.isAndroid;
-    final repo = isAndroid ? kAndroidRepo : kRepo;
     final sources =
-        githubSources("https://api.github.com/repos/$repo/releases/latest");
+        githubSources("https://api.github.com/repos/$kRepo/releases/latest");
     for (var i = 0; i < sources.length; i++) {
       try {
         final result = await _dio.get(

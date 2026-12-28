@@ -6,24 +6,23 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:zai_x/requests/common/github_proxy.dart';
 import 'package:zai_x/requests/common_request.dart';
 
-const _latest =
-    'https://api.github.com/repos/funkeyyou/zaimanhua/releases/latest';
+const _latest = 'https://api.github.com/repos/zam157/zaimanhua/releases/latest';
 const _release = {
   'tag_name': 'v2.2.0',
   'body': '更新说明',
-  'html_url': 'https://github.com/funkeyyou/zaimanhua/releases/tag/v2.2.0',
+  'html_url': 'https://github.com/zam157/zaimanhua/releases/tag/v2.2.0',
   'assets': [
     {
       'name': 'ZAI-X-android.apk',
       'browser_download_url':
-          'https://github.com/funkeyyou/zaimanhua/releases/download/v2.2.0/app.apk',
+          'https://github.com/zam157/zaimanhua/releases/download/v2.2.0/app.apk',
       'digest': 'sha256:1234',
       'size': 100,
     },
     {
       'name': 'ZAI-X-windows-x64.zip',
       'browser_download_url':
-          'https://github.com/funkeyyou/zaimanhua/releases/download/v2.2.0/app.zip',
+          'https://github.com/zam157/zaimanhua/releases/download/v2.2.0/app.zip',
       'digest': 'sha256:abcd',
       'size': 200,
     },
@@ -70,6 +69,19 @@ void main() {
     expect(sources.requests.single.uri.toString().split('?').first,
         '${githubProxyPrefix}https://api.github.com/repos/zam157/zaimanhua/releases/latest');
     expect(version.downloadUrl, apk);
+  });
+
+  test('desktop checks the fork and selects its Windows ZIP', () async {
+    final sources = _Sources();
+    await CommonRequest(dio: Dio()..httpClientAdapter = sources)
+        .checkUpdateGithubRelease(android: false);
+    expect(sources.requests.single.uri.toString().split('?').first,
+        '$githubProxyPrefix$_latest');
+    final version =
+        CommonRequest.parseRelease(_release, android: false, windows: true);
+    expect(version.downloadUrl,
+        'https://github.com/zam157/zaimanhua/releases/download/v2.2.0/app.zip');
+    expect(version.sha256, 'abcd');
   });
 
   test('latest release uses the proxy without contacting the original',

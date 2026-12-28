@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher_string.dart';
 import 'package:zai_x/app/dialog_utils.dart';
 import 'package:zai_x/app/i18n.dart';
 import 'package:zai_x/modules/user/user_home_controller.dart';
+import 'package:zai_x/requests/common_request.dart';
 import 'package:zai_x/services/comic_download_service.dart';
 import 'package:zai_x/services/novel_download_service.dart';
 import 'package:zai_x/services/user_service.dart';
@@ -99,7 +100,7 @@ class UserHomePage extends GetView<UserHomeController> {
                       icon: Remix.github_fill,
                       title: '开源主页'.i18n,
                       onTap: () => launchUrlString(
-                          'https://github.com/funkeyyou/zaimanhua',
+                          'https://github.com/${CommonRequest.kRepo}',
                           mode: LaunchMode.externalApplication)),
                   _tile(context,
                       icon: Remix.information_line,
