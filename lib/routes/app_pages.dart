@@ -9,7 +9,6 @@ import 'package:zai_x/modules/comic/search/comic_search_page.dart';
 import 'package:zai_x/modules/comic/select_chapter/comic_select_chapter_page.dart';
 import 'package:zai_x/modules/comic/special/special_list_page.dart';
 import 'package:zai_x/modules/comic/special_detail/special_detail_page.dart';
-import 'package:zai_x/modules/common/comment/add_comment_page.dart';
 import 'package:zai_x/modules/common/comment/comment_page.dart';
 import 'package:zai_x/modules/common/download/comic/comic_download_page.dart';
 import 'package:zai_x/modules/common/download/comic/comic_downloaded_detail_page.dart';
@@ -132,16 +131,6 @@ class AppPages {
           page: () => CommentPage(
             objId: parameter["objId"],
             type: parameter["type"],
-          ),
-        );
-      case RoutePath.kCommentAdd:
-        var parameter = settings.arguments as Map;
-        return GetPageRoute(
-          settings: settings,
-          page: () => AddCommentPage(
-            objId: parameter["objId"],
-            type: parameter["type"],
-            replyItem: parameter["replyItem"],
           ),
         );
       case RoutePath.kWebView:

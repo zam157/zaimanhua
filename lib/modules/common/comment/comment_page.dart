@@ -8,7 +8,7 @@ import 'package:zai_x/app/i18n.dart';
 class CommentPage extends StatelessWidget {
   final int objId;
   final int type;
-  CommentPage({required this.objId, required this.type, super.key});
+  const CommentPage({required this.objId, required this.type, super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -20,11 +20,12 @@ class CommentPage extends StatelessWidget {
           automaticallyImplyLeading: true,
           tabs: ['最新评论'.i18n, '热门评论'.i18n],
           actions: [
-            modern.IconButton.filledTonal(
-                tooltip: '添加评论'.i18n,
-                icon: const Icon(Icons.edit_outlined),
-                onPressed: () =>
-                    AppNavigator.toAddComment(objId: objId, type: type))
+            Builder(
+                builder: (context) => modern.IconButton.filledTonal(
+                    tooltip: '添加评论'.i18n,
+                    icon: const Icon(Icons.edit_outlined),
+                    onPressed: () => AppNavigator.toAddComment(context,
+                        objId: objId, type: type)))
           ],
         ),
         body: TabBarView(

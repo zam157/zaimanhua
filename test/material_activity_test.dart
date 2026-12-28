@@ -1,4 +1,8 @@
+import 'dart:async';
 import 'dart:io';
+import 'package:zai_x/app/material_region.dart';
+import 'package:zai_x/modules/common/comment/comment_composer.dart';
+import 'package:zai_x/routes/app_navigator.dart';
 import 'dart:ui' as ui;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -22,6 +26,59 @@ const _preview = bool.fromEnvironment('ACTIVITY_PREVIEW');
 const _key = ValueKey('activity-preview');
 
 void main() {
+  testWidgets(
+      'Composer keeps failed drafts and never pops the discussion after dismissal',
+      (tester) async {
+    var pending = Completer<bool>();
+    var sends = 0;
+    await tester.pumpWidget(MaterialApp(
+        localizationsDelegates: const [
+          modern.GlobalMaterialLocalizations.delegate
+        ],
+        home: Scaffold(
+            body: MaterialRegion(
+                child: Builder(
+                    builder: (context) => modern.TextButton(
+                        onPressed: () => modern.showModalBottomSheet<void>(
+                            context: context,
+                            isScrollControlled: true,
+                            builder: (_) => CommentComposer(submit: (text) {
+                                  sends++;
+                                  expect(text, '草稿');
+                                  return pending.future;
+                                })),
+                        child: const Text('打开')))))));
+    await tester.tap(find.text('打开'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(modern.TextField), '  ');
+    await tester.pump();
+    await tester.tap(find.text('发布'));
+    expect(sends, 0);
+    await tester.enterText(find.byType(modern.TextField), '草稿');
+    await tester.pump();
+    await tester.tap(find.text('发布'));
+    await tester.tap(find.text('发布'));
+    expect(sends, 1);
+    pending.complete(false);
+    await tester.pumpAndSettle();
+    expect(find.text('草稿'), findsOneWidget);
+    pending = Completer<bool>();
+    await tester.tap(find.text('发布'));
+    await tester.pump();
+    await tester.tap(find.byTooltip('关闭'));
+    await tester.pumpAndSettle();
+    pending.complete(true);
+    await tester.pumpAndSettle();
+    expect(find.text('打开'), findsOneWidget);
+    await tester.tap(find.text('打开'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(modern.TextField), '草稿');
+    await tester.pump();
+    await tester.tap(find.text('发布'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CommentComposer), findsNothing);
+    expect(sends, 3);
+  });
   test('Select all follows partial selection and exiting edit mode', () {
     final chapters = List.generate(
         3,
@@ -68,19 +125,7 @@ void main() {
           }
         });
       }
-      Future<void> show(String name, Widget child) async {
-        await tester.pumpWidget(MaterialApp(
-            localizationsDelegates: const [
-              modern.GlobalMaterialLocalizations.delegate
-            ],
-            theme: width > 900 ? AppStyle.darkTheme : AppStyle.lightTheme,
-            builder: (context, child) => MediaQuery(
-                data: MediaQuery.of(context).copyWith(
-                    textScaler: TextScaler.linear(width == 320 ? 1.8 : 1)),
-                child: child!),
-            home: RepaintBoundary(key: _key, child: child)));
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull);
+      Future<void> capture(String name) async {
         if (_preview) {
           final boundary =
               tester.renderObject<RenderRepaintBoundary>(find.byKey(_key));
@@ -93,6 +138,22 @@ void main() {
             image.dispose();
           });
         }
+      }
+
+      Future<void> show(String name, Widget child) async {
+        await tester.pumpWidget(MaterialApp(
+            localizationsDelegates: const [
+              modern.GlobalMaterialLocalizations.delegate
+            ],
+            theme: width > 900 ? AppStyle.darkTheme : AppStyle.lightTheme,
+            builder: (context, child) => MediaQuery(
+                data: MediaQuery.of(context).copyWith(
+                    textScaler: TextScaler.linear(width == 320 ? 1.8 : 1)),
+                child: RepaintBoundary(key: _key, child: child!)),
+            home: child));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        await capture(name);
       }
 
       var tapped = -1;
@@ -129,7 +190,12 @@ void main() {
               body: ListView(
                   padding: const EdgeInsets.all(16),
                   children: [CommentItemWidget(comment)])));
-      await tester.tap(find.text('点击展开1条评论'));
+      expect(find.text('点赞'), findsNothing);
+      expect(find.byIcon(Icons.thumb_up_outlined), findsOneWidget);
+      comment.likeAmount.value = 3;
+      await tester.pump();
+      expect(find.text('3'), findsOneWidget);
+      await tester.tap(find.text('展开 1 条评论'));
       await tester.pumpAndSettle();
       expect(find.textContaining('引用1', findRichText: true), findsWidgets);
       await tester.ensureVisible(find.text('收起'));
@@ -137,6 +203,33 @@ void main() {
       await tester.tap(find.text('收起'));
       await tester.pumpAndSettle();
       expect(find.textContaining('引用1', findRichText: true), findsNothing);
+      await tester.ensureVisible(find.byTooltip('更多'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('更多'));
+      await tester.pumpAndSettle();
+      await capture('comment-menu');
+      expect(find.text('复制内容'), findsOneWidget);
+      await tester.tap(find.text('回复评论'));
+      await tester.pumpAndSettle();
+      expect(find.byType(CommentComposer), findsOneWidget);
+      expect(find.textContaining('读者：'), findsOneWidget);
+      await capture('comment-reply');
+      tester.view.viewInsets = const FakeViewPadding(bottom: 320);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('发布'));
+      await tester.pumpAndSettle();
+      expect(tester.getBottomRight(find.text('发布')).dy, lessThan(530));
+      tester.view.resetViewInsets();
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('关闭'));
+      await tester.pumpAndSettle();
+      expect(find.byType(CommentItemWidget), findsOneWidget);
+      AppNavigator.toAddComment(tester.element(find.byIcon(Icons.more_horiz)),
+          objId: 1, type: 1);
+      await tester.pumpAndSettle();
+      expect(find.text('添加评论'), findsOneWidget);
+      await tester.tap(find.byTooltip('关闭'));
+      await tester.pumpAndSettle();
       void noop() {}
       var retried = false;
       await show(

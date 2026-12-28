@@ -1,6 +1,9 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart' as modern;
+import 'package:zai_x/modules/common/comment/add_comment_controller.dart';
+import 'package:zai_x/modules/common/comment/comment_composer.dart';
 import 'package:zai_x/app/log.dart';
 import 'package:zai_x/models/comic/detail_info.dart';
 import 'package:zai_x/models/comment/comment_item.dart';
@@ -321,16 +324,24 @@ class AppNavigator {
   }
 
   /// 打开添加/回复评论
-  static void toAddComment({
+  static Future<void> toAddComment(
+    BuildContext context, {
     required int objId,
     required int type,
     CommentItem? replyItem,
   }) {
-    toContentPage(RoutePath.kCommentAdd, arg: {
-      "objId": objId,
-      "type": type,
-      "replyItem": replyItem,
-    });
+    final controller =
+        AddCommentController(objId: objId, type: type, replyItem: replyItem);
+    return modern.showModalBottomSheet<void>(
+      context: context,
+      routeSettings: const RouteSettings(name: RoutePath.kCommentAdd),
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      constraints: const BoxConstraints(maxWidth: 640),
+      builder: (_) =>
+          CommentComposer(replyItem: replyItem, submit: controller.submit),
+    );
   }
 
   /// 打开用户的评论
