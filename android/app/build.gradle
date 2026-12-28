@@ -59,6 +59,8 @@ android {
         debug {
             if (System.getenv("ZAI_CI_TEST") == "true") {
                 applicationIdSuffix ".ci"
+            } else {
+                applicationIdSuffix ".debug"
             }
             signingConfig hasReleaseKeystore ? signingConfigs.release : signingConfigs.debug
         }
@@ -68,6 +70,15 @@ android {
         release {
             signingConfig hasReleaseKeystore ? signingConfigs.release : signingConfigs.debug
         }
+    }
+}
+
+// Flutter adds multiple ABIs by default. Filter plugin libraries too, after
+// the Flutter plugin has configured the Android DSL.
+androidComponents {
+    finalizeDsl { app ->
+        app.defaultConfig.ndk.abiFilters.clear()
+        app.defaultConfig.ndk.abiFilters.add("arm64-v8a")
     }
 }
 

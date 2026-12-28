@@ -26,6 +26,10 @@ gh secret list --repo github.com/zam157/zaimanhua
 
 Base64 可以还原原文件。不要将任何值放进提交、聊天、日志或命令参数。限制仓库写权限，审核能够读取仓库 Secrets 的工作流变更。签名只在 Android 正式构建后的签名步骤执行，脚本校验原证书 SHA-256、应用 ID、版本名、版本码和调试标志。校验失败时不会上传 APK 或对外发布。
 
+## 本地测试
+
+默认在本机运行 `flutter build apk --debug --target-platform android-arm64`。本地调试包使用 `.debug` 后缀，可以和正式版共存。测试与正式 APK 均只包含 `arm64-v8a`，不支持纯 32 位 ARM 和 x86 设备。用 `adb shell getprop ro.product.cpu.abilist` 检查设备支持的架构。
+
 ## 运行工作流
 
 iOS 构建暂时停用。当前测试和正式发布均不依赖 macOS 运行器。

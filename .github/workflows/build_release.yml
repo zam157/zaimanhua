@@ -116,7 +116,7 @@ jobs:
       - name: Build test APK
         if: needs.plan.outputs.publish != 'true'
         run: |
-          flutter build apk --debug
+          flutter build apk --debug --target-platform android-arm64
           cp build/app/outputs/flutter-apk/app-debug.apk ZAI-X-android.apk
         env:
           ZAI_CI_TEST: 'true'
@@ -124,7 +124,7 @@ jobs:
           GRADLE_OPTS: '-Dorg.gradle.jvmargs="-Xmx4g -Dfile.encoding=UTF-8" -Dorg.gradle.workers.max=2'
       - name: Build release APK
         if: needs.plan.outputs.publish == 'true'
-        run: flutter build apk --release --dart-define-from-file="$RUNNER_TEMP/ai_defines.json"
+        run: flutter build apk --release --target-platform android-arm64 --dart-define-from-file="$RUNNER_TEMP/ai_defines.json"
       - name: Sign and verify final APK
         if: needs.plan.outputs.publish == 'true'
         env:

@@ -24,6 +24,9 @@ cert=$("$tools/apksigner" verify --print-certs "$apk" |
 [[ "$cert" == '41978be3aad47d729332caa7116804d1b7f068e13ff7d349a21bd470eae2c609' ]] ||
   { echo 'Unexpected Android signing certificate' >&2; exit 1; }
 info=$("$tools/aapt" dump badging "$apk")
+abis=$(jar tf "$apk" | awk -F/ '$1 == "lib" && $3 ~ /\.so\r?$/ {print $2}' | sort -u)
+[[ "$abis" == 'arm64-v8a' ]] ||
+  { echo 'Expected an arm64-v8a-only APK' >&2; exit 1; }
 [[ "$info" == "package: name='io.github.zam157.zaix' versionCode='$VERSION_CODE' versionName='$VERSION_NAME' "* &&
    "$info" != *application-debuggable* ]] ||
   { echo 'Unexpected Android application ID, version or debug flag' >&2; exit 1; }
