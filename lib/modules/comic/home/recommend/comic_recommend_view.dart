@@ -36,6 +36,7 @@ class ComicRecommendView extends StatelessWidget {
           if (item.categoryId == 49) {
             return RecommendationSection(
               title: '我的书架'.i18n,
+              shelf: true,
               action: MoreRecommendations(onTap: controller.toMySubscribe),
               child: buildBookGrid(item.data),
             );
@@ -121,7 +122,7 @@ class ComicRecommendView extends StatelessWidget {
         var item = items[i];
         return InkWell(
           onTap: () => controller.openDetail(item),
-          borderRadius: AppStyle.radius8,
+          borderRadius: BorderRadius.circular(16),
           child: Padding(
             padding: AppStyle.edgeInsetsA12,
             child: Column(
@@ -160,12 +161,12 @@ class ComicRecommendView extends StatelessWidget {
         var item = items[i];
         return InkWell(
           onTap: () => controller.openDetail(item),
-          borderRadius: AppStyle.radius4,
+          borderRadius: BorderRadius.circular(20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               ClipRRect(
-                borderRadius: AppStyle.radius4,
+                borderRadius: BorderRadius.circular(20),
                 child: AspectRatio(
                   aspectRatio: 32 / 17,
                   child: NetImage(

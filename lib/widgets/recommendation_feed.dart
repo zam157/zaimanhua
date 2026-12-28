@@ -23,7 +23,8 @@ class RecommendationFeed<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(builder: (context, box) {
-      final width = (box.maxWidth - 24).clamp(0.0, 1680.0);
+      final width =
+          (box.maxWidth - (box.maxWidth >= 600 ? 48 : 32)).clamp(0.0, 1680.0);
       final inset = (box.maxWidth - width) / 2;
       final scale =
           (MediaQuery.textScalerOf(context).scale(14) / 14).clamp(1.0, 1.5);

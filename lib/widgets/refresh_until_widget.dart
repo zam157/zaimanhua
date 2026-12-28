@@ -54,7 +54,7 @@ class _RefreshUntilWidgetState extends State<RefreshUntilWidget>
   }
 
   @override
-  Widget build(BuildContext context) => TextButton.icon(
+  Widget build(BuildContext context) => FilledButton.tonalIcon(
       onPressed: _controller.isAnimating ? null : _refresh,
       icon: RotationTransition(
           turns: _controller, child: const Icon(Remix.refresh_line, size: 18)),

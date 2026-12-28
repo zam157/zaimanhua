@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
+import 'package:zai_x/app/app_style.dart';
 import 'package:zai_x/models/comic/recommend_model.dart';
 import 'package:zai_x/models/news/news_banner_model.dart';
 import 'package:zai_x/models/news/news_list_item_model.dart';
@@ -141,7 +142,7 @@ void main() {
                 ..addFont(
                     rootBundle.load('packages/remixicon/fonts/remix.ttf')))
               .load();
-          await (FontLoader('Preview')
+          await (FontLoader(AppStyle.appFontFamily)
                 ..addFont(Future.value(ByteData.sublistView(bytes))))
               .load();
         });
@@ -164,13 +165,18 @@ void main() {
             ],
             theme: ThemeData(
                 brightness: Brightness.dark,
-                fontFamily: previews != null ? 'Preview' : null),
+                fontFamily: previews != null ? AppStyle.appFontFamily : null),
             home: RepaintBoundary(
                 key: const ValueKey('preview'),
                 child: Scaffold(
                     body: Padding(
                   padding: EdgeInsets.only(left: size.width >= 840 ? 84 : 0),
-                  child: home,
+                  child: MediaQuery(
+                      data: MediaQueryData(
+                          size: size,
+                          textScaler:
+                              TextScaler.linear(size.width == 320 ? 1.8 : 1)),
+                      child: home),
                 )))));
         await tester.pumpAndSettle();
         if (previews != null) {

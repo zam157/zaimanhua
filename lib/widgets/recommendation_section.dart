@@ -4,43 +4,74 @@ import 'package:zai_x/app/material_region.dart';
 import 'package:zai_x/widgets/net_image.dart';
 
 class RecommendationSection extends StatelessWidget {
-  const RecommendationSection(
-      {super.key, required this.title, required this.child, this.action});
+  const RecommendationSection({
+    super.key,
+    required this.title,
+    required this.child,
+    this.action,
+    this.shelf = false,
+  });
   final String title;
   final Widget child;
   final Widget? action;
+  final bool shelf;
 
   @override
-  Widget build(BuildContext context) {
-    return MaterialRegion(child: Builder(builder: (context) {
-      return Padding(
-          padding: const EdgeInsets.only(top: 8, bottom: 12),
-          child: Column(children: [
-            ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 52),
-                child: Row(children: [
-                  Expanded(
-                      child: Semantics(
-                          header: true,
-                          child: Text(title.i18n,
-                              style: Theme.of(context).textTheme.titleMedium))),
-                  if (action != null) action!,
-                ])),
-            child,
-          ]));
-    }));
-  }
+  Widget build(BuildContext context) =>
+      MaterialRegion(child: Builder(builder: (context) {
+        final theme = Theme.of(context);
+        final colors = theme.colorScheme;
+        final compact = MediaQuery.textScalerOf(context).scale(16) > 21;
+        final heading = Semantics(
+            header: true,
+            child: Text(title.i18n,
+                style: theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: shelf
+                        ? colors.onSecondaryContainer
+                        : colors.onSurface)));
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 16),
+          child: Material(
+            color: shelf ? colors.secondaryContainer : Colors.transparent,
+            borderRadius: BorderRadius.circular(28),
+            child: Padding(
+              padding: (shelf || MediaQuery.sizeOf(context).width >= 840)
+                  ? const EdgeInsets.fromLTRB(12, 8, 12, 12)
+                  : const EdgeInsets.only(top: 8),
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                        padding: const EdgeInsets.only(left: 4, bottom: 6),
+                        child: ConstrainedBox(
+                            constraints: const BoxConstraints(minHeight: 56),
+                            child: Row(children: [
+                              if (shelf && !compact) ...[
+                                Icon(Icons.bookmarks_rounded,
+                                    size: 22,
+                                    color: colors.onSecondaryContainer),
+                                const SizedBox(width: 8),
+                              ],
+                              Expanded(child: heading),
+                              if (action != null) action!,
+                            ]))),
+                    child,
+                  ]),
+            ),
+          ),
+        );
+      }));
 }
 
 class MoreRecommendations extends StatelessWidget {
   const MoreRecommendations({super.key, required this.onTap});
   final VoidCallback onTap;
   @override
-  Widget build(BuildContext context) => TextButton.icon(
+  Widget build(BuildContext context) => IconButton.filled(
+      tooltip: '查看更多'.i18n,
       onPressed: onTap,
-      iconAlignment: IconAlignment.end,
-      icon: const Icon(Icons.chevron_right, size: 18),
-      label: Text('查看更多'.i18n));
+      icon: const Icon(Icons.arrow_forward_rounded));
 }
 
 class RecommendationBook extends StatelessWidget {
@@ -55,33 +86,31 @@ class RecommendationBook extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Material(
-      color: theme.colorScheme.surfaceContainerLow,
-      borderRadius: BorderRadius.circular(14),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-          onTap: onTap,
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            AspectRatio(
-                aspectRatio: 3 / 4,
-                child:
-                    NetImage(cover, width: 270, thumbnail: true, height: 360)),
+    final radius = BorderRadius.circular(16);
+    return InkWell(
+        onTap: onTap,
+        borderRadius: radius,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          AspectRatio(
+              aspectRatio: 3 / 4,
+              child: ClipRRect(
+                  borderRadius: radius,
+                  child: NetImage(cover,
+                      width: 270, thumbnail: true, height: 360))),
+          Padding(
+              padding: const EdgeInsets.fromLTRB(4, 8, 4, 2),
+              child: Text(title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleSmall)),
+          if (subtitle.isNotEmpty)
             Padding(
-                padding: const EdgeInsets.fromLTRB(8, 8, 8, 2),
-                child: Text(title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodyMedium
-                        ?.copyWith(fontWeight: FontWeight.w600))),
-            Padding(
-                padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+                padding: const EdgeInsets.symmetric(horizontal: 4),
                 child: Text(subtitle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodySmall
                         ?.copyWith(color: theme.colorScheme.onSurfaceVariant))),
-          ])),
-    );
+        ]));
   }
 }

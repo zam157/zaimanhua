@@ -1,9 +1,9 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_swiper_view/flutter_swiper_view.dart';
-import 'package:zai_x/widgets/banner_swiper.dart';
+import 'dart:async';
+import 'package:material_ui/material_ui.dart';
+import 'package:zai_x/app/material_region.dart';
 import 'package:zai_x/widgets/net_image.dart';
 
-class RecommendationBanner extends StatelessWidget {
+class RecommendationBanner extends StatefulWidget {
   const RecommendationBanner({
     super.key,
     required this.images,
@@ -18,70 +18,139 @@ class RecommendationBanner extends StatelessWidget {
   final bool autoplay;
 
   @override
+  State<RecommendationBanner> createState() => _RecommendationBannerState();
+}
+
+class _RecommendationBannerState extends State<RecommendationBanner> {
+  final _controller = CarouselController();
+  Timer? _timer;
+  int _index = 0;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _schedule();
+  }
+
+  @override
+  void didUpdateWidget(RecommendationBanner oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.autoplay != widget.autoplay ||
+        oldWidget.images.length != widget.images.length) {
+      _schedule();
+    }
+  }
+
+  void _schedule() {
+    _timer?.cancel();
+    if (!widget.autoplay ||
+        widget.images.length < 2 ||
+        !TickerMode.valuesOf(context).enabled ||
+        MediaQuery.disableAnimationsOf(context)) {
+      return;
+    }
+    _timer = Timer.periodic(const Duration(seconds: 5), (_) {
+      if (!_controller.hasClients ||
+          _controller.position.isScrollingNotifier.value) {
+        return;
+      }
+      _controller.animateToItem((_index + 1) % widget.images.length,
+          duration: const Duration(milliseconds: 500),
+          curve: Curves.easeInOutCubic);
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    if (images.isEmpty) return const SizedBox.shrink();
-    return Padding(
+    final count = widget.images.length;
+    if (count == 0) return const SizedBox.shrink();
+    return MaterialRegion(
+        child: Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: LayoutBuilder(builder: (context, constraints) {
-        const ratio = 75 / 40;
-        final heightLimit =
+      child: LayoutBuilder(builder: (context, box) {
+        final limit =
             (MediaQuery.sizeOf(context).height * .38).clamp(180.0, 400.0);
-        final maxWidth = (heightLimit * ratio).floorToDouble();
-        final pageWidth = constraints.maxWidth.clamp(0.0, maxWidth);
-        final wide = images.length > 1 && constraints.maxWidth > maxWidth + 12;
-        return Center(
-            child: SizedBox(
-          width: wide ? constraints.maxWidth : pageWidth,
-          height: (wide ? pageWidth - 12 : pageWidth) / ratio,
-          child: BannerSwiper(
-            itemCount: images.length,
-            autoplay: autoplay,
-            maxPageWidth: maxWidth,
-            onTap: onSelected,
-            itemBuilder: (context, index) => Padding(
-              padding: EdgeInsets.symmetric(horizontal: wide ? 6 : 0),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(18),
-                child: Stack(fit: StackFit.expand, children: [
-                  NetImage(images[index], thumbnail: true),
-                  Positioned(
-                    bottom: 0,
-                    left: 0,
-                    right: 0,
-                    child: Container(
-                      padding: const EdgeInsets.fromLTRB(16, 40, 16, 26),
-                      decoration: const BoxDecoration(
-                          gradient: LinearGradient(
+        final width = box.maxWidth;
+        final weights = count == 1
+            ? [1]
+            : width < 600
+                ? [8, 1]
+                : width < 1100 || count == 2
+                    ? [3, 2]
+                    : [5, 4, 2];
+        return SizedBox(
+          height:
+              (width * weights.first / weights.reduce((a, b) => a + b) * .56)
+                  .clamp(144.0, limit),
+          child: Listener(
+            onPointerDown: (_) => _timer?.cancel(),
+            onPointerUp: (_) => _schedule(),
+            onPointerCancel: (_) => _schedule(),
+            child: CarouselView.weighted(
+              controller: _controller,
+              flexWeights: weights,
+              itemSnapping: true,
+              infinite: count > 1,
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(24)),
+              onIndexChanged: (i) => _index = i,
+              onTap: widget.onSelected,
+              children: [
+                for (var i = 0; i < count; i++)
+                  _Feature(image: widget.images[i], title: widget.titles[i]),
+              ],
+            ),
+          ),
+        );
+      }),
+    ));
+  }
+}
+
+class _Feature extends StatelessWidget {
+  const _Feature({required this.image, required this.title});
+  final String image, title;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Semantics(
+        label: title,
+        excludeSemantics: true,
+        child: Stack(fit: StackFit.expand, children: [
+          NetImage(image, thumbnail: true),
+          LayoutBuilder(builder: (context, box) {
+            if (box.maxWidth < 150) return const SizedBox.shrink();
+            return DecoratedBox(
+                decoration: const BoxDecoration(
+                    gradient: LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
-                        colors: [Colors.transparent, Colors.black87],
-                      )),
-                      child: Text(titles[index],
-                          maxLines: 1,
+                        colors: [Colors.transparent, Color(0xE6000000)],
+                        stops: [.3, 1])),
+                child: Align(
+                    alignment: Alignment.bottomLeft,
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Text(title,
+                          maxLines: box.maxHeight < 200 ? 1 : 2,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600)),
-                    ),
-                  ),
-                ]),
-              ),
-            ),
-            pagination: images.length < 2
-                ? null
-                : const SwiperPagination(
-                    margin: EdgeInsets.only(bottom: 8),
-                    builder: DotSwiperPaginationBuilder(
-                      color: Colors.white38,
-                      activeColor: Colors.white,
-                      size: 5,
-                      activeSize: 7,
-                    ),
-                  ),
-          ),
-        ));
-      }),
-    );
+                          style: (box.maxWidth > 400
+                                  ? theme.textTheme.headlineSmall
+                                  : theme.textTheme.titleMedium)
+                              ?.copyWith(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w600)),
+                    )));
+          }),
+        ]));
   }
 }
