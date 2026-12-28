@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart' as modern;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:zai_x/app/app_style.dart';
@@ -37,6 +38,9 @@ void main() {
       AppI18n.useTraditional = size.width == 320;
       user.logined.value = size.width != 360;
       await tester.pumpWidget(GetMaterialApp(
+        localizationsDelegates: const [
+          modern.GlobalMaterialLocalizations.delegate
+        ],
         theme: AppStyle.lightTheme,
         darkTheme: AppStyle.darkTheme,
         themeMode: size.width == 1100 ? ThemeMode.light : ThemeMode.dark,

@@ -1,5 +1,8 @@
 import 'package:easy_refresh/easy_refresh.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' as host;
+import 'package:material_ui/material_ui.dart';
+import 'package:zai_x/app/app_style.dart';
+import 'package:zai_x/app/material_region.dart';
 import 'package:get/get.dart';
 import 'package:remixicon/remixicon.dart';
 import 'package:url_launcher/url_launcher_string.dart';
@@ -17,106 +20,128 @@ class UserHomePage extends GetView<UserHomeController> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Scaffold(
-      backgroundColor: theme.brightness == Brightness.dark
-          ? Colors.black
-          : const Color(0xfff5f7fa),
-      body: SafeArea(
-        child: EasyRefresh(
-          header: const MaterialHeader(),
-          onRefresh: UserService.instance.refreshProfile,
-          child: LayoutBuilder(builder: (context, constraints) {
-            final inset = constraints.maxWidth > 860
-                ? (constraints.maxWidth - 820) / 2
-                : 16.0;
-            return ListView(
-              padding: EdgeInsets.fromLTRB(inset, 16, inset, 32),
-              children: [
-                Text('我的'.i18n,
-                    style: theme.textTheme.headlineSmall
-                        ?.copyWith(fontWeight: FontWeight.w600)),
-                const SizedBox(height: 16),
-                _profile(context),
-                const SizedBox(height: 20),
-                _quickActions(context),
-                _section(context, '账号与福利'.i18n, [
-                  Obx(() => _tile(
-                        context,
-                        icon: Remix.calendar_check_line,
-                        title: '每日签到'.i18n,
-                        subtitle: '登录后自动签到'.i18n,
-                        trailing: Text(
-                            UserService.instance.userProfile.value?.isSign ==
-                                    true
-                                ? '已签到'.i18n
-                                : '去签到'.i18n,
-                            style: TextStyle(
-                                color: theme.colorScheme.primary,
-                                fontSize: 13)),
-                        onTap: () => UserService.instance.manualSignIn(),
-                      )),
-                  _tile(context,
-                      icon: Remix.task_line,
-                      title: '任务中心'.i18n,
-                      subtitle: '达成后自动领取奖励'.i18n,
-                      onTap: controller.toTaskCenter),
-                  Obx(() {
-                    final level =
-                        UserService.instance.userProfile.value?.userLevel;
-                    return _tile(context,
-                        icon: Remix.medal_line,
-                        title: '用户等级'.i18n,
-                        subtitle: level == null
-                            ? '晋升条件与题库认证'.i18n
-                            : 'Lv.$level · 晋升条件与题库认证'.i18n,
-                        onTap: controller.toUserLevel);
-                  }),
-                  _tile(context,
-                      icon: Remix.user_settings_line,
-                      title: '个人资料'.i18n,
-                      subtitle: '管理昵称、签名与个人信息'.i18n,
-                      onTap: controller.toProfileEdit),
-                ]),
-                _section(context, '偏好设置'.i18n, [
-                  _tile(context,
-                      icon: theme.brightness == Brightness.dark
-                          ? Remix.moon_line
-                          : Remix.sun_line,
-                      title: '显示主题'.i18n,
-                      onTap: controller.setTheme),
-                  _tile(context,
-                      icon: Remix.settings_line,
-                      title: '更多设置'.i18n,
-                      subtitle: '语言、阅读、通知与下载'.i18n,
-                      onTap: controller.toSettings),
-                ]),
-                _section(context, '关于再漫画X'.i18n, [
-                  _tile(context,
-                      icon: Remix.upload_2_line,
-                      title: '检查更新'.i18n,
-                      onTap: controller.checkUpdate),
-                  _tile(context,
-                      icon: Remix.github_fill,
-                      title: '开源主页'.i18n,
-                      onTap: () => launchUrlString(
-                          'https://github.com/${CommonRequest.kRepo}',
-                          mode: LaunchMode.externalApplication)),
-                  _tile(context,
-                      icon: Remix.information_line,
-                      title: '关于APP'.i18n,
-                      onTap: controller.about),
-                  _tile(context,
-                      icon: Remix.error_warning_line,
-                      title: '免责声明'.i18n,
-                      onTap: DialogUtils.showStatement),
-                ]),
-              ],
-            );
+    return host.Scaffold(
+        body: MaterialRegion(
+            child: SafeArea(
+                child: EasyRefresh(
+      header: const MaterialHeader(),
+      onRefresh: UserService.instance.refreshProfile,
+      child: LayoutBuilder(builder: (context, box) {
+        final theme = Theme.of(context);
+        final inset = AppStyle.pageInset(box.maxWidth);
+        final wide = box.maxWidth >= 880 &&
+            MediaQuery.textScalerOf(context).scale(14) <= 21;
+        final account = _section(context, '账号与福利'.i18n, [
+          Obx(() => _tile(
+                context,
+                icon: Remix.calendar_check_line,
+                title: '每日签到'.i18n,
+                subtitle: '登录后自动签到'.i18n,
+                trailing: Text(
+                    UserService.instance.userProfile.value?.isSign == true
+                        ? '已签到'.i18n
+                        : '去签到'.i18n,
+                    style: TextStyle(
+                        color: theme.colorScheme.primary, fontSize: 13)),
+                onTap: () => UserService.instance.manualSignIn(),
+              )),
+          _tile(context,
+              icon: Remix.task_line,
+              title: '任务中心'.i18n,
+              subtitle: '达成后自动领取奖励'.i18n,
+              onTap: controller.toTaskCenter),
+          Obx(() {
+            final level = UserService.instance.userProfile.value?.userLevel;
+            return _tile(context,
+                icon: Remix.medal_line,
+                title: '用户等级'.i18n,
+                subtitle: level == null
+                    ? '晋升条件与题库认证'.i18n
+                    : 'Lv.$level · 晋升条件与题库认证'.i18n,
+                onTap: controller.toUserLevel);
           }),
-        ),
-      ),
-    );
+          _tile(context,
+              icon: Remix.user_settings_line,
+              title: '个人资料'.i18n,
+              subtitle: '管理昵称、签名与个人信息'.i18n,
+              onTap: controller.toProfileEdit),
+        ]);
+        final preferences = _section(context, '偏好设置'.i18n, [
+          _tile(context,
+              icon: theme.brightness == Brightness.dark
+                  ? Remix.moon_line
+                  : Remix.sun_line,
+              title: '显示主题'.i18n,
+              onTap: controller.setTheme),
+          _tile(context,
+              icon: Remix.settings_line,
+              title: '更多设置'.i18n,
+              subtitle: '语言、阅读、通知与下载'.i18n,
+              onTap: controller.toSettings),
+        ]);
+        final about = _section(context, '关于再漫画X'.i18n, [
+          _tile(context,
+              icon: Remix.upload_2_line,
+              title: '检查更新'.i18n,
+              onTap: controller.checkUpdate),
+          _tile(context,
+              icon: Remix.github_fill,
+              title: '开源主页'.i18n,
+              onTap: () => launchUrlString(
+                  'https://github.com/${CommonRequest.kRepo}',
+                  mode: LaunchMode.externalApplication)),
+          _tile(context,
+              icon: Remix.information_line,
+              title: '关于APP'.i18n,
+              onTap: controller.about),
+          _tile(context,
+              icon: Remix.error_warning_line,
+              title: '免责声明'.i18n,
+              onTap: DialogUtils.showStatement),
+        ]);
+        return ListView(
+            padding: EdgeInsets.fromLTRB(inset, 16, inset, 32),
+            children: [
+              Center(
+                  child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 1140),
+                      child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text('我的'.i18n,
+                                style: theme.textTheme.headlineSmall),
+                            const SizedBox(height: 16),
+                            if (wide)
+                              Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Expanded(
+                                        flex: 4,
+                                        child: Column(children: [
+                                          _profile(context),
+                                          account
+                                        ])),
+                                    const SizedBox(width: 24),
+                                    Expanded(
+                                        flex: 6,
+                                        child: Column(children: [
+                                          _quickActions(context),
+                                          preferences,
+                                          about
+                                        ])),
+                                  ])
+                            else ...[
+                              _profile(context),
+                              const SizedBox(height: 16),
+                              _quickActions(context),
+                              account,
+                              preferences,
+                              about,
+                            ],
+                          ]))),
+            ]);
+      }),
+    ))));
   }
 
   Widget _profile(BuildContext context) {
@@ -126,10 +151,10 @@ class UserHomePage extends GetView<UserHomeController> {
       final loggedIn = user.logined.value;
       final profile = user.userProfile.value;
       return Material(
-        color: theme.colorScheme.primary.withValues(alpha: .09),
-        borderRadius: BorderRadius.circular(18),
+        color: theme.colorScheme.secondaryContainer,
+        borderRadius: BorderRadius.circular(28),
         child: InkWell(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(28),
           onTap: loggedIn ? controller.toProfileEdit : controller.login,
           child: Padding(
             padding: const EdgeInsets.all(18),
@@ -263,16 +288,19 @@ class UserHomePage extends GetView<UserHomeController> {
         width: width,
         child: Material(
           color: _surface(context),
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(20),
           child: InkWell(
             onTap: onTap,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(20),
             child: Padding(
                 padding: const EdgeInsets.all(14),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(icon, size: 25, color: theme.colorScheme.primary),
+                    CircleAvatar(
+                        backgroundColor: theme.colorScheme.primaryContainer,
+                        foregroundColor: theme.colorScheme.onPrimaryContainer,
+                        child: Icon(icon, size: 22)),
                     const SizedBox(height: 12),
                     Text(title, style: theme.textTheme.titleSmall),
                     const SizedBox(height: 4),
@@ -286,9 +314,7 @@ class UserHomePage extends GetView<UserHomeController> {
   }
 
   Color _surface(BuildContext context) =>
-      Theme.of(context).brightness == Brightness.dark
-          ? const Color(0xff151a21)
-          : Colors.white;
+      Theme.of(context).colorScheme.surfaceContainerLow;
 
   Widget _section(BuildContext context, String title, List<Widget> children) {
     return Padding(
@@ -296,10 +322,10 @@ class UserHomePage extends GetView<UserHomeController> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Padding(
             padding: const EdgeInsets.only(left: 4, bottom: 10),
-            child: Text(title, style: Theme.of(context).textTheme.titleSmall)),
+            child: Text(title, style: Theme.of(context).textTheme.titleMedium)),
         Material(
           color: _surface(context),
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(20),
           clipBehavior: Clip.antiAlias,
           child: Column(children: [
             for (var i = 0; i < children.length; i++) ...[
@@ -308,8 +334,7 @@ class UserHomePage extends GetView<UserHomeController> {
                     height: 1,
                     indent: 54,
                     endIndent: 16,
-                    color:
-                        Theme.of(context).dividerColor.withValues(alpha: .08)),
+                    color: Theme.of(context).colorScheme.outlineVariant),
               children[i],
             ],
           ]),
