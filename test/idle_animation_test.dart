@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' as modern;
 import 'package:zai_x/app/controller/base_controller.dart';
+import 'package:zai_x/app/material_region.dart';
 import 'package:zai_x/widgets/page_grid_view.dart';
 import 'package:zai_x/widgets/status/app_empty_widget.dart';
 import 'package:zai_x/widgets/status/app_loadding_widget.dart';
@@ -15,6 +16,42 @@ class _DelayedPage extends BasePageController<int> {
 }
 
 void main() {
+  testWidgets('Modern defaults apply to routes and regions in both themes',
+      (tester) async {
+    for (final brightness in Brightness.values) {
+      await tester.pumpWidget(MaterialApp(
+        theme: ThemeData(brightness: brightness),
+        themeAnimationDuration: Duration.zero,
+        builder: (_, child) => MaterialUiTheme(child: child!),
+        home: const Column(children: [
+          modern.CircularProgressIndicator(value: .5),
+          MaterialRegion(child: modern.LinearProgressIndicator(value: .5)),
+        ]),
+      ));
+      for (final type in [
+        modern.CircularProgressIndicator,
+        modern.LinearProgressIndicator
+      ]) {
+        final context = tester.element(find.byType(type));
+        expect(modern.Theme.of(context).brightness, brightness);
+        // ignore: deprecated_member_use
+        expect(modern.ProgressIndicatorTheme.of(context).year2023, isFalse);
+        // ignore: deprecated_member_use
+        expect(modern.SliderTheme.of(context).year2023, isFalse);
+        for (final variant in [
+          modern.FilledButtonTheme.variantOf(context),
+          modern.ElevatedButtonTheme.variantOf(context),
+          modern.OutlinedButtonTheme.variantOf(context),
+          modern.TextButtonTheme.variantOf(context),
+          modern.IconButtonTheme.variantOf(context),
+          modern.FloatingActionButtonTheme.variantOf(context),
+        ]) {
+          expect(variant, modern.StyleVariant.material3Expressive);
+        }
+      }
+    }
+  });
+
   testWidgets('Reader uses a determinate ring only for known image sizes',
       (tester) async {
     Future<void> show(int? total) => tester.pumpWidget(MaterialApp(

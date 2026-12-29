@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:material_ui/material_ui.dart' as modern;
 import 'package:flutter/services.dart';
 import 'package:zai_x/app/app_style.dart';
+import 'package:zai_x/app/material_region.dart';
 import 'package:zai_x/app/app_scroll_behavior.dart';
 import 'package:zai_x/app/i18n.dart';
 import 'package:zai_x/models/db/comic_download_info.dart';
@@ -173,7 +174,7 @@ class DMZJApp extends StatelessWidget {
             child: ScrollConfiguration(
               behavior: AppScrollBehavior(
                   bounce: !AppSettingsService.instance.eInkMode.value),
-              child: child!,
+              child: MaterialUiTheme(child: child!),
             ),
           ),
         ),

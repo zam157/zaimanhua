@@ -4,6 +4,8 @@
 
 ## 开发与验证
 
+- 新增和改版页面遵守[全局组件外观规范](docs/UI_REDESIGN.md#全局组件外观)，优先使用 material_ui，统一继承 [MaterialUiTheme](lib/app/material_region.dart)。新版外观开关集中在主题中维护，页面不重复配置。
+
 - 按 [滚动设计规范](docs/UI_REDESIGN.md) 继承 AppScrollBehavior，Android 普通纵向滚动使用边界回弹，不显示边缘发光。保留刷新、翻页和阅读器专用手势。
 - 后续页面改版时，顶栏与首页保持相同的高度、标题排版、配色和操作区间距。标准顶栏可用 [PageAppBar](lib/widgets/page_app_bar.dart)，特殊交互按需独立布局，保留页面原有的返回和操作行为。
 - UI 改版以 Material 3 设计规范为依据。先梳理页面的主要任务、信息层级、操作位置和不同宽度下的排版，可以重新设计布局，不限于替换组件。保留用户已确认的设计与业务行为，检查明暗主题、窄屏大字号和宽屏效果。

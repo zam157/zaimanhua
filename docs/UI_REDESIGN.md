@@ -6,7 +6,7 @@
 
 - 最近阅读独立成组。仅有一本或只能排一列时切换为左图右文，避免单封面占满首屏。管理模式在底部集中提供已选数量、收藏、取消订阅和完成操作。
 
-- `feat/material-ui-redesign` 先保留 GetMaterialApp 和原有 TabController，在应用根节点同时注册两种 Material 本地化委托。新版 [MaterialRegion](../lib/app/material_region.dart) 只给迁移区域提供主题和 Material 画布，沿用宿主明暗模式。旧版主题仍供其他页面使用。
+- 保留 GetMaterialApp 和原有 TabController，在应用根节点同时注册两种 Material 本地化委托。导航器上层统一提供 material_ui 主题，迁移区域使用 MaterialRegion 提供画布，未迁移的 Flutter 原生组件继续使用宿主主题。
 - 已接入最近阅读、漫画订阅卡片、阅读状态、筛选与批量管理。书架页签仍使用宿主控制器，历史按钮使用新版组件。小说订阅列表和阅读器留在后续阶段。
 - 运行 `flutter test --dart-define=SHELF_PREVIEW=true test/material_shelf_test.dart` 可用内置分类插画生成 `build/shelf-*.png`。模拟数据与账号无关。桌面截图仅包含扣除侧栏后的实际书架区域。常规测试不导出图片。
 
@@ -52,6 +52,13 @@
 **滚动回归**　在设置页用长列表和不足一屏的短列表检查顶部与底部，确认回弹后能立即点击。复查书架下拉刷新、分页加载、横向页签、阅读器翻页及桌面鼠标拖动。新页面尽量继承默认行为，局部覆盖 ScrollConfiguration 时检查是否重新引入发光。运行 `flutter test test/app_scroll_behavior_test.dart test/material_preferences_test.dart`。
 
 **布局以实际容器宽度计算**。保留 [IndexPage](../lib/modules/index/index_page.dart) 的 840 导航断点和 [AdaptiveWorkspace](../lib/widgets/adaptive_workspace.dart) 的 1000 内容区分栏断点。打开详情后以剩余列宽重排。360 宽标准字号保持书架 3 列；2560 宽扣除侧栏后保持约 13 列、封面宽约 177。更新和排行继续使用横向图文条目，推荐区按栏目组合。三种内容密度独立调节。
+
+### 全局组件外观
+
+- 新增和改版的页面、弹层、公共控件优先使用 `material_ui`。在 [应用入口](../lib/main.dart) 的导航器上层挂载 [MaterialUiTheme](../lib/app/material_region.dart)，明暗模式共用同一套配置。需要 Material 画布或阅读器局部明暗模式时使用同文件的 `MaterialRegion`。
+- 统一开启 Material 3。圆形和线形进度条、单值和范围滑块由组件主题设置 `year2023: false`。文本、填充、描边、凸起、图标和悬浮按钮统一使用 `StyleVariant.material3Expressive`。无确定进度时沿用加载指示器，能获取有效总量时显示新版进度条。
+- 页面不重复设置版本开关或另建主题。特殊交互需要局部样式时，从当前组件主题 `copyWith`，仅修改必要属性，例如阅读器的分页刻度。未迁移的 Flutter 原生控件单独验证，不能假定它们继承 material_ui 主题。
+- 升级 material_ui 时检查新增的外观选项和已弃用开关，在全局主题集中调整。运行[主题回归测试](../test/idle_animation_test.dart)，检查明暗模式、窄屏大字号、宽屏和弹层，特别注意紧凑按钮的点击范围。
 
 ## 3. material_ui 迁移路线
 

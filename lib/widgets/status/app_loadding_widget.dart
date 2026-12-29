@@ -38,9 +38,6 @@ class ImageLoadProgress extends StatelessWidget {
           final theme = Theme.of(context);
           return Column(mainAxisSize: MainAxisSize.min, children: [
             CircularProgressIndicator(
-              // material_ui 1.14 still defaults to the legacy track.
-              // ignore: deprecated_member_use
-              year2023: false,
               value: loaded / total,
               semanticsLabel: '加载中'.i18n,
               semanticsValue: percent,
