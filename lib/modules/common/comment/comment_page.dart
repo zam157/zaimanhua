@@ -1,4 +1,5 @@
 import 'package:zai_x/widgets/tab_appbar.dart';
+import 'package:zai_x/app/material_region.dart';
 import 'package:material_ui/material_ui.dart' as modern;
 import 'package:flutter/material.dart';
 import 'package:zai_x/modules/common/comment/comment_list_view.dart';
@@ -19,15 +20,8 @@ class CommentPage extends StatelessWidget {
           title: '评论'.i18n,
           automaticallyImplyLeading: true,
           tabs: ['最新评论'.i18n, '热门评论'.i18n],
-          actions: [
-            Builder(
-                builder: (context) => modern.IconButton.filledTonal(
-                    tooltip: '添加评论'.i18n,
-                    icon: const Icon(Icons.edit_outlined),
-                    onPressed: () => AppNavigator.toAddComment(context,
-                        objId: objId, type: type)))
-          ],
         ),
+        floatingActionButton: CommentComposeButton(objId: objId, type: type),
         body: TabBarView(
           children: [
             CommentListView(objId: objId, type: type, isHot: false),
@@ -37,4 +31,20 @@ class CommentPage extends StatelessWidget {
       ),
     );
   }
+}
+
+class CommentComposeButton extends StatelessWidget {
+  const CommentComposeButton(
+      {required this.objId, required this.type, super.key});
+  final int objId, type;
+  @override
+  Widget build(BuildContext context) => MaterialRegion(
+      transparent: true,
+      child: Builder(
+          builder: (context) => modern.FloatingActionButton(
+              heroTag: null,
+              tooltip: '添加评论'.i18n,
+              onPressed: () =>
+                  AppNavigator.toAddComment(context, objId: objId, type: type),
+              child: const Icon(Icons.edit_outlined))));
 }

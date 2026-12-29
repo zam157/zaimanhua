@@ -27,7 +27,7 @@ class CommentListView extends StatelessWidget {
           child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 800),
               child: PageListView(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
                 pageController: controller,
                 firstRefresh: true,
                 separatorBuilder: (_, i) => const SizedBox(height: 12),

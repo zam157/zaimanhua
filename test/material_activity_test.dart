@@ -1,11 +1,8 @@
 import 'dart:async';
-import 'dart:io';
+import 'activity_preview.dart';
 import 'package:zai_x/app/material_region.dart';
 import 'package:zai_x/modules/common/comment/comment_composer.dart';
-import 'package:zai_x/routes/app_navigator.dart';
-import 'dart:ui' as ui;
-import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
+import 'package:zai_x/modules/common/comment/comment_page.dart';
 import 'package:zai_x/app/app_style.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -21,9 +18,6 @@ import 'package:zai_x/modules/common/download/offline_book.dart';
 import 'package:zai_x/widgets/comment_item_widget.dart';
 import 'package:zai_x/widgets/reading_record.dart';
 import 'package:zai_x/widgets/tab_appbar.dart';
-
-const _preview = bool.fromEnvironment('ACTIVITY_PREVIEW');
-const _key = ValueKey('activity-preview');
 
 void main() {
   testWidgets(
@@ -113,33 +107,8 @@ void main() {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = Size(width, 850);
       addTearDown(tester.view.reset);
-      if (_preview) {
-        await tester.runAsync(() async {
-          for (final font in {
-            'MaterialIcons': 'fonts/MaterialIcons-Regular.otf',
-            AppStyle.appFontFamily: 'assets/fonts/SourceHanSansSC-Medium.otf',
-            'packages/remixicon/remix': 'packages/remixicon/fonts/remix.ttf'
-          }.entries) {
-            await (FontLoader(font.key)..addFont(rootBundle.load(font.value)))
-                .load();
-          }
-        });
-      }
-      Future<void> capture(String name) async {
-        if (_preview) {
-          final boundary =
-              tester.renderObject<RenderRepaintBoundary>(find.byKey(_key));
-          await tester.runAsync(() async {
-            final image = await boundary.toImage();
-            final bytes =
-                await image.toByteData(format: ui.ImageByteFormat.png);
-            await File('build/$name-${width.toInt()}.png')
-                .writeAsBytes(bytes!.buffer.asUint8List());
-            image.dispose();
-          });
-        }
-      }
-
+      await preparePreview(tester);
+      Future<void> capture(String name) => capturePreview(tester, name, width);
       Future<void> show(String name, Widget child) async {
         await tester.pumpWidget(MaterialApp(
             localizationsDelegates: const [
@@ -149,7 +118,7 @@ void main() {
             builder: (context, child) => MediaQuery(
                 data: MediaQuery.of(context).copyWith(
                     textScaler: TextScaler.linear(width == 320 ? 1.8 : 1)),
-                child: RepaintBoundary(key: _key, child: child!)),
+                child: RepaintBoundary(key: previewKey, child: child!)),
             home: child));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
@@ -187,8 +156,10 @@ void main() {
       await show(
           'discussion',
           Scaffold(
+              floatingActionButton:
+                  const CommentComposeButton(objId: 1, type: 1),
               body: ListView(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
                   children: [CommentItemWidget(comment)])));
       expect(find.text('点赞'), findsNothing);
       expect(find.byIcon(Icons.thumb_up_outlined), findsOneWidget);
@@ -224,8 +195,9 @@ void main() {
       await tester.tap(find.byTooltip('关闭'));
       await tester.pumpAndSettle();
       expect(find.byType(CommentItemWidget), findsOneWidget);
-      AppNavigator.toAddComment(tester.element(find.byIcon(Icons.more_horiz)),
-          objId: 1, type: 1);
+      final fab = find.byType(modern.FloatingActionButton);
+      expect(tester.getBottomRight(fab), Offset(width - 16, 834));
+      await tester.tap(fab);
       await tester.pumpAndSettle();
       expect(find.text('添加评论'), findsOneWidget);
       await tester.tap(find.byTooltip('关闭'));
