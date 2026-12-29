@@ -9,8 +9,7 @@ import 'package:zai_x/modules/user/subscribe/comic/comic_subscribe_controller.da
 import 'package:zai_x/routes/app_navigator.dart';
 import 'package:zai_x/widgets/keep_alive_wrapper.dart';
 import 'package:zai_x/widgets/net_image.dart';
-import 'package:easy_refresh/easy_refresh.dart';
-import 'package:zai_x/widgets/app_refresh_header.dart';
+import 'package:zai_x/widgets/app_refresh.dart';
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:zai_x/modules/bookshelf/recent_comics.dart';
 import 'package:zai_x/modules/bookshelf/comic_shelf_layout.dart';
@@ -40,8 +39,7 @@ class ComicSubscribeView extends StatelessWidget {
               final inset = AppStyle.pageInset(constraints.maxWidth);
               final count = ComicShelfLayout.columns(
                   context, constraints.maxWidth - 2 * inset);
-              return Obx(() => EasyRefresh(
-                    header: const AppRefreshHeader(),
+              return Obx(() => AppRefresh(
                     controller: controller.easyRefreshController,
                     onRefresh: controller.refreshData,
                     child: CustomScrollView(

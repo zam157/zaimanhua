@@ -89,8 +89,14 @@ class BasePageController<T> extends BaseController {
   var list = <T>[].obs;
 
   Future refreshData() async {
-    currentPage = 1;
     list.clear();
+    await refreshKeepingContent();
+  }
+
+  /// A pull leaves the current rows visible until page one is ready.
+  Future<void> refreshKeepingContent() async {
+    if (loadding) return;
+    currentPage = 1;
     await loadData();
   }
 
@@ -102,8 +108,9 @@ class BasePageController<T> extends BaseController {
       pageEmpty.value = false;
       notLogin.value = false;
       error = null;
-      pageLoadding.value = currentPage == 1;
+      pageLoadding.value = currentPage == 1 && list.isEmpty;
 
+      final firstPage = currentPage == 1;
       var result = await getData(currentPage, pageSize);
       //是否可以加载更多
       if (result.isNotEmpty) {
@@ -117,8 +124,8 @@ class BasePageController<T> extends BaseController {
         }
       }
       // 赋值数据
-      if (currentPage == 1) {
-        list.value = result;
+      if (firstPage) {
+        list.assignAll(result);
       } else {
         list.addAll(result);
       }

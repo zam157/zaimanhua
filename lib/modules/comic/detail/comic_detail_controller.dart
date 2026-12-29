@@ -68,10 +68,9 @@ class ComicDetailControler extends BaseController {
     super.onInit();
   }
 
-  void refreshDetail() {
+  Future<void> refreshDetail() async {
     getHistory();
-    loadDetail();
-    loadSubscribeStatus();
+    await Future.wait([loadDetail(refreshing: true), loadSubscribeStatus()]);
   }
 
   /// 更新订阅的阅读状态
@@ -162,7 +161,7 @@ class ComicDetailControler extends BaseController {
     SmartDialog.showToast("已清除已读标记".i18n);
   }
 
-  void refreshV1() async {
+  Future<void> refreshV1() async {
     try {
       var result =
           await request.comicDetail(comicId: comicId, priorityV1: true);
@@ -181,14 +180,14 @@ class ComicDetailControler extends BaseController {
   }
 
   /// 加载信息
-  void loadDetail() async {
+  Future<void> loadDetail({bool refreshing = false}) async {
     try {
-      pageLoadding.value = true;
+      pageLoadding.value = !refreshing;
       pageError.value = false;
       var result = await request.comicDetail(comicId: comicId);
       detail.value = result;
       if (result.volumes.isEmpty && !result.isHide) {
-        refreshV1();
+        await refreshV1();
       }
       if (result.isHide && AppSettingsService.instance.collectHideComic.value) {
         favorite();
@@ -202,7 +201,7 @@ class ComicDetailControler extends BaseController {
   }
 
   /// 检查订阅状态
-  void loadSubscribeStatus() async {
+  Future<void> loadSubscribeStatus() async {
     try {
       var result = await userRequest.checkSubscribeStatus(
         objId: comicId,

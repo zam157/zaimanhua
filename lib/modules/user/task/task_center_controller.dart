@@ -60,7 +60,7 @@ class TaskCenterController extends BaseController {
       return;
     }
     try {
-      pageLoadding.value = true;
+      pageLoadding.value = groups.isEmpty;
       pageError.value = false;
       rawResponse = await request.taskListRaw();
       groups.assignAll(parseUserTaskGroups(rawResponse));

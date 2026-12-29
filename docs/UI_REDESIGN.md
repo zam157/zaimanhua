@@ -44,7 +44,7 @@
 | 间距和形状 | 4 为基本单位，常用 8、12、16、24。封面圆角 10，面板 16，筛选和选中态遵循 Material 组件形状。阴影仅用于浮层等需要分层的区域 | 复用已有间距常量，逐步收敛重复值 |
 | 状态 | 区分未读、追平、完结、错误和选中。颜色配合文字或图标。普通文本对比度目标至少 4.5∶1，触控目标至少 48×48 逻辑像素 | 业务状态用 ThemeExtension，通用按钮、菜单、输入框先用组件主题 |
 | 操作 | 鼠标悬停、键盘焦点、按下、禁用、加载都有可辨状态。保留 Remix 图标，避免同一动作在不同页混用图形 | [reader_icon_button.dart](../lib/widgets/reader_icon_button.dart)、通用操作组件 |
-| 下拉刷新 | 使用带底色的 48 dp 变形指示器。下拉时随距离变形，松手触发后循环播放，请求完成后缩小收起。系统减少动画时不循环 | 统一使用 [AppRefreshHeader](../lib/widgets/app_refresh_header.dart)，由 EasyRefresh 处理手势，`LoadingIndicator.contained` 负责显示。上拉分页和阅读器章节切换保留专用反馈 |
+| 下拉刷新 | 内容跟手下移，48 dp 指示器以内容位移的三分之一移动。达到 80 dp 后松手刷新，列表弹回，指示器悬浮变形，完成后淡出。保留旧内容直到新数据返回。减少动画时不循环 | 使用 [AppRefresh](../lib/widgets/app_refresh.dart)，EasyRefresh 负责手势和分页，`LoadingIndicator.contained` 负责显示。手动刷新回调应返回实际请求的 Future。阅读器章节切换保留专用反馈 |
 | 滚动边界 | Android 普通纵向列表、网格和抽屉滚到两端后随手指小幅移动，松手自然回弹。关闭边缘发光和拉伸，避免叠加两种反馈。墨水屏或系统减少动画时停在边界。iOS 和桌面保留平台滚动习惯 | 继承 [AppScrollBehavior](../lib/app/app_scroll_behavior.dart)。下拉刷新和加载更多由 EasyRefresh 管理，横向切页、图片预览和阅读器保留各自的手势 |
 | 动效 | 普通控件 120–200 ms，阅读器双击保留 320 ms。电子墨水屏和系统减少动画设置下禁用非必要过渡 | 主题及现有阅读器动效开关 |
 

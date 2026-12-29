@@ -28,9 +28,9 @@ class NovelSelectChapterController extends BaseController {
   }
 
   /// 加载信息
-  void loadDetail() async {
+  Future<void> loadDetail({bool refreshing = false}) async {
     try {
-      pageLoadding.value = true;
+      pageLoadding.value = !refreshing;
       pageError.value = false;
       var result = await request.novelDetail(novelId: novelId);
       novelTitle = result.data.name;

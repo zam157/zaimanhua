@@ -27,7 +27,7 @@ class ComicSelectChapterController extends BaseController {
     super.onInit();
   }
 
-  void refreshV1() async {
+  Future<void> refreshV1() async {
     try {
       var result =
           await request.comicDetail(comicId: comicId, priorityV1: true);
@@ -49,16 +49,16 @@ class ComicSelectChapterController extends BaseController {
   }
 
   /// 加载信息
-  void loadDetail() async {
+  Future<void> loadDetail({bool refreshing = false}) async {
     try {
-      pageLoadding.value = true;
+      pageLoadding.value = !refreshing;
       pageError.value = false;
       var result = await request.comicDetail(comicId: comicId);
       comicTitle = result.title;
       comicCover = result.cover;
       islong = result.isLong;
       if (result.volumes.isEmpty && !result.isHide) {
-        refreshV1();
+        await refreshV1();
       } else {
         for (var volume in result.volumes) {
           volume.sortType.value = 1;

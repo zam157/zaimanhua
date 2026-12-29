@@ -1,5 +1,4 @@
-import 'package:easy_refresh/easy_refresh.dart';
-import 'package:zai_x/widgets/app_refresh_header.dart';
+import 'package:zai_x/widgets/app_refresh.dart';
 import 'package:flutter/material.dart' as host;
 import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/app/app_style.dart';
@@ -24,8 +23,7 @@ class UserHomePage extends GetView<UserHomeController> {
     return host.Scaffold(
         body: MaterialRegion(
             child: SafeArea(
-                child: EasyRefresh(
-      header: const AppRefreshHeader(),
+                child: AppRefresh(
       onRefresh: UserService.instance.refreshProfile,
       child: LayoutBuilder(builder: (context, box) {
         final theme = Theme.of(context);

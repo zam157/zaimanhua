@@ -1,5 +1,4 @@
-import 'package:easy_refresh/easy_refresh.dart';
-import 'package:zai_x/widgets/app_refresh_header.dart';
+import 'package:zai_x/widgets/app_refresh.dart';
 import 'package:flutter/material.dart';
 import 'package:zai_x/routes/app_navigator.dart';
 
@@ -17,8 +16,7 @@ class NovelDownloadedView extends StatelessWidget {
     return Obx(
       () => Stack(
         children: [
-          EasyRefresh(
-            header: const AppRefreshHeader(),
+          AppRefresh(
             onRefresh: () async {
               NovelDownloadService.instance.updateDownlaoded();
             },

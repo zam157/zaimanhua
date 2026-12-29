@@ -1,5 +1,5 @@
 import 'package:easy_refresh/easy_refresh.dart';
-import 'package:zai_x/widgets/app_refresh_header.dart';
+import 'package:zai_x/widgets/app_refresh.dart';
 import 'package:flutter/material.dart';
 import 'package:zai_x/app/controller/base_controller.dart';
 import 'package:zai_x/widgets/status/app_empty_widget.dart';
@@ -39,8 +39,7 @@ class PageGridView extends StatelessWidget {
     return Obx(
       () => Stack(
         children: [
-          EasyRefresh(
-            header: const AppRefreshHeader(),
+          AppRefresh(
             footer: loadMore
                 ? const MaterialFooter(
                     clamping: false, infiniteOffset: 70, triggerOffset: 70)
@@ -48,7 +47,7 @@ class PageGridView extends StatelessWidget {
             controller: pageController.easyRefreshController,
             refreshOnStart: firstRefresh,
             onLoad: loadMore ? pageController.loadData : null,
-            onRefresh: pageController.refreshData,
+            onRefresh: pageController.refreshKeepingContent,
             child: MasonryGridView.count(
               padding: padding ?? EdgeInsets.zero,
               controller: pageController.scrollController,

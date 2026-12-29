@@ -3,8 +3,7 @@ import 'dart:io';
 
 import 'package:battery_plus/battery_plus.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
-import 'package:easy_refresh/easy_refresh.dart';
-import 'package:zai_x/widgets/app_refresh_header.dart';
+import 'package:zai_x/widgets/app_refresh.dart';
 import 'package:extended_image/extended_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -860,8 +859,7 @@ class ComicReaderController extends BaseController with WidgetsBindingObserver {
               color: Colors.grey.withValues(alpha: .2),
             ),
             Expanded(
-              child: EasyRefresh(
-                header: const AppRefreshHeader(),
+              child: AppRefresh(
                 onRefresh: loadViewPoints,
                 child: Obx(
                   () => settings.comicReaderOldViewPoint.value

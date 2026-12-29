@@ -56,10 +56,9 @@ class NovelDetailControler extends BaseController {
     super.onInit();
   }
 
-  void refreshDetail() {
+  Future<void> refreshDetail() async {
     getHistory();
-    loadDetail();
-    loadSubscribeStatus();
+    await Future.wait([loadDetail(refreshing: true), loadSubscribeStatus()]);
   }
 
   /// 更新订阅的阅读状态
@@ -86,9 +85,9 @@ class NovelDetailControler extends BaseController {
   }
 
   /// 加载信息
-  void loadDetail() async {
+  Future<void> loadDetail({bool refreshing = false}) async {
     try {
-      pageLoadding.value = true;
+      pageLoadding.value = !refreshing;
       pageError.value = false;
       var result = await request.novelDetail(novelId: novelId);
 
@@ -113,7 +112,7 @@ class NovelDetailControler extends BaseController {
   }
 
   /// 检查订阅状态
-  void loadSubscribeStatus() async {
+  Future<void> loadSubscribeStatus() async {
     try {
       var result = await userRequest.checkSubscribeStatus(
         objId: novelId,

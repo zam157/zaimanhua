@@ -1,5 +1,4 @@
-import 'package:easy_refresh/easy_refresh.dart';
-import 'package:zai_x/widgets/app_refresh_header.dart';
+import 'package:zai_x/widgets/app_refresh.dart';
 import 'package:flutter/material.dart';
 import 'package:zai_x/models/novel/novel_detail_model.dart';
 
@@ -34,9 +33,8 @@ class NovelSelectChapterPage extends StatelessWidget {
       ),
       body: Stack(
         children: [
-          EasyRefresh(
-            header: const AppRefreshHeader(),
-            onRefresh: controller.loadDetail,
+          AppRefresh(
+            onRefresh: () => controller.loadDetail(refreshing: true),
             child: _buildVolumes(),
           ),
           Obx(

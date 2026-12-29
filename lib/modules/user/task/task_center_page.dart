@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:easy_refresh/easy_refresh.dart';
-import 'package:zai_x/widgets/app_refresh_header.dart';
+import 'package:zai_x/widgets/app_refresh.dart';
 import 'package:get/get.dart';
 import 'package:zai_x/app/app_style.dart';
 import 'package:zai_x/app/i18n.dart';
@@ -47,8 +46,7 @@ class TaskCenterPage extends StatelessWidget {
             onRefresh: controller.loadTasks,
           );
         }
-        return EasyRefresh(
-          header: const AppRefreshHeader(),
+        return AppRefresh(
           onRefresh: controller.loadTasks,
           child: ListView(
             children: [
