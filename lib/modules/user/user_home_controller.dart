@@ -1,6 +1,5 @@
-import 'package:material_ui/material_ui.dart' as modern;
-import 'package:flutter/material.dart';
-import 'package:zai_x/app/app_style.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zai_x/app/upstream_license.dart';
 import 'package:zai_x/services/app_settings_service.dart';
 import 'package:zai_x/app/dialog_utils.dart';
 import 'package:zai_x/app/utils.dart';
@@ -44,38 +43,59 @@ class UserHomeController extends GetxController {
 
   /// 关于我们
   void about() {
-    modern.showDialog(
+    showDialog<void>(
         context: Get.context!,
-        builder: (context) => modern.AboutDialog(
-              applicationIcon: Container(
-                decoration: BoxDecoration(
-                  border: Border.all(
-                    color: modern.Theme.of(context).colorScheme.outlineVariant,
-                  ),
-                  borderRadius: AppStyle.radius12,
-                ),
-                child: ClipRRect(
-                  borderRadius: AppStyle.radius12,
-                  child: Image.asset(
-                    'assets/images/zaimanhua_x.png',
-                    width: 48,
-                    height: 48,
-                  ),
-                ),
-              ),
-              applicationName: "再漫画X".i18n,
-              applicationVersion: "Ver ${Utils.packageInfo.version}",
-              children: [
-                AuthorUnlock(
-                  onUnlock: () async {
-                    final index = Get.find<IndexController>();
-                    await index.setHitomiEnabled(true);
-                    Get.back();
-                    index.setIndex(5);
-                  },
-                ),
-              ],
-            ));
+        builder: (context) {
+          final theme = Theme.of(context);
+          final name = '再漫画X'.i18n;
+          final version = Utils.packageInfo.version;
+          return Dialog(
+              insetPadding:
+                  const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+              child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 420),
+                  child: SingleChildScrollView(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(mainAxisSize: MainAxisSize.min, children: [
+                        ClipRRect(
+                            borderRadius: BorderRadius.circular(18),
+                            child: Image.asset('assets/images/zaimanhua_x.png',
+                                width: 72, height: 72)),
+                        const SizedBox(height: 16),
+                        Text(name, style: theme.textTheme.headlineSmall),
+                        const SizedBox(height: 4),
+                        Text('v$version',
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant)),
+                        AuthorUnlock(onUnlock: () async {
+                          final index = Get.find<IndexController>();
+                          await index.setHitomiEnabled(true);
+                          if (!context.mounted) return;
+                          Navigator.pop(context);
+                          index.setIndex(5);
+                        }),
+                        const SizedBox(height: 12),
+                        Card.filled(
+                            margin: EdgeInsets.zero,
+                            clipBehavior: Clip.antiAlias,
+                            child: ListTile(
+                                leading: const Icon(Icons.description_outlined),
+                                title: Text('开源许可'.i18n),
+                                trailing: const Icon(Icons.chevron_right),
+                                onTap: () => showLicensePage(
+                                    context: context,
+                                    applicationName: name,
+                                    applicationVersion: 'v$version',
+                                    applicationLegalese:
+                                        '${"原仓库".i18n} · $upstreamRepo'))),
+                        const SizedBox(height: 20),
+                        Align(
+                            alignment: Alignment.centerRight,
+                            child: FilledButton.tonal(
+                                onPressed: () => Navigator.pop(context),
+                                child: Text('关闭'.i18n)))
+                      ]))));
+        });
   }
 
   /// 检查更新

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/app/i18n.dart';
+import 'package:zai_x/requests/common_request.dart';
 
 /// 关于页的作者名：连续点击十次后要求输入指令，指令正确才调用 [onUnlock]。
 ///
@@ -47,9 +48,14 @@ class _AuthorUnlockState extends State<AuthorUnlock> {
   @override
   Widget build(BuildContext context) => InkWell(
         onTap: onTap,
-        child: const Padding(
-            padding: EdgeInsets.symmetric(vertical: 12),
-            child: Text('funkeyyou')),
+        borderRadius: BorderRadius.circular(16),
+        child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            child: Text('@${CommonRequest.kRepo.split('/').first}',
+                style: Theme.of(context)
+                    .textTheme
+                    .titleMedium
+                    ?.copyWith(color: Theme.of(context).colorScheme.primary))),
       );
 }
 

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:zai_x/app/upstream_license.dart';
 import 'package:material_ui/material_ui.dart' as modern;
 import 'package:flutter/services.dart';
 import 'package:zai_x/app/app_style.dart';
@@ -52,6 +53,7 @@ void callbackDispatcher() {
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  registerUpstreamLicense();
   // 已经有视窗开着（或前一个还在关闭）时，这个进程直接结束，不再初始化
   if (Platform.isWindows && !await ensureSingleInstance()) {
     return;

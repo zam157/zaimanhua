@@ -10,8 +10,6 @@ import 'package:zai_x/app/dialog_utils.dart';
 import 'package:zai_x/app/i18n.dart';
 import 'package:zai_x/modules/user/user_home_controller.dart';
 import 'package:zai_x/requests/common_request.dart';
-import 'package:zai_x/services/comic_download_service.dart';
-import 'package:zai_x/services/novel_download_service.dart';
 import 'package:zai_x/services/user_service.dart';
 import 'package:zai_x/widgets/user_photo.dart';
 
@@ -35,7 +33,6 @@ class UserHomePage extends GetView<UserHomeController> {
                 context,
                 icon: Remix.calendar_check_line,
                 title: '每日签到'.i18n,
-                subtitle: '登录后自动签到'.i18n,
                 trailing: Text(
                     UserService.instance.userProfile.value?.isSign == true
                         ? '已签到'.i18n
@@ -47,22 +44,14 @@ class UserHomePage extends GetView<UserHomeController> {
           _tile(context,
               icon: Remix.task_line,
               title: '任务中心'.i18n,
-              subtitle: '达成后自动领取奖励'.i18n,
               onTap: controller.toTaskCenter),
-          Obx(() {
-            final level = UserService.instance.userProfile.value?.userLevel;
-            return _tile(context,
-                icon: Remix.medal_line,
-                title: '用户等级'.i18n,
-                subtitle: level == null
-                    ? '晋升条件与题库认证'.i18n
-                    : 'Lv.$level · 晋升条件与题库认证'.i18n,
-                onTap: controller.toUserLevel);
-          }),
+          _tile(context,
+              icon: Remix.medal_line,
+              title: '用户等级'.i18n,
+              onTap: controller.toUserLevel),
           _tile(context,
               icon: Remix.user_settings_line,
               title: '个人资料'.i18n,
-              subtitle: '管理昵称、签名与个人信息'.i18n,
               onTap: controller.toProfileEdit),
         ]);
         final preferences = _section(context, '偏好设置'.i18n, [
@@ -75,7 +64,6 @@ class UserHomePage extends GetView<UserHomeController> {
           _tile(context,
               icon: Remix.settings_line,
               title: '更多设置'.i18n,
-              subtitle: '语言、阅读、通知与下载'.i18n,
               onTap: controller.toSettings),
         ]);
         final about = _section(context, '关于再漫画X'.i18n, [
@@ -96,7 +84,7 @@ class UserHomePage extends GetView<UserHomeController> {
           _tile(context,
               icon: Remix.error_warning_line,
               title: '免责声明'.i18n,
-              onTap: DialogUtils.showStatement),
+              onTap: () => DialogUtils.showStatement()),
         ]);
         return ListView(
             padding: EdgeInsets.fromLTRB(inset, 16, inset, 32),
@@ -248,40 +236,21 @@ class UserHomePage extends GetView<UserHomeController> {
       final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
       final columns = constraints.maxWidth >= 560 * scale ? 4 : 2;
       final width = (constraints.maxWidth - (columns - 1) * 10) / columns;
-      return Obx(() => Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: [
-              _quickAction(context, width, Remix.star_line, '本机收藏'.i18n,
-                  '收藏喜欢的作品'.i18n, controller.toFavorite),
-              _quickAction(context, width, Remix.bar_chart_2_line, '阅读统计'.i18n,
-                  '记录阅读时光'.i18n, controller.toReadingStats),
-              _quickAction(
-                  context,
-                  width,
-                  Remix.download_line,
-                  '漫画下载'.i18n,
-                  _downloadLabel(
-                      ComicDownloadService.instance.taskQueues.length),
-                  controller.comicDownload),
-              _quickAction(
-                  context,
-                  width,
-                  Remix.book_open_line,
-                  '小说下载'.i18n,
-                  _downloadLabel(
-                      NovelDownloadService.instance.taskQueues.length),
-                  controller.novelDownload),
-            ],
-          ));
+      return Wrap(spacing: 10, runSpacing: 10, children: [
+        _quickAction(context, width, Remix.star_line, '本机收藏'.i18n,
+            controller.toFavorite),
+        _quickAction(context, width, Remix.bar_chart_2_line, '阅读统计'.i18n,
+            controller.toReadingStats),
+        _quickAction(context, width, Remix.download_line, '漫画下载'.i18n,
+            controller.comicDownload),
+        _quickAction(context, width, Remix.book_open_line, '小说下载'.i18n,
+            controller.novelDownload),
+      ]);
     });
   }
 
-  String _downloadLabel(int count) =>
-      count > 0 ? '$count 个任务进行中'.i18n : '离线也能阅读'.i18n;
-
   Widget _quickAction(BuildContext context, double width, IconData icon,
-      String title, String subtitle, VoidCallback onTap) {
+      String title, VoidCallback onTap) {
     final theme = Theme.of(context);
     return SizedBox(
         width: width,
@@ -302,10 +271,6 @@ class UserHomePage extends GetView<UserHomeController> {
                         child: Icon(icon, size: 22)),
                     const SizedBox(height: 12),
                     Text(title, style: theme.textTheme.titleSmall),
-                    const SizedBox(height: 4),
-                    Text(subtitle,
-                        style:
-                            theme.textTheme.bodySmall?.copyWith(fontSize: 12)),
                   ],
                 )),
           ),
@@ -345,20 +310,12 @@ class UserHomePage extends GetView<UserHomeController> {
   Widget _tile(BuildContext context,
       {required IconData icon,
       required String title,
-      String? subtitle,
       Widget? trailing,
       required VoidCallback onTap}) {
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
       leading: Icon(icon, size: 22),
       title: Text(title),
-      subtitle: subtitle == null
-          ? null
-          : Text(subtitle,
-              style: Theme.of(context)
-                  .textTheme
-                  .bodySmall
-                  ?.copyWith(fontSize: 12)),
       trailing: trailing ?? const Icon(Icons.chevron_right, size: 20),
       onTap: onTap,
     );

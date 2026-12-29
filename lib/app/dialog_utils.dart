@@ -12,7 +12,6 @@ import 'package:zai_x/app/utils.dart';
 import 'package:get/get.dart';
 import 'package:photo_view/photo_view_gallery.dart';
 import 'package:zai_x/app/i18n.dart';
-import 'package:zai_x/app/single_instance.dart';
 
 class DialogUtils {
   /// 提示弹窗
@@ -142,21 +141,66 @@ class DialogUtils {
     return result;
   }
 
-  static void showStatement() async {
-    var text = await rootBundle.loadString("assets/statement.txt");
-
-    showAlertDialog(
-      text.i18n,
-      selectable: true,
-      title: "免责声明".i18n,
-      confirm: "已阅读并同意".i18n,
-      cancel: "退出".i18n,
-      barrierDismissible: false,
-    ).then((value) {
-      if (!value) {
-        quitApp();
-      }
-    });
+  static Future<bool> showStatement({bool firstRun = false}) async {
+    final text = await rootBundle.loadString('assets/statement.txt');
+    return await showDialog<bool>(
+            context: Get.context!,
+            barrierDismissible: !firstRun,
+            builder: (context) {
+              final theme = Theme.of(context);
+              return Dialog(
+                  insetPadding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+                  child: ConstrainedBox(
+                      constraints:
+                          const BoxConstraints(maxWidth: 560, maxHeight: 680),
+                      child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Padding(
+                                padding:
+                                    const EdgeInsets.fromLTRB(24, 24, 24, 16),
+                                child: Row(children: [
+                                  Icon(Icons.policy_outlined,
+                                      color: theme.colorScheme.primary),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                      child: Text("免责声明".i18n,
+                                          style: theme.textTheme.headlineSmall))
+                                ])),
+                            const Divider(height: 1),
+                            Flexible(
+                                child: SingleChildScrollView(
+                                    padding: const EdgeInsets.all(24),
+                                    child: SelectableText(text.i18n,
+                                        style: theme.textTheme.bodyMedium
+                                            ?.copyWith(
+                                                height: 1.65,
+                                                color: theme.colorScheme
+                                                    .onSurfaceVariant)))),
+                            const Divider(height: 1),
+                            Padding(
+                                padding: const EdgeInsets.all(16),
+                                child: Wrap(
+                                    alignment: WrapAlignment.end,
+                                    spacing: 8,
+                                    children: [
+                                      if (firstRun)
+                                        TextButton(
+                                            onPressed: () =>
+                                                Navigator.pop(context, false),
+                                            child: Text("退出".i18n)),
+                                      FilledButton(
+                                          onPressed: () =>
+                                              Navigator.pop(context, true),
+                                          child: Text(firstRun
+                                              ? "已阅读并同意".i18n
+                                              : "关闭".i18n))
+                                    ]))
+                          ])));
+            }) ??
+        false;
   }
 
   static Future<T?> showMapOptionDialog<T>(

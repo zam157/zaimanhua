@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:zai_x/services/app_settings_service.dart';
 import 'package:zai_x/services/app_update_service.dart';
 import 'package:zai_x/app/dialog_utils.dart';
+import 'package:zai_x/app/single_instance.dart';
 import 'package:zai_x/app/event_bus.dart';
 import 'package:zai_x/app/utils.dart';
 import 'package:zai_x/modules/comic/home/comic_home_page.dart';
@@ -91,12 +92,13 @@ class IndexController extends GetxController {
     // Windows 覆盖更新后第一次启动，先告诉使用者结果
     await AppUpdateService.showWindowsUpdateOutcome();
     if (AppSettingsService.instance.firstRun) {
+      if (!await DialogUtils.showStatement(firstRun: true)) {
+        await quitApp();
+        return;
+      }
       AppSettingsService.instance.setNoFirstRun();
-      DialogUtils.showStatement();
-      Utils.checkUpdate();
-    } else {
-      Utils.checkUpdate();
     }
+    Utils.checkUpdate();
   }
 
   void setDoubleExitFlag() {

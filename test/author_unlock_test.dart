@@ -6,7 +6,7 @@ import 'package:zai_x/modules/hitomi/author_unlock.dart';
 
 Future<void> _tapAuthor(WidgetTester tester, int times) async {
   for (var i = 0; i < times; i++) {
-    await tester.tap(find.text('funkeyyou'));
+    await tester.tap(find.text('@zam157'));
   }
   await tester.pumpAndSettle();
 }

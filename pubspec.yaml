@@ -88,6 +88,7 @@ flutter:
     - assets/category/
     - assets/comic_index/
     - assets/statement.txt
+    - LICENSE
   fonts:
     - family: SourceHanSansSC
       fonts:
