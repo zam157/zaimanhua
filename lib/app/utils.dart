@@ -14,6 +14,7 @@ import 'package:intl/intl.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:pub_semver/pub_semver.dart';
 // ignore: depend_on_referenced_packages
 import 'package:path/path.dart' as p;
 import 'package:share_plus/share_plus.dart';
@@ -41,14 +42,10 @@ class Utils {
     );
   }
 
-  /// 版本号解析
-  static int parseVersion(String version) {
-    var sp = version.split('.');
-    var num = "";
-    for (var item in sp) {
-      num = num + item.padLeft(2, '0');
-    }
-    return int.parse(num);
+  static bool hasStableUpdate(String installed, String available) {
+    final candidate = Version.parse(available.split('+').first);
+    return !candidate.isPreRelease &&
+        candidate > Version.parse(installed.split('+').first);
   }
 
   /// 时间戳格式化-秒
@@ -246,10 +243,9 @@ class Utils {
   /// 检查更新
   static void checkUpdate({bool showMsg = false}) async {
     try {
-      int currentVer = Utils.parseVersion(packageInfo.version);
       CommonRequest request = CommonRequest();
       var versionInfo = await request.checkUpdate();
-      if (versionInfo.versionNum > currentVer) {
+      if (hasStableUpdate(packageInfo.version, versionInfo.version)) {
         Get.dialog(
           AlertDialog(
             title: Text(

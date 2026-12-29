@@ -98,7 +98,7 @@ class CommonRequest {
     );
   }
 
-  /// 1.4.0 -> 10400，与 Utils.parseVersion 保持一致
+  /// 兼容旧版 VersionModel 的数字字段，更新判断使用 SemVer。
   static int _parseVersionNum(String version) {
     var num = "";
     for (var item in version.split(".")) {

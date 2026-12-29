@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zai_x/app/utils.dart';
 import 'package:zai_x/requests/common/github_proxy.dart';
 import 'package:zai_x/requests/common_request.dart';
 
@@ -55,6 +56,14 @@ class _Sources implements HttpClientAdapter {
 }
 
 void main() {
+  test('Beta offers the matching stable release but not an older one', () {
+    const beta = '2.7.0-beta.1+24102';
+    expect(Utils.hasStableUpdate(beta, '2.6.0'), isFalse);
+    expect(Utils.hasStableUpdate(beta, '2.7.0'), isTrue);
+    expect(Utils.hasStableUpdate('2.6.0', beta), isFalse);
+    expect(Utils.hasStableUpdate('2.6.0', '2.6.0+24102'), isFalse);
+  });
+
   test('Android updates use the fork release and select its APK', () async {
     const apk =
         'https://github.com/zam157/zaimanhua/releases/download/v2.2.0/ZAI-X-android.apk';
