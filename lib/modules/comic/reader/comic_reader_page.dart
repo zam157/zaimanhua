@@ -17,6 +17,7 @@ import 'package:zai_x/widgets/chapter_swipe_boundary.dart';
 import 'package:zai_x/widgets/local_image.dart';
 import 'package:zai_x/widgets/net_image.dart';
 import 'package:zai_x/widgets/reader_controls.dart';
+import 'package:zai_x/widgets/reader_settings.dart';
 import 'package:zai_x/widgets/status/app_error_widget.dart';
 import 'package:zai_x/widgets/status/app_loadding_widget.dart';
 import 'package:get/get.dart';
@@ -138,7 +139,11 @@ class ComicReaderPage extends GetView<ComicReaderController> {
                   previous: controller.forwardChapter,
                   next: controller.nextChapter,
                   directory: controller.showMenu,
-                  settings: controller.showSettings,
+                  settings: () {
+                    controller.setShowControls();
+                    showReaderSettings(
+                        context, ComicReaderSettings(controller));
+                  },
                   favorite: source?.favorite.value,
                   toggleFavorite: source?.toggleFavorite,
                   comments: showComments ? controller.showComment : null,

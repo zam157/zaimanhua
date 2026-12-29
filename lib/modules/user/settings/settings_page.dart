@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart' as host;
 import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/app/material_region.dart';
-import 'package:zai_x/services/novel_font_service.dart';
+import 'package:zai_x/widgets/reading_options.dart';
 import 'package:zai_x/widgets/tab_appbar.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:zai_x/app/app_color.dart';
@@ -214,26 +214,6 @@ class SettingsPage extends StatelessWidget {
         ])
       ]));
 
-  Widget _direction(int value, ValueChanged<int> change) => Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('阅读方向'.i18n),
-        const SizedBox(height: 10),
-        Wrap(spacing: 8, runSpacing: 6, children: [
-          for (final option in [
-            (0, Icons.arrow_forward, '向右'),
-            (2, Icons.arrow_back, '向左'),
-            (1, Icons.arrow_downward, '向下')
-          ])
-            ChoiceChip(
-                showCheckmark: false,
-                avatar: Icon(option.$2, size: 18),
-                label: Text(option.$3.i18n),
-                selected: value == option.$1,
-                onSelected: (_) => change(option.$1))
-        ])
-      ]));
-
   Widget buildComicSettings() {
     final comicIndex = ComicIndexService.instance;
     if (comicIndex.info.value == null) {
@@ -241,7 +221,7 @@ class SettingsPage extends StatelessWidget {
     }
     return Obx(() => _groups([
           _group('翻页操作'.i18n, Icons.swipe_outlined, [
-            _direction(controller.settings.comicReaderDirection.value,
+            readingDirection(controller.settings.comicReaderDirection.value,
                 controller.settings.setComicReaderDirection),
             SwitchListTile(
               value: controller.settings.comicReaderLeftHandMode.value,
@@ -327,114 +307,11 @@ class SettingsPage extends StatelessWidget {
         ]));
   }
 
-  Widget _step(
-          String title, String value, VoidCallback less, VoidCallback more) =>
-      Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-          child: Row(children: [
-            Expanded(child: Text(title)),
-            IconButton.filledTonal(
-                tooltip: '减小'.i18n,
-                onPressed: less,
-                icon: const Icon(Icons.remove)),
-            Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: Text(value)),
-            IconButton.filledTonal(
-                tooltip: '增大'.i18n,
-                onPressed: more,
-                icon: const Icon(Icons.add))
-          ]));
-
-  Future<void> _fonts(BuildContext context) async {
-    final settings = controller.settings;
-    final choice = await showModalBottomSheet<String>(
-        context: context,
-        showDragHandle: true,
-        useSafeArea: true,
-        constraints: const BoxConstraints(maxWidth: 560),
-        builder: (sheet) => SafeArea(
-            top: false,
-            child: Obx(() => ListView(shrinkWrap: true, children: [
-                  Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                      child: Text('选择字体'.i18n,
-                          style: Theme.of(sheet).textTheme.titleLarge)),
-                  for (final path in ['', ...settings.novelReaderFontPaths])
-                    ListTile(
-                        selected: settings.novelReaderFontPath.value == path,
-                        leading: Icon(settings.novelReaderFontPath.value == path
-                            ? Icons.check_circle
-                            : Icons.circle_outlined),
-                        title: Text(path.isEmpty
-                            ? '系统默认'.i18n
-                            : NovelFontService.instance.getFontName(path)),
-                        trailing: path.isEmpty
-                            ? null
-                            : IconButton(
-                                tooltip: '删除字体'.i18n,
-                                icon: const Icon(Icons.delete_outline),
-                                onPressed: () =>
-                                    controller.deleteNovelReaderFont(path)),
-                        onTap: () => Navigator.pop(sheet, path)),
-                  ListTile(
-                      leading: const Icon(Icons.add),
-                      title: Text('导入字体'.i18n),
-                      onTap: () {
-                        Navigator.pop(sheet);
-                        controller.pickNovelReaderFont();
-                      })
-                ]))));
-    if (choice != null) await settings.setNovelReaderFontPath(choice);
-  }
-
   Widget buildNovelSettings() => Obx(() {
         final settings = controller.settings;
-        final size = settings.novelReaderFontSize.value;
-        final spacing = settings.novelReaderLineSpacing.value;
         return _groups([
           _group('文字排版'.i18n, Icons.text_fields, [
-            Builder(
-                builder: (context) => ListTile(
-                      title: Text("字体".i18n),
-                      subtitle: Text(settings.novelReaderFontName),
-                      onTap: () => _fonts(context),
-                      trailing: const Icon(Icons.chevron_right),
-                    )),
-            _step(
-                '字体大小'.i18n,
-                '$size',
-                () => settings.setNovelReaderFontSize(size - 1),
-                () => settings.setNovelReaderFontSize(size + 1)),
-            _step(
-                '行距'.i18n,
-                spacing.toStringAsFixed(1),
-                () => settings.setNovelReaderLineSpacing(spacing - .1),
-                () => settings.setNovelReaderLineSpacing(spacing + .1)),
-            Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('阅读主题'.i18n),
-                      const SizedBox(height: 8),
-                      Wrap(spacing: 6, runSpacing: 6, children: [
-                        for (final entry in AppColor.novelThemes.entries)
-                          IconButton.filled(
-                              style: IconButton.styleFrom(
-                                  backgroundColor: entry.value.first,
-                                  foregroundColor: entry.value.last,
-                                  side: BorderSide(
-                                      color: entry.value.last
-                                          .withValues(alpha: .25))),
-                              tooltip: '主题 ${entry.key + 1}'.i18n,
-                              onPressed: () =>
-                                  settings.setNovelReaderTheme(entry.key),
-                              icon: settings.novelReaderTheme.value == entry.key
-                                  ? const Icon(Icons.check)
-                                  : const SizedBox.square(dimension: 24))
-                      ])
-                    ])),
+            ...typographyOptions(settings),
             Container(
               margin: const EdgeInsets.all(12),
               padding: const EdgeInsets.all(16),
@@ -465,7 +342,7 @@ class SettingsPage extends StatelessWidget {
             ),
           ]),
           _group('翻页操作'.i18n, Icons.swipe_outlined, [
-            _direction(settings.novelReaderDirection.value,
+            readingDirection(settings.novelReaderDirection.value,
                 settings.setNovelReaderDirection),
             SwitchListTile(
               value: controller.settings.novelReaderLeftHandMode.value,

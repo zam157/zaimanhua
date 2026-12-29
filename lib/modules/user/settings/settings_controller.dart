@@ -1,8 +1,6 @@
 import 'package:extended_image/extended_image.dart';
-import 'package:zai_x/app/dialog_utils.dart';
 import 'package:zai_x/services/app_settings_service.dart';
 import 'package:zai_x/services/local_storage_service.dart';
-import 'package:zai_x/services/novel_font_service.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:zai_x/app/i18n.dart';
@@ -103,36 +101,5 @@ class SettingsController extends GetxController {
       SmartDialog.showToast("清除失败".i18n);
     }
     getNovelCachedSize();
-  }
-
-  Future<void> pickNovelReaderFont() async {
-    try {
-      final path = await NovelFontService.instance.pickAndInstallFont(
-        existingFontPaths: settings.novelReaderFontPaths,
-      );
-      if (path != null) {
-        await settings.addNovelReaderFontPath(path);
-      }
-    } catch (e) {
-      SmartDialog.showToast(e.toString());
-    }
-  }
-
-  Future<void> deleteNovelReaderFont(String path) async {
-    final fontName = NovelFontService.instance.getFontName(path);
-    final result = await DialogUtils.showAlertDialog(
-      "删除后需要重新导入才能再次使用。".i18n,
-      title: "删除字体「$fontName」？".i18n,
-      confirm: "删除".i18n,
-    );
-    if (!result) {
-      return;
-    }
-    try {
-      await settings.deleteNovelReaderFontPath(path);
-      SmartDialog.showToast("删除成功".i18n);
-    } catch (e) {
-      SmartDialog.showToast(e.toString());
-    }
   }
 }

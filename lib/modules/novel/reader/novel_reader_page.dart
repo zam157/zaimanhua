@@ -17,6 +17,7 @@ import 'package:zai_x/widgets/custom_header.dart';
 import 'package:zai_x/widgets/local_image.dart';
 import 'package:zai_x/widgets/net_image.dart';
 import 'package:zai_x/widgets/reader_controls.dart';
+import 'package:zai_x/widgets/reader_settings.dart';
 import 'package:zai_x/widgets/status/app_error_widget.dart';
 import 'package:zai_x/widgets/status/app_loadding_widget.dart';
 import 'package:get/get.dart';
@@ -147,7 +148,11 @@ class NovelReaderPage extends GetView<NovelReaderController> {
                     previous: controller.forwardChapter,
                     next: controller.nextChapter,
                     directory: controller.showMenu,
-                    settings: controller.showSettings,
+                    settings: () {
+                      controller.setShowControls();
+                      showReaderSettings(
+                          context, NovelReaderSettings(controller));
+                    },
                     progress: Obx(_progress),
                   );
                 }),
