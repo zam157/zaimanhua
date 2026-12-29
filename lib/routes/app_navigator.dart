@@ -32,10 +32,6 @@ class AppNavigator {
   static BuildContext get subNavigatorContext =>
       subNavigatorKey!.currentContext!;
 
-  static void toPage(String name, {dynamic arg}) {
-    Get.toNamed(name, arguments: arg);
-  }
-
   /// 跳转子路由页面
   static void toContentPage(String name, {dynamic arg, bool replace = false}) {
     if (currentContentRouteName == name && replace) {

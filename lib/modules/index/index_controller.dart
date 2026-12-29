@@ -16,7 +16,6 @@ import 'package:zai_x/modules/novel/home/novel_home_page.dart';
 import 'package:zai_x/modules/user/user_home_page.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
-import 'package:multi_split_view/multi_split_view.dart';
 import 'package:zai_x/app/i18n.dart';
 import 'package:zai_x/services/local_storage_service.dart';
 import 'package:zai_x/modules/hitomi/hitomi_page.dart';
@@ -36,12 +35,6 @@ class IndexController extends GetxController {
 
   final showContent = false.obs;
   final GlobalKey indexKey = GlobalKey();
-  final GlobalKey subRouterKey = GlobalKey();
-
-  final MultiSplitViewController multiSplitViewController =
-      MultiSplitViewController(areas: [
-    Area(min: 400, size: 500),
-  ]);
 
   /// 双击退出Flag
   bool doubleClickExit = false;

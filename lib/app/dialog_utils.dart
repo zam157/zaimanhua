@@ -109,38 +109,6 @@ class DialogUtils {
                 ]));
   }
 
-  static Future<T?> showOptionDialog<T>(
-    List<T> contents,
-    T value, {
-    String title = '',
-  }) async {
-    var result = await showDialog<T>(
-      context: Get.context!,
-      builder: (context) => SimpleDialog(
-        title: title.isEmpty ? null : Text(title),
-        children: [
-          RadioGroup<T>(
-            groupValue: value,
-            onChanged: (e) {
-              Navigator.pop(context, e);
-            },
-            child: Column(
-              children: contents
-                  .map(
-                    (e) => RadioListTile<T>(
-                      title: Text(e.toString()),
-                      value: e,
-                    ),
-                  )
-                  .toList(),
-            ),
-          ),
-        ],
-      ),
-    );
-    return result;
-  }
-
   static Future<bool> showStatement({bool firstRun = false}) async {
     final text = await rootBundle.loadString('assets/statement.txt');
     return await showDialog<bool>(

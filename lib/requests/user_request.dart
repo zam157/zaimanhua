@@ -3,12 +3,10 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:crypto/crypto.dart';
 import 'package:zai_x/app/app_constant.dart';
-import 'package:zai_x/app/app_error.dart';
 import 'package:zai_x/models/user/comic_history_model.dart';
 import 'package:zai_x/models/user/login_result_model.dart';
 import 'package:zai_x/models/user/novel_history_model.dart';
 import 'package:zai_x/models/user/subscribe_comic_model.dart';
-import 'package:zai_x/models/user/subscribe_news_model.dart';
 import 'package:zai_x/models/user/subscribe_novel_model.dart';
 import 'package:zai_x/models/user/task_model.dart';
 import 'package:zai_x/models/user/user_center_model.dart';
@@ -448,33 +446,6 @@ class UserRequest {
     );
     for (var item in result["subList"]) {
       list.add(UserSubscribeNovelModel.fromJson(item));
-    }
-    return list;
-  }
-
-  /// 我的新闻收藏
-  /// - [page] 页数从0开始
-  Future<List<UserSubscribeNewsModel>> newsSubscribes({int page = 1}) async {
-    var uid = UserService.instance.userId;
-    var par = {"uid": int.parse(uid), "page": page};
-    var parJson = jsonEncode(par);
-    var sign = Api.sign(parJson, 'app_news_sub');
-
-    var result = await HttpClient.instance.postJson(
-      '/api/news/getSubscribe',
-      baseUrl: Api.BASE_URL_INTERFACE,
-      data: {
-        "parm": parJson,
-        "sign": sign,
-      },
-    );
-    var data = json.decode(result);
-    if (data["result"] != 1000) {
-      throw AppError(data["msg"]);
-    }
-    var list = <UserSubscribeNewsModel>[];
-    for (var item in data["data"]) {
-      list.add(UserSubscribeNewsModel.fromJson(item));
     }
     return list;
   }

@@ -1,14 +1,10 @@
-import 'package:flutter/material.dart';
-import 'package:zai_x/app/app_style.dart';
-import 'package:zai_x/app/utils.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-
-import 'package:lottie/lottie.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/app/i18n.dart';
+import 'package:zai_x/app/utils.dart';
+import 'package:zai_x/widgets/status/app_empty_widget.dart';
 
 class AppErrorWidget extends StatelessWidget {
-  final Function()? onRefresh;
+  final VoidCallback? onRefresh;
   final String errorMsg;
   final Error? error;
   const AppErrorWidget(
@@ -16,48 +12,35 @@ class AppErrorWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: GestureDetector(
-        onTap: () {
-          onRefresh?.call();
-        },
-        child: Padding(
-          padding: AppStyle.edgeInsetsA12,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              LottieBuilder.asset(
-                'assets/lotties/error.json',
-                width: 260,
-                repeat: false,
-              ),
-              Text(
-                "$errorMsg\r\n点击刷新".i18n,
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 12, color: Colors.grey),
-              ),
-              Visibility(
-                visible: error != null,
-                child: Padding(
-                  padding: AppStyle.edgeInsetsT12,
-                  child: OutlinedButton(
-                    style: OutlinedButton.styleFrom(
-                      textStyle: Get.textTheme.bodySmall,
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    ),
-                    onPressed: () {
-                      Utils.copyText(
-                          "$errorMsg\n${error?.stackTrace?.toString()}");
-                      SmartDialog.showToast("已复制详细信息".i18n);
-                    },
-                    child: Text("复制详细信息".i18n),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+    final retry = onRefresh;
+    return AppEmptyWidget(
+      icon: Icons.error_outline,
+      title: '加载失败'.i18n,
+      description: errorMsg.isEmpty ? null : errorMsg.i18n,
+      action: error == null && retry == null
+          ? null
+          : Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                if (retry != null)
+                  FilledButton.tonalIcon(
+                      onPressed: retry,
+                      icon: const Icon(Icons.refresh_rounded),
+                      label: Text('重试'.i18n)),
+                if (error != null)
+                  TextButton.icon(
+                      icon: const Icon(Icons.copy_outlined),
+                      label: Text('复制详细信息'.i18n),
+                      onPressed: () => Utils.copyText([
+                            errorMsg,
+                            if (error.toString() != errorMsg) error.toString(),
+                            if (error?.stackTrace != null)
+                              error!.stackTrace.toString()
+                          ].join('\n'))),
+              ],
+            ),
     );
   }
 }

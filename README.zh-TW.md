@@ -1,6 +1,6 @@
 # 再漫畫X（ZAI-X）
 
-[简体中文](README.md) · [繁體中文](README.zh-TW.md) · [English](README.en.md) · [下載 Releases](https://github.com/funkeyyou/zaimanhua/releases/latest) · [問題回報](https://github.com/funkeyyou/zaimanhua/issues)
+[简体中文](README.md) · [繁體中文](README.zh-TW.md) · [English](README.en.md) · [下載 Releases](https://github.com/zam157/zaimanhua/releases/latest) · [問題回報](https://github.com/funkeyyou/zaimanhua/issues)
 
 **再漫畫（zaimanhua.com）的第三方客戶端，Android、iOS 與 Windows 都能用。**
 
@@ -9,7 +9,7 @@ Unofficial Zaimanhua (再漫畫) client for Android, iOS and Windows: manga, lig
 
 - **AI 搜尋**：用一句話描述想看的作品，例如「女主很強的奇幻冒險」「類似《葬送的芙莉蓮》的作品」，AI 讀過簡介後挑出符合的漫畫或輕小說，並寫上推薦理由。
 - **找得到神隱作品**：官方搜尋找不到的神隱、下架漫畫，由內建的本地索引補上，詳情與完整章節都能開啟。
-- **大螢幕也好讀**：折疊機與平板自動雙頁對開、多欄排版；Windows 支援鍵盤翻頁，也能在 App 內自動更新。
+- **大螢幕也好讀**：折疊機與平板自動雙頁對開、多欄排版；Windows 支援鍵盤翻頁。
 - **書架與閱讀進度**：依更新時間排序、篩出有未讀更新的作品，閱讀進度與再漫畫帳號同步。
 - **打開 App 自動簽到**：登入後打開 App，當天還沒簽到就會自動完成每日簽到，並領取已達成的任務獎勵；簽到結果會用系統通知告訴你。
 
@@ -37,12 +37,12 @@ Android 7.0 以上的手機、平板或折疊機，iOS 15 以上的 iPhone／iPa
 
 ## 下載與安裝
 
-以下連結都指向[最新版本](https://github.com/funkeyyou/zaimanhua/releases/latest)：
+以下連結都指向[最新版本](https://github.com/zam157/zaimanhua/releases/latest)：
 
 | 平台 | GitHub 直接下載 | 經 gh-proxy 加速 |
 | --- | --- | --- |
-| Android | [ZAI-X-android.apk](https://github.com/funkeyyou/zaimanhua/releases/latest/download/ZAI-X-android.apk) | [ZAI-X-android.apk](https://gh-proxy.com/https://github.com/funkeyyou/zaimanhua/releases/latest/download/ZAI-X-android.apk) |
-| Windows | [ZAI-X-windows-x64.zip](https://github.com/funkeyyou/zaimanhua/releases/latest/download/ZAI-X-windows-x64.zip) | [ZAI-X-windows-x64.zip](https://gh-proxy.com/https://github.com/funkeyyou/zaimanhua/releases/latest/download/ZAI-X-windows-x64.zip) |
+| Android | [ZAI-X-android.apk](https://github.com/zam157/zaimanhua/releases/latest/download/ZAI-X-android.apk) | [ZAI-X-android.apk](https://gh-proxy.com/https://github.com/zam157/zaimanhua/releases/latest/download/ZAI-X-android.apk) |
+| Windows | [ZAI-X-windows-x64.zip](https://github.com/zam157/zaimanhua/releases/latest/download/ZAI-X-windows-x64.zip) | [ZAI-X-windows-x64.zip](https://gh-proxy.com/https://github.com/zam157/zaimanhua/releases/latest/download/ZAI-X-windows-x64.zip) |
 | iOS／iPadOS | [加入 TestFlight 測試](https://testflight.apple.com/join/x3N2EgWr) | — |
 
 GitHub 下載太慢時可以改用 gh-proxy（第三方加速服務）；下載後可對照 Release 頁面列出的 SHA-256 確認檔案。
@@ -68,15 +68,12 @@ iOS 版透過 Apple 官方的 TestFlight 發佈，不需要越獄，也不用自
 
 把 ZIP 解壓到可以寫入的資料夾（例如 `D:\Apps\ZAI-X`），執行 `ZAI-X.exe`。免安裝，也不需要系統管理員權限。
 
-> 不要解壓到 `C:\Program Files` 這類需要管理員權限的位置，否則 App 內更新無法自動覆蓋，只能下載壓縮檔再手動解壓。
-
 ## 更新
 
-App 內「我的 → 檢查更新」讀的是同一個 Releases，下載後會核對 SHA-256：
+在「我的 → 檢查更新」確認新版後，前往對應的 GitHub 發布頁下載。
 
-- **Android**：下載後喚起系統安裝器覆蓋安裝，書架、紀錄與設定都會保留。
-- **iOS**：由 TestFlight 通知並更新；App 內「檢查更新」只會開啟 Release 頁面。
-- **Windows**：v2.2.0 起可在 App 內自動覆蓋更新。App 關閉後換成新版並重新開啟，任何一步失敗都會還原原本的版本。更早的版本請先關閉 App，把新版 ZIP 解壓到原資料夾覆蓋一次。
+- **Android** 下載並開啟 APK，依系統提示覆蓋安裝。
+- **Windows** 關閉 App，把新版 ZIP 解壓到原資料夾並覆蓋舊檔。
 
 Windows 版的書架、紀錄、設定與下載內容存在使用者資料夾（AppData），更新或搬動 App 資料夾都不會遺失。
 
@@ -144,7 +141,6 @@ Windows 版的書架、紀錄、設定與下載內容存在使用者資料夾（
 
 ### 更新與發佈
 
-- **App 內一鍵更新**：檢查與下載優先經 gh-proxy 加速，失敗接回 GitHub；APK／ZIP 下載後核對 SHA-256。安卓喚起系統安裝器；Windows 自動覆蓋安裝資料夾並重新開啟，失敗時還原原版本（安裝在無法寫入的位置時，改為下載壓縮檔後在檔案總管選取）
 - Android 正式簽名發佈、CI 自動出包
 
 ## 常見問題
@@ -166,10 +162,6 @@ v2.2.0 起神隱作品也能開啟詳情與章節。仍然無法閱讀時，通�
 
 不用。從 Releases 下載的版本已內建 AI 服務，每台裝置每天可以搜尋 50 次（按「找更多作品」也算一次），同一段描述 30 分鐘內重搜不另外計次。AI 一鍵答題也使用這個內建服務，每台裝置每天 5 次。AI 服務的額度有限，暫時無法使用時請改用一般搜尋。
 自行從原始碼建置時，需要提供自己的服務設定，見[開發](#開發)。
-
-### Windows 自動更新失敗？
-
-先確認 App 放在可以寫入的資料夾。更新失敗時會還原原本的版本，下次啟動會提示結果；仍然失敗的話，關閉 App 後把新版 ZIP 解壓到原資料夾覆蓋即可。
 
 ### 有 iOS、macOS 或 Linux 版嗎？
 

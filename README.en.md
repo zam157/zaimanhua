@@ -1,6 +1,6 @@
 # ZAI-X (再漫画X)
 
-[English](README.en.md) · [简体中文 / Full reference](README.md) · [繁體中文](README.zh-TW.md) · [Download](https://github.com/funkeyyou/zaimanhua/releases/latest) · [Report an issue](https://github.com/funkeyyou/zaimanhua/issues)
+[English](README.en.md) · [简体中文 / Full reference](README.md) · [繁體中文](README.zh-TW.md) · [Download](https://github.com/zam157/zaimanhua/releases/latest) · [Report an issue](https://github.com/funkeyyou/zaimanhua/issues)
 
 **An unofficial third-party client for Zaimanhua (再漫画, zaimanhua.com) on Android, iOS and Windows.**
 
@@ -24,7 +24,7 @@ Read manga, light novels and news from Zaimanhua, with AI-assisted search, acces
 - **Library**: sort by update time, filter titles with unread updates, get new-chapter notifications on Android, and sync reading progress with your Zaimanhua account.
 - **Check-in on launch**: once you are signed in, opening the app checks in for the day if you have not already, claims finished task rewards and shows the result in a notification. If the app stays in the background, reopen it to check in. The Me page shows today's status and lets you check in manually.
 - **Account**: task center, profile editing and a user level page. AI can take the Lv4→Lv5 quiz for you: it looks up the titles the questions mention, answers all 50 questions in a minute or two, and can wait for your review before submitting. Passing is not guaranteed; each device gets 5 attempts per day.
-- **Updates**: in-app updates are verified by SHA-256. On Windows, v2.2.0 and later replace the app folder automatically and roll back if anything fails.
+- **Updates** open the matching GitHub release page for manual download.
 
 ## Requirements
 
@@ -34,15 +34,15 @@ This is an unofficial community project, not affiliated with Zaimanhua or DMZJ (
 
 ## Install
 
-These links always point to the [latest release](https://github.com/funkeyyou/zaimanhua/releases/latest). If GitHub is slow, the gh-proxy links go through a third-party mirror; compare the file with the SHA-256 shown on the release page.
+These links always point to the [latest release](https://github.com/zam157/zaimanhua/releases/latest). If GitHub is slow, the gh-proxy links go through a third-party mirror; compare the file with the SHA-256 shown on the release page.
 
-- **Android**: [ZAI-X-android.apk](https://github.com/funkeyyou/zaimanhua/releases/latest/download/ZAI-X-android.apk) (mirror: [gh-proxy](https://gh-proxy.com/https://github.com/funkeyyou/zaimanhua/releases/latest/download/ZAI-X-android.apk)). Allow installing apps from unknown sources the first time.
-- **Windows**: [ZAI-X-windows-x64.zip](https://github.com/funkeyyou/zaimanhua/releases/latest/download/ZAI-X-windows-x64.zip) (mirror: [gh-proxy](https://gh-proxy.com/https://github.com/funkeyyou/zaimanhua/releases/latest/download/ZAI-X-windows-x64.zip)). Extract it to a writable folder such as `D:\Apps\ZAI-X` and run `ZAI-X.exe`. No installer or administrator rights are needed. Avoid `C:\Program Files`, where in-app updates cannot replace the files.
+- **Android**: [ZAI-X-android.apk](https://github.com/zam157/zaimanhua/releases/latest/download/ZAI-X-android.apk) (mirror: [gh-proxy](https://gh-proxy.com/https://github.com/zam157/zaimanhua/releases/latest/download/ZAI-X-android.apk)). Allow installing apps from unknown sources the first time.
+- **Windows**: [ZAI-X-windows-x64.zip](https://github.com/zam157/zaimanhua/releases/latest/download/ZAI-X-windows-x64.zip) (mirror: [gh-proxy](https://gh-proxy.com/https://github.com/zam157/zaimanhua/releases/latest/download/ZAI-X-windows-x64.zip)). Extract it to a writable folder such as `D:\Apps\ZAI-X` and run `ZAI-X.exe`. No installer or administrator rights are needed.
 - **iOS / iPadOS**: install [TestFlight](https://apps.apple.com/app/testflight/id899247664) from the App Store, then open the [ZAI-X TestFlight public link](https://testflight.apple.com/join/x3N2EgWr) on the same device and tap Accept, then Install. No jailbreak or signing needed. The public link has a tester limit; if it says the beta is full, try again in a few days. Each TestFlight build lasts 90 days, and TestFlight notifies you about new builds. Each release also includes an unsigned `ZAI-X-ios-unsigned.ipa` that you can sign with your own Apple ID using AltStore, SideStore or Sideloadly.
 
 ## Updates
 
-Open **我的 → 检查更新** (Me → Check for updates) in the app. On Android, the new version installs over the old one and keeps your data. On iOS, updates come through TestFlight; the in-app check only opens the release page. On Windows, v2.2.0 and later update in place; older versions need one manual update by extracting the new ZIP over the old folder. Windows keeps your library, history, settings and downloads in AppData, so replacing the app folder does not lose them.
+Open **我的 → 检查更新** (Me → Check for updates) and follow the link to the GitHub release. On Android, download and open the APK to update the existing installation. On Windows, close the app and extract the ZIP over the existing folder. Your library, history, settings and downloads remain in AppData.
 
 ## AI features and privacy
 

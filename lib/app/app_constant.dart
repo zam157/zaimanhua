@@ -8,9 +8,6 @@ class AppConstant {
   /// 类型ID-新闻
   static const int kTypeNews = 6;
 
-  /// 类型ID-专题
-  static const int kTypeSpecial = 2;
-
   /// 类型ID-轻小说
   static const int kTypeNovel = 1;
 }

@@ -45,7 +45,7 @@ flutter run -d <设备ID>
 
 - [AppPages](../lib/routes/app_pages.dart) 用 `routes` 注册主路由，用 `generateSubRoute` 生成内容子路由。详情、列表等通过 [AppNavigator.toContentPage](../lib/routes/app_navigator.dart) 进入嵌套 Navigator（ID 1），漫画和小说阅读器在主路由全屏打开。
 - 阅读器退出时会检查详情页是否仍在内容栈，并处理部分 Android 设备的重复返回事件。改导航时覆盖正常返回、系统返回和详情页随阅读器一起被弹出的场景。
-- 列表、详情可复用 [BasePageController / BaseDataController](../lib/app/controller/base_controller.dart) 的加载和错误状态。跨页面更新先查看 [EventBus](../lib/app/event_bus.dart) 的已有事件，例如章节完成和书架刷新。
+- 列表、详情可复用 [BasePageController](../lib/app/controller/base_controller.dart) 的加载和错误状态。跨页面更新先查看 [EventBus](../lib/app/event_bus.dart) 的已有事件，例如章节完成和书架刷新。
 
 ## 常见任务入口
 
@@ -60,7 +60,7 @@ flutter run -d <设备ID>
 | AI 搜索与答题 | [搜索会话](../lib/services/ai/ai_search_session.dart)、[搜索管线](../lib/services/ai/ai_search_pipeline.dart)、[答题器](../lib/services/ai/ai_exam_solver.dart)、[AI 请求客户端](../lib/services/ai/ai_chat_client.dart) | [ai_search_pipeline](../test/ai_search_pipeline_test.dart)、[ai_search_engine](../test/ai_search_engine_test.dart)、[ai_service_config](../test/ai_service_config_test.dart) |
 | Hitomi 来源与阅读 | [来源入口](../lib/modules/hitomi/hitomi_page.dart)、[请求与图片规则](../lib/modules/hitomi/hitomi_source.dart)、[阅读器适配](../lib/modules/hitomi/hitomi_reader.dart)、[本地记录](../lib/modules/hitomi/hitomi_library.dart) | [hitomi_entry](../test/hitomi_entry_test.dart)、[hitomi_pagination](../test/hitomi_pagination_test.dart)、[external_comic_reader](../test/external_comic_reader_test.dart) |
 | 离线内容下载与导出 | [漫画下载](../lib/services/comic_download_service.dart)、[小说下载](../lib/services/novel_download_service.dart)、[下载任务实现](../lib/services/download_task/)、[CBZ 导出](../lib/services/cbz_export_service.dart) | 用对应平台复核任务状态、重启恢复和已下载内容打开。 |
-| 应用更新与旧版 Windows 覆盖安装 | [更新提示](../lib/app/utils.dart)、[更新元数据](../lib/requests/common_request.dart)、[更新服务](../lib/services/app_update_service.dart)、[断点续传](../lib/services/resumable_download.dart)、[Windows 安装与回滚](../lib/services/windows_self_update.dart) | [github_update_source](../test/github_update_source_test.dart)、[resumable_download](../test/resumable_download_test.dart)、[windows_self_update](../test/windows_self_update_test.dart) |
+| 应用更新 | [更新提示](../lib/app/utils.dart)、[更新元数据](../lib/requests/common_request.dart)、[旧版 Windows 升级结果](../lib/services/windows_self_update.dart) | [github_update_source](../test/github_update_source_test.dart)、[windows_self_update](../test/windows_self_update_test.dart) |
 
 ## 容易回归的边界
 
@@ -72,7 +72,7 @@ flutter run -d <设备ID>
 
 **本地索引与 AI。** 普通漫画搜索把本地索引作为官方结果的补充，按 ID 去重，并按官方接口分页是否结束决定补齐范围。索引更新会验证大小、版本和笔数后替换。AI 搜索按「规划条件 → 多来源收集候选 → 补简介 → 模型筛选」执行，继续搜索沿用当前运行状态。维护时保留取消、已评估作品去重及失败批次重试语义。AI 请求的数据边界见 [隐私政策](PRIVACY.md)。
 
-**应用更新。** 启动与手动检查共用 `Utils.checkUpdate`。只通过代理或直连接口读取稳定版元数据。用户确认后，外部浏览器打开 `zam157/zaimanhua/releases/tag/<tag_name>` 对应的 GitHub 发布页，保留标签原有的 v 前缀。跳转失败时展示可复制的地址。旧下载、校验和安装逻辑不再由更新提示触发，保留 Windows 上次更新结果的读取。旧流程见 [Windows 实机验证记录](QA-2026-09-29-windows-self-update.md)。
+**应用更新。** 启动与手动检查共用 `Utils.checkUpdate`。只通过代理或直连接口读取稳定版元数据。用户确认后，外部浏览器打开 `zam157/zaimanhua/releases/tag/<tag_name>` 对应的 GitHub 发布页，保留标签原有的 v 前缀。跳转失败时展示可复制的地址。已移除内置更新下载器和安装器，仅兼容读取旧版 Windows 上次升级结果。旧流程见 [Windows 实机验证记录](QA-2026-09-29-windows-self-update.md)。
 
 **关于与声明。** [许可注册](../lib/app/upstream_license.dart) 使用仓库根目录的 LICENSE，须保留 pubspec 资源声明。首次启动等待同意后再检查更新，“我的”内仅供查看。回归见 [用户菜单](../test/user_home_layout_test.dart) 和 [关于弹窗](../test/author_unlock_test.dart)。
 

@@ -12,22 +12,6 @@ const _release = {
   'tag_name': 'v2.2.0',
   'body': '更新说明',
   'html_url': 'https://github.com/zam157/zaimanhua/releases/tag/v2.2.0',
-  'assets': [
-    {
-      'name': 'ZAI-X-android.apk',
-      'browser_download_url':
-          'https://github.com/zam157/zaimanhua/releases/download/v2.2.0/app.apk',
-      'digest': 'sha256:1234',
-      'size': 100,
-    },
-    {
-      'name': 'ZAI-X-windows-x64.zip',
-      'browser_download_url':
-          'https://github.com/zam157/zaimanhua/releases/download/v2.2.0/app.zip',
-      'digest': 'sha256:abcd',
-      'size': 200,
-    },
-  ],
 };
 
 class _Sources implements HttpClientAdapter {
@@ -64,44 +48,14 @@ void main() {
     expect(Utils.hasStableUpdate('2.6.0', '2.6.0+24102'), isFalse);
   });
 
-  test('Android updates use the fork release and select its APK', () async {
-    const apk =
-        'https://github.com/zam157/zaimanhua/releases/download/v2.2.0/ZAI-X-android.apk';
-    final sources = _Sources(proxyData: {
-      ..._release,
-      'assets': [
-        {'name': 'ZAI-X-android.apk', 'browser_download_url': apk},
-      ],
-    });
-    final version = await CommonRequest(dio: Dio()..httpClientAdapter = sources)
-        .checkUpdateGithubRelease(android: true);
-    expect(sources.requests.single.uri.toString().split('?').first,
-        '${githubProxyPrefix}https://api.github.com/repos/zam157/zaimanhua/releases/latest');
-    expect(version.downloadUrl, apk);
-    expect(version.releaseUrl, _release['html_url']);
-  });
-
   test('the release page preserves the exact tag and stays on the fork', () {
     for (final tag in ['2.2.0', 'v2.2.0']) {
       final version = CommonRequest.parseRelease(
-          {..._release, 'html_url': 'https://example.org/', 'tag_name': tag},
-          android: false, windows: true);
+        {..._release, 'html_url': 'https://example.org/', 'tag_name': tag},
+      );
       expect(version.releaseUrl,
           'https://github.com/zam157/zaimanhua/releases/tag/$tag');
     }
-  });
-
-  test('desktop checks the fork and selects its Windows ZIP', () async {
-    final sources = _Sources();
-    await CommonRequest(dio: Dio()..httpClientAdapter = sources)
-        .checkUpdateGithubRelease(android: false);
-    expect(sources.requests.single.uri.toString().split('?').first,
-        '$githubProxyPrefix$_latest');
-    final version =
-        CommonRequest.parseRelease(_release, android: false, windows: true);
-    expect(version.downloadUrl,
-        'https://github.com/zam157/zaimanhua/releases/download/v2.2.0/app.zip');
-    expect(version.sha256, 'abcd');
   });
 
   test('latest release uses the proxy without contacting the original',
@@ -113,7 +67,8 @@ void main() {
     expect(sources.requests.single.uri.toString().split('?').first,
         '$githubProxyPrefix$_latest');
     expect(sources.requests.single.queryParameters, contains('ts'));
-    expect(version.downloadUrl, startsWith('https://github.com/'));
+    expect(version.releaseUrl, _release['html_url']);
+    expect(version.versionDesc, _release['body']);
   });
 
   for (final status in [403, 502]) {

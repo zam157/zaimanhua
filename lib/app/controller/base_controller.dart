@@ -54,30 +54,6 @@ class BaseController extends GetxController {
   void onLogout() {}
 }
 
-class BaseDataController<T> extends BaseController {
-  T? data;
-  Future loadData() async {
-    try {
-      if (loadding) return;
-      loadding = true;
-      pageError.value = false;
-      pageLoadding.value = true;
-      error = null;
-      var result = await getData();
-      data = result;
-    } catch (e) {
-      handleError(exceptionToString(e), showPageError: true);
-    } finally {
-      loadding = false;
-      pageLoadding.value = false;
-    }
-  }
-
-  Future<T?> getData() async {
-    return null;
-  }
-}
-
 class BasePageController<T> extends BaseController {
   final ScrollController scrollController = ScrollController();
   final EasyRefreshController easyRefreshController = EasyRefreshController();

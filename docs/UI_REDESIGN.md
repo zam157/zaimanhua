@@ -105,7 +105,7 @@
 | 账号与互动 | [个人资料](../lib/modules/user/profile/profile_edit_page.dart)、[用户主页](../lib/modules/user/center/user_center_page.dart)、[用户评论](../lib/modules/user/comment/user_comment_page.dart) | 关注、编辑、评论分类与作品跳转 |
 | 统计与任务 | [阅读统计](../lib/modules/user/stats/reading_stats_page.dart)、[任务中心](../lib/modules/user/task/task_center_page.dart)、[用户等级](../lib/modules/user/level/user_level_page.dart)、[答题](../lib/modules/user/level/user_exam_page.dart) | 清除统计确认、任务领取、答题计时和交卷确认 |
 
-以上 14 个页面已接入 PageAppBar 或 TabAppBar。范围不含测试子路由、空路由及未启用的新闻订阅。保留 GetX、宿主 Scaffold、TabController 和 WebView 插件边界。分类与书架复用 [LibraryGrid](../lib/widgets/library_grid.dart)，按容器宽度和文字缩放计算列数。用户主页与个人评论共用 [CommentActivityCard](../lib/modules/user/comment/comment_activity_card.dart)，分别读取点赞和回复计数。
+以上 14 个页面已接入 PageAppBar 或 TabAppBar。范围不含测试子路由和空路由。加载失败时使用 [AppErrorWidget](../lib/widgets/status/app_error_widget.dart)，与空状态共用图标、说明和操作区布局。保留 GetX、宿主 Scaffold、TabController 和 WebView 插件边界。分类与书架复用 [LibraryGrid](../lib/widgets/library_grid.dart)，按容器宽度和文字缩放计算列数。用户主页与个人评论共用 [CommentActivityCard](../lib/modules/user/comment/comment_activity_card.dart)，分别读取点赞和回复计数。
 
 AI 搜索按可用宽度切换一列或两列。应用更新、通用确认、编辑、主题选择、分享、关于与输入弹窗均继承全局主题。相关推荐和资讯设置使用子导航上的 Material 3 抽屉，分享仍使用主导航。
 

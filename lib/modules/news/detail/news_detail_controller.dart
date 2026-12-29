@@ -17,8 +17,7 @@ import 'package:zai_x/services/app_settings_service.dart';
 import 'package:zai_x/services/user_service.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
-import 'package:universal_html/html.dart' as html;
-import 'package:universal_html/parsing.dart';
+import 'package:html/parser.dart' as html;
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:zai_x/app/i18n.dart';
 
@@ -158,36 +157,36 @@ getImgLinks();
           responseType: ResponseType.plain,
         ),
       );
-      final htmlDocument = parseHtmlDocument(result.data);
-      var news = htmlDocument.documentElement!.querySelector('.news_box');
-
-      htmlContent.value = news!.innerHtml ?? "";
-
-      author.value =
-          htmlDocument.documentElement?.querySelector('.txt1')?.innerText ?? "";
-      src.value =
-          htmlDocument.documentElement?.querySelector('.txt2')?.innerText ?? "";
-      time.value =
-          htmlDocument.documentElement?.querySelector('.txt3')?.innerText ?? "";
-
-      var imgList = news.querySelectorAll('img');
-      var imagesList = <String>[];
-      for (html.Element img in imgList) {
-        var imgSrc =
-            img.getAttribute("data-original") ?? img.getAttribute("src");
-        if (imgSrc != null &&
-            imgSrc.isNotEmpty &&
-            !imgSrc.contains("news_bottom_pic")) {
-          imagesList.add(imgSrc);
-        }
-      }
-      images = imagesList;
+      parseArticle(result.data);
     } catch (e) {
       pageError.value = true;
       errorMsg.value = e.toString();
     } finally {
       pageLoadding.value = false;
     }
+  }
+
+  void parseArticle(String source) {
+    final htmlDocument = html.parse(source);
+    var news = htmlDocument.querySelector('.news_box');
+
+    htmlContent.value = news!.innerHtml;
+
+    author.value = htmlDocument.querySelector('.txt1')?.text ?? "";
+    src.value = htmlDocument.querySelector('.txt2')?.text ?? "";
+    time.value = htmlDocument.querySelector('.txt3')?.text ?? "";
+
+    var imgList = news.querySelectorAll('img');
+    var imagesList = <String>[];
+    for (final img in imgList) {
+      var imgSrc = img.attributes["data-original"] ?? img.attributes["src"];
+      if (imgSrc != null &&
+          imgSrc.isNotEmpty &&
+          !imgSrc.contains("news_bottom_pic")) {
+        imagesList.add(imgSrc);
+      }
+    }
+    images = imagesList;
   }
 
   void loadStat() async {

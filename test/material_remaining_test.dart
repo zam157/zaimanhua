@@ -1,3 +1,4 @@
+import 'package:zai_x/widgets/status/app_error_widget.dart';
 import 'package:zai_x/models/comic/author_model.dart';
 import 'package:zai_x/models/comic/category_comic_model.dart';
 import 'package:zai_x/models/comic/category_filter_model.dart';
@@ -242,6 +243,44 @@ void main() {
     AppI18n.useTraditional = false;
     Get.reset();
   });
+  test('native article rendering preserves metadata and image links', () {
+    final controller = NewsDetailController(newsUrl: '', id: 1);
+    controller.parseArticle('''
+      <div class="txt1"><span>A</span> &amp; B</div>
+      <span class="txt2">source</span><span class="txt3">today</span>
+      <div class="news_box"><p>text</p><img data-original="full" src="thumb">
+        <img src="second"><img src="news_bottom_pic.jpg"></div>
+      <img src="outside">''');
+    expect(controller.author.value, 'A & B');
+    expect(controller.src.value, 'source');
+    expect(controller.time.value, 'today');
+    expect(controller.htmlContent.value, contains('<p>text</p>'));
+    expect(controller.images, ['full', 'second']);
+  });
+
+  testWidgets('error actions fit narrow and wide screens and allow retry',
+      (tester) async {
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    var retries = 0;
+    for (final size in [const Size(320, 480), const Size(1200, 700)]) {
+      await display(
+          tester,
+          Scaffold(
+              body: AppErrorWidget(
+            errorMsg: 'offline',
+            error: StateError('offline'),
+            onRefresh: () => retries++,
+          )),
+          size);
+      expect(find.text('复制详细信息'.i18n), findsOneWidget);
+      final retry = find.text('重试'.i18n);
+      await tester.ensureVisible(retry);
+      await tester.tap(retry);
+      await tester.pumpAndSettle();
+    }
+    expect(retries, 2);
+  });
+
   testWidgets(
       'account, activity, exam and AI result samples adapt to available width',
       (tester) async {
