@@ -5,6 +5,7 @@ import 'package:zai_x/app/i18n.dart';
 import 'package:zai_x/models/comic/comic_topic_model.dart';
 import 'package:zai_x/modules/comic/special/special_list_controller.dart';
 import 'package:zai_x/widgets/net_image.dart';
+import 'package:zai_x/widgets/page_app_bar.dart';
 import 'package:zai_x/widgets/page_grid_view.dart';
 import 'package:material_ui/material_ui.dart' as modern;
 import 'package:zai_x/app/material_region.dart';
@@ -33,7 +34,7 @@ class SpecialListPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text("专题合集".i18n)),
+      appBar: PageAppBar(title: "专题合集".i18n),
       body: MaterialRegion(
           child: LayoutBuilder(
         builder: (context, constraints) => PageGridView(

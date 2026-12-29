@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart' as modern;
 import 'package:zai_x/app/app_style.dart';
 import 'package:zai_x/app/i18n.dart';
 import 'package:zai_x/models/comic/comic_topic_model.dart';
@@ -15,6 +16,7 @@ import 'package:zai_x/services/user_service.dart';
 const _sizes = [Size(360, 800), Size(840, 900), Size(1180, 900), Size(1800, 1329), Size(320, 800)];
 
 Widget _app(Size size, Widget page) => GetMaterialApp(
+      localizationsDelegates: const [modern.GlobalMaterialLocalizations.delegate],
       theme: AppStyle.lightTheme,
       darkTheme: AppStyle.darkTheme,
       themeMode: size.width == 840 ? ThemeMode.dark : ThemeMode.light,
