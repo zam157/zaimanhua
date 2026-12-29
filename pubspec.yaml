@@ -9,7 +9,7 @@ dependencies:
   #图标ICON
   cupertino_icons: ^1.0.5 #Cupertino图标
   remixicon: ^4.9.3 #Remix图标
-  material_ui: ^1.1.1
+  material_ui: ^1.14.0
 
   #框架、工具
   get: ^4.7.3 #状态管理

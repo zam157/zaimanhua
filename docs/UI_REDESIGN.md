@@ -44,6 +44,7 @@
 | 间距和形状 | 4 为基本单位，常用 8、12、16、24。封面圆角 10，面板 16，筛选和选中态遵循 Material 组件形状。阴影仅用于浮层等需要分层的区域 | 复用已有间距常量，逐步收敛重复值 |
 | 状态 | 区分未读、追平、完结、错误和选中。颜色配合文字或图标。普通文本对比度目标至少 4.5∶1，触控目标至少 48×48 逻辑像素 | 业务状态用 ThemeExtension，通用按钮、菜单、输入框先用组件主题 |
 | 操作 | 鼠标悬停、键盘焦点、按下、禁用、加载都有可辨状态。保留 Remix 图标，避免同一动作在不同页混用图形 | [reader_icon_button.dart](../lib/widgets/reader_icon_button.dart)、通用操作组件 |
+| 下拉刷新 | 使用带底色的 48 dp 变形指示器。下拉时随距离变形，松手触发后循环播放，请求完成后缩小收起。系统减少动画时不循环 | 统一使用 [AppRefreshHeader](../lib/widgets/app_refresh_header.dart)，由 EasyRefresh 处理手势，`LoadingIndicator.contained` 负责显示。上拉分页和阅读器章节切换保留专用反馈 |
 | 滚动边界 | Android 普通纵向列表、网格和抽屉滚到两端后随手指小幅移动，松手自然回弹。关闭边缘发光和拉伸，避免叠加两种反馈。墨水屏或系统减少动画时停在边界。iOS 和桌面保留平台滚动习惯 | 继承 [AppScrollBehavior](../lib/app/app_scroll_behavior.dart)。下拉刷新和加载更多由 EasyRefresh 管理，横向切页、图片预览和阅读器保留各自的手势 |
 | 动效 | 普通控件 120–200 ms，阅读器双击保留 320 ms。电子墨水屏和系统减少动画设置下禁用非必要过渡 | 主题及现有阅读器动效开关 |
 
@@ -53,7 +54,7 @@
 
 ## 3. material_ui 迁移路线
 
-v2.6.0 通过 flutter_smart_dialog 间接锁定 material_ui 1.1.1，试点分支已将同一版本声明为直接依赖。应用入口是 [GetMaterialApp](../lib/main.dart)，宿主两套主题显式关闭 Material 3。改版前 lib 中有 126 个文件引用 flutter/material.dart。切换宿主前仍需验证第三方组件、GetX 和新版组件能否共享主题、本地化及弹层。
+改版分支直接依赖 material_ui ^1.14.0，下拉刷新使用该版本新增的 LoadingIndicator，要求 Flutter 3.47 和 Dart 3.13 或更高版本。应用入口是 [GetMaterialApp](../lib/main.dart)，宿主两套主题显式关闭 Material 3。改版前 lib 中有 126 个文件引用 flutter/material.dart。切换宿主前仍需验证第三方组件、GetX 和新版组件能否共享主题、本地化及弹层。
 
 1. **独立验证入口**。把 material_ui 声明为直接依赖，先验证现有锁定版本和本地、发版 Flutter SDK。用独立预览入口建立新版 MaterialApp、主题和本地化，渲染一组书架组件。保留生产入口。参考 [官方迁移说明](https://pub.dev/packages/material_ui)。
 2. **验证新旧边界**。当前 GetX 仍使用旧 Material 类型。分别验证主题切换、zh_CN / zh_TW、SmartDialog、弹出菜单、Get.back、内容子导航和全屏阅读器返回。官方 MaterialUiCompatibilityBridge 用于新版主题向旧组件传递主题和本地化，不能直接把新版 ThemeData 传给旧 GetMaterialApp。先验证旧宿主中显式提供新版主题与本地化的区域；若弹层脱离主题范围，保留预览入口，先解决宿主集成。

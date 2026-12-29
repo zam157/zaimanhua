@@ -1,4 +1,5 @@
 import 'package:easy_refresh/easy_refresh.dart';
+import 'package:zai_x/widgets/app_refresh_header.dart';
 import 'package:flutter/material.dart';
 import 'package:zai_x/app/controller/base_controller.dart';
 import 'package:zai_x/widgets/status/app_empty_widget.dart';
@@ -39,7 +40,7 @@ class PageGridView extends StatelessWidget {
       () => Stack(
         children: [
           EasyRefresh(
-            header: const MaterialHeader(),
+            header: const AppRefreshHeader(),
             footer: loadMore
                 ? const MaterialFooter(
                     clamping: false, infiniteOffset: 70, triggerOffset: 70)

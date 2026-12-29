@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:battery_plus/battery_plus.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:easy_refresh/easy_refresh.dart';
+import 'package:zai_x/widgets/app_refresh_header.dart';
 import 'package:extended_image/extended_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -540,7 +541,7 @@ class ComicReaderController extends BaseController with WidgetsBindingObserver {
   }
 
   /// 加载吐槽、观点
-  void loadViewPoints() async {
+  Future<void> loadViewPoints() async {
     if (!supportsComments) return;
     try {
       viewPoints.clear();
@@ -860,10 +861,8 @@ class ComicReaderController extends BaseController with WidgetsBindingObserver {
             ),
             Expanded(
               child: EasyRefresh(
-                header: const MaterialHeader(),
-                onRefresh: () async {
-                  loadViewPoints();
-                },
+                header: const AppRefreshHeader(),
+                onRefresh: loadViewPoints,
                 child: Obx(
                   () => settings.comicReaderOldViewPoint.value
                       ? SingleChildScrollView(

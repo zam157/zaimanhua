@@ -1,4 +1,5 @@
 import 'package:easy_refresh/easy_refresh.dart';
+import 'package:zai_x/widgets/app_refresh_header.dart';
 import 'package:flutter/material.dart';
 import 'package:zai_x/routes/app_navigator.dart';
 
@@ -17,7 +18,7 @@ class NovelDownloadedView extends StatelessWidget {
       () => Stack(
         children: [
           EasyRefresh(
-            header: const MaterialHeader(),
+            header: const AppRefreshHeader(),
             onRefresh: () async {
               NovelDownloadService.instance.updateDownlaoded();
             },

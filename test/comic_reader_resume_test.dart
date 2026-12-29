@@ -408,7 +408,7 @@ class _Reader extends ComicReaderController {
   int? lastJump;
 
   @override
-  void loadViewPoints() {}
+  Future<void> loadViewPoints() async {}
 
   @override
   void setShowControls() {}

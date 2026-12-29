@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:easy_refresh/easy_refresh.dart';
+import 'package:zai_x/widgets/app_refresh_header.dart';
 import 'package:get/get.dart';
 import 'package:remixicon/remixicon.dart';
 import 'package:zai_x/app/i18n.dart';
@@ -34,7 +36,8 @@ class UserLevelPage extends StatelessWidget {
         if (info == null) {
           return const AppLoaddingWidget();
         }
-        return RefreshIndicator(
+        return EasyRefresh(
+          header: const AppRefreshHeader(),
           onRefresh: controller.load,
           child: LayoutBuilder(builder: (context, constraints) {
             final inset = constraints.maxWidth > 760

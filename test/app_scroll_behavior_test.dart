@@ -1,4 +1,8 @@
+import 'dart:async';
+
 import 'package:easy_refresh/easy_refresh.dart';
+import 'package:material_ui/material_ui.dart' as modern;
+import 'package:zai_x/widgets/app_refresh_header.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -74,16 +78,47 @@ void main() {
     expect(physics(), isA<BouncingScrollPhysics>());
   });
 
+  testWidgets('Short pulls cancel without refreshing in dark mode',
+      (tester) async {
+    var refreshes = 0;
+    await tester.pumpWidget(app(
+        Theme(
+          data: AppStyle.darkTheme,
+          child: EasyRefresh(
+            header: const AppRefreshHeader(),
+            onRefresh: () async {
+              refreshes++;
+            },
+            child: ListView(children: const [SizedBox(height: 60)]),
+          ),
+        ),
+        reduce: true));
+    final gesture = await tester.startGesture(const Offset(100, 80));
+    await gesture.moveBy(const Offset(0, 30));
+    await gesture.moveBy(const Offset(0, 40));
+    await tester.pump();
+    final indicator = find.byType(modern.LoadingIndicator);
+    expect(
+        modern.Theme.of(tester.element(indicator)).brightness, Brightness.dark);
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(refreshes, 0);
+    expect(indicator, findsNothing);
+  });
+
   testWidgets('EasyRefresh still owns the refresh and load gestures',
       (tester) async {
+    final pending = Completer<void>();
+    final indicator = find.byType(modern.LoadingIndicator);
     var refreshes = 0, loads = 0;
     final controller = ScrollController();
     addTearDown(controller.dispose);
     await tester.pumpWidget(app(EasyRefresh(
-        header: const MaterialHeader(),
+        header: const AppRefreshHeader(),
         footer: const MaterialFooter(clamping: false),
         onRefresh: () async {
           refreshes++;
+          await pending.future;
         },
         onLoad: () async {
           loads++;
@@ -92,8 +127,26 @@ void main() {
             controller: controller,
             children: const [SizedBox(height: 1800)]))));
     await tester.pumpAndSettle();
-    await tester.drag(find.byType(ListView), const Offset(0, 450));
+    expect(indicator, findsNothing);
+    final drag = await tester.startGesture(const Offset(150, 50));
+    await drag.moveBy(const Offset(0, 30));
+    await drag.moveBy(const Offset(0, 60));
+    await tester.pump();
+    expect(tester.widget<modern.LoadingIndicator>(indicator).value,
+        allOf(greaterThan(0), lessThan(1)));
+    expect(tester.getSize(indicator), const Size.square(48));
+    expect(refreshes, 0);
+    await drag.moveBy(const Offset(0, 360));
+    await tester.pump();
+    expect(tester.widget<modern.LoadingIndicator>(indicator).value, 1);
+    await drag.up();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump();
+    expect(tester.widget<modern.LoadingIndicator>(indicator).value, isNull);
+    pending.complete();
     await tester.pumpAndSettle();
+    expect(indicator, findsNothing);
     expect(refreshes, 1);
     controller.jumpTo(controller.position.maxScrollExtent);
     await tester.pumpAndSettle();

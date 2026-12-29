@@ -1,4 +1,5 @@
 import 'package:easy_refresh/easy_refresh.dart';
+import 'package:zai_x/widgets/app_refresh_header.dart';
 import 'package:flutter/material.dart' as host;
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
@@ -76,7 +77,7 @@ class WorkDetail extends StatelessWidget {
                   ],
                 ]);
             return EasyRefresh(
-                header: const MaterialHeader(),
+                header: const AppRefreshHeader(),
                 onRefresh: onRefresh,
                 child: ListView(
                   padding: EdgeInsets.fromLTRB(inset, 12, inset, 32),

@@ -1,4 +1,5 @@
 import 'package:easy_refresh/easy_refresh.dart';
+import 'package:zai_x/widgets/app_refresh_header.dart';
 import 'package:flutter/material.dart';
 import 'package:zai_x/app/app_style.dart';
 import 'package:zai_x/models/comic/detail_info.dart';
@@ -35,7 +36,7 @@ class ComicSelectChapterPage extends StatelessWidget {
       body: Stack(
         children: [
           EasyRefresh(
-            header: const MaterialHeader(),
+            header: const AppRefreshHeader(),
             onRefresh: controller.loadDetail,
             child: _buildVolumes(),
           ),
