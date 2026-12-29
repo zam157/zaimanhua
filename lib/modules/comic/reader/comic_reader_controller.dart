@@ -31,6 +31,7 @@ import 'package:get/get.dart';
 import 'package:preload_page_view/preload_page_view.dart';
 import 'package:remixicon/remixicon.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
+import 'package:zai_x/widgets/reader_directory.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 import 'package:zai_x/app/i18n.dart';
 import 'comic_reader_source.dart';
@@ -571,69 +572,21 @@ class ComicReaderController extends BaseController with WidgetsBindingObserver {
   }
 
   /// 显示目录
-  void showMenu() async {
+  void showMenu() {
     setShowControls();
-    showModalBottomSheet(
-      context: Get.context!,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(12),
-          topRight: Radius.circular(12),
-        ),
-      ),
-      constraints: const BoxConstraints(
-        maxWidth: 500,
-      ),
-      backgroundColor: AppStyle.darkTheme.scaffoldBackgroundColor,
-      builder: (context) => Theme(
-        data: AppStyle.darkTheme,
-        child: Column(
-          children: [
-            ListTile(
-              title: Text("目录(${chapters.length})".i18n),
-              trailing: IconButton(
-                onPressed: Get.back,
-                icon: const Icon(Icons.close),
-              ),
-              contentPadding: AppStyle.edgeInsetsL12,
-            ),
-            Divider(
-              height: 1.0,
-              color: Colors.grey.withValues(alpha: .2),
-            ),
-            Expanded(
-              child: ScrollablePositionedList.separated(
-                initialScrollIndex: chapterIndex.value,
-                itemCount: chapters.length,
-                separatorBuilder: (_, i) => Divider(
-                  indent: 12,
-                  endIndent: 12,
-                  height: 1.0,
-                  color: Colors.grey.withValues(alpha: .2),
-                ),
-                itemBuilder: (_, i) {
-                  var item = chapters[i];
-                  return ListTile(
-                    selected: i == chapterIndex.value,
-                    title: Text(item.chapterTitle.i18n),
-                    subtitle: item.updateTime != 0
-                        ? Text(
-                            "更新于${Utils.formatTimestampToDate(item.updateTime)}"
-                                .i18n)
-                        : null,
-                    onTap: () {
-                      chapterIndex.value = i;
-                      loadDetail();
-                      Get.back();
-                    },
-                  );
-                },
-              ),
-            ),
-          ],
-        ),
-      ),
-      routeSettings: const RouteSettings(name: "/modalBottomSheet"),
+    showReaderDirectory(
+      Get.context!,
+      count: chapters.length,
+      current: chapterIndex.value,
+      title: (i) => chapters[i].chapterTitle.i18n,
+      subtitle: (i) => chapters[i].updateTime == 0
+          ? null
+          : "更新于${Utils.formatTimestampToDate(chapters[i].updateTime)}".i18n,
+      onSelect: (i) {
+        if (isClosed) return;
+        chapterIndex.value = i;
+        loadDetail();
+      },
     );
   }
 

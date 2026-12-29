@@ -16,7 +16,7 @@ import 'package:zai_x/modules/novel/reader/novel_reader_controller.dart';
 import 'package:zai_x/widgets/custom_header.dart';
 import 'package:zai_x/widgets/local_image.dart';
 import 'package:zai_x/widgets/net_image.dart';
-import 'package:zai_x/widgets/reader_icon_button.dart';
+import 'package:zai_x/widgets/reader_controls.dart';
 import 'package:zai_x/widgets/status/app_error_widget.dart';
 import 'package:zai_x/widgets/status/app_loadding_widget.dart';
 import 'package:get/get.dart';
@@ -135,102 +135,20 @@ class NovelReaderPage extends GetView<NovelReaderController> {
                   ),
                 ),
                 buildBottomStatus(),
-                //顶部
-                Obx(
-                  () => AnimatedPositioned(
-                    top: controller.showControls.value
-                        ? 0
-                        : -(48 + AppStyle.statusBarHeight),
-                    left: 0,
-                    right: 0,
-                    duration: controller.settings.eInkMode.value
-                        ? Duration.zero
-                        : const Duration(milliseconds: 100),
-                    child: Container(
-                      color: AppStyle.darkTheme.cardColor,
-                      height: 48 + AppStyle.statusBarHeight,
-                      padding: EdgeInsets.only(top: AppStyle.statusBarHeight),
-                      child: Row(
-                        children: [
-                          ReaderIconButton(
-                            onPressed: Get.back,
-                            icon: const Icon(Icons.arrow_back),
-                          ),
-                          AppStyle.hGap12,
-                          Expanded(
-                            child: Text(
-                              controller.chapters[controller.chapterIndex.value]
-                                  .chapterName,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-                //底部
-                Obx(
-                  () => AnimatedPositioned(
-                    bottom: controller.showControls.value
-                        ? 0
-                        : -(104 + AppStyle.bottomBarHeight),
-                    left: 0,
-                    right: 0,
-                    duration: controller.settings.eInkMode.value
-                        ? Duration.zero
-                        : const Duration(milliseconds: 100),
-                    child: Container(
-                      color: AppStyle.darkTheme.cardColor,
-                      height: 104 + AppStyle.bottomBarHeight,
-                      padding:
-                          EdgeInsets.only(bottom: AppStyle.bottomBarHeight),
-                      alignment: Alignment.center,
-                      child: Container(
-                        constraints: const BoxConstraints(
-                          maxWidth: 500,
-                        ),
-                        child: Column(
-                          children: [
-                            buildSilderBar(),
-                            Material(
-                              color: AppStyle.darkTheme.cardColor,
-                              child: Row(
-                                children: [
-                                  Expanded(
-                                    child: ReaderIconButton(
-                                      onPressed: controller.forwardChapter,
-                                      icon: const Icon(Remix.skip_back_line),
-                                    ),
-                                  ),
-                                  Expanded(
-                                    child: ReaderIconButton(
-                                      onPressed: controller.showMenu,
-                                      icon: const Icon(Remix.file_list_line),
-                                    ),
-                                  ),
-                                  Expanded(
-                                    child: ReaderIconButton(
-                                      onPressed: controller.showSettings,
-                                      icon: const Icon(Remix.settings_line),
-                                    ),
-                                  ),
-                                  Expanded(
-                                    child: ReaderIconButton(
-                                      onPressed: controller.nextChapter,
-                                      icon: const Icon(Remix.skip_forward_line),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
+                Obx(() {
+                  final index = controller.chapterIndex.value;
+                  return ReaderControls(
+                    visible: controller.showControls.value,
+                    reduceMotion: controller.settings.eInkMode.value,
+                    title: controller.chapters[index].chapterName.i18n,
+                    onBack: Get.back,
+                    previous: controller.forwardChapter,
+                    next: controller.nextChapter,
+                    directory: controller.showMenu,
+                    settings: controller.showSettings,
+                    progress: Obx(_progress),
+                  );
+                }),
               ],
             )),
           ),
@@ -477,65 +395,22 @@ class NovelReaderPage extends GetView<NovelReaderController> {
     );
   }
 
-  Widget buildSilderBar() {
+  Widget _progress() {
     if (controller.direction.value == ReaderDirection.kUpToDown) {
-      return Obx(
-        () {
-          var value = controller.progress.value;
-          var max = 1.0;
-          if (value > max) {
-            return const SizedBox(
-              height: 48,
-            );
+      return ReaderProgress(
+        value: controller.progress.value,
+        onChanged: (value) {
+          final scroll = controller.scrollController;
+          if (scroll.hasClients) {
+            scroll.jumpTo(scroll.position.maxScrollExtent * value);
           }
-          return SizedBox(
-            height: 48,
-            child: Row(
-              children: [
-                Expanded(
-                  child: Slider(
-                    value: value,
-                    max: max,
-                    onChanged: (e) {
-                      controller.scrollController.jumpTo(
-                        controller.scrollController.position.maxScrollExtent *
-                            e,
-                      );
-                    },
-                  ),
-                ),
-              ],
-            ),
-          );
         },
       );
     }
-    return Obx(
-      () {
-        var value = controller.currentIndex.value + 1.0;
-        var max = controller.maxPage.value;
-        if (value > max) {
-          return const SizedBox(
-            height: 48,
-          );
-        }
-        return SizedBox(
-          height: 48,
-          child: Row(
-            children: [
-              Expanded(
-                child: Slider(
-                  value: value,
-                  max: max.toDouble(),
-                  onChanged: (e) {
-                    controller.jumpToPage((e - 1).toInt());
-                  },
-                ),
-              ),
-            ],
-          ),
-        );
-      },
+    return ReaderProgress(
+      value: controller.currentIndex.value.toDouble(),
+      pages: controller.maxPage.value,
+      onChanged: (value) => controller.jumpToPage(value.round()),
     );
   }
 

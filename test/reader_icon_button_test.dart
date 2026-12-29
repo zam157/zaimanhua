@@ -4,6 +4,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' as modern;
 import 'package:zai_x/widgets/reader_icon_button.dart';
 
 void main() {
@@ -14,26 +15,31 @@ void main() {
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
     await mouse.addPointer(location: Offset.zero);
     addTearDown(mouse.removePointer);
-    for (final density in [VisualDensity.compact, VisualDensity.standard]) {
+    for (final density in [
+      modern.VisualDensity.compact,
+      modern.VisualDensity.standard
+    ]) {
       await tester.pumpWidget(MaterialApp(
-        theme: ThemeData(
-          useMaterial3: false,
-          hoverColor: Colors.white,
-          visualDensity: density,
-        ),
+        localizationsDelegates: const [
+          modern.GlobalMaterialLocalizations.delegate
+        ],
         home: Center(
           child: RepaintBoundary(
             key: key,
-            child: Material(
-              color: Colors.black,
-              child: SizedBox(
-                width: 100,
-                child: ReaderIconButton(
-                  onPressed: () => presses++,
-                  icon: const SizedBox.square(dimension: 24),
-                ),
-              ),
-            ),
+            child: modern.Theme(
+                data: modern.ThemeData(
+                    hoverColor: Colors.white, visualDensity: density),
+                child: modern.Material(
+                  color: Colors.black,
+                  child: SizedBox(
+                    width: 100,
+                    child: ReaderIconButton(
+                      tooltip: '上一章',
+                      onPressed: () => presses++,
+                      icon: const SizedBox.square(dimension: 24),
+                    ),
+                  ),
+                )),
           ),
         ),
       ));
@@ -51,7 +57,7 @@ void main() {
         expect(red(x, y - 15), 255);
         expect(red(x, 0), 0);
         expect(red(x, image.height - 1), 0);
-        expect(red(x + 20, y), 0);
+        expect(red(x + 21, y), 0);
         image.dispose();
       });
       await mouse.moveTo(Offset.zero);

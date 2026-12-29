@@ -27,7 +27,7 @@ import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:html_unescape/html_unescape.dart';
 import 'package:remixicon/remixicon.dart';
-import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
+import 'package:zai_x/widgets/reader_directory.dart';
 
 // ignore: depend_on_referenced_packages
 import 'package:path/path.dart' as p;
@@ -826,64 +826,18 @@ class NovelReaderController extends BaseController {
   /// 显示目录
   void showMenu() {
     setShowControls();
-    showModalBottomSheet(
-      context: Get.context!,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(12),
-          topRight: Radius.circular(12),
-        ),
-      ),
-      constraints: const BoxConstraints(
-        maxWidth: 500,
-      ),
-      backgroundColor: AppStyle.darkTheme.scaffoldBackgroundColor,
-      builder: (context) => Theme(
-        data: AppStyle.darkTheme,
-        child: Column(
-          children: [
-            ListTile(
-              title: Text("目录(${chapters.length})".i18n),
-              trailing: IconButton(
-                onPressed: Get.back,
-                icon: const Icon(Icons.close),
-              ),
-              contentPadding: AppStyle.edgeInsetsL12,
-            ),
-            Divider(
-              height: 1.0,
-              color: Colors.grey.withValues(alpha: .2),
-            ),
-            Expanded(
-              child: ScrollablePositionedList.separated(
-                initialScrollIndex: chapterIndex.value,
-                itemCount: chapters.length,
-                separatorBuilder: (_, i) => Divider(
-                  indent: 12,
-                  endIndent: 12,
-                  height: 1.0,
-                  color: Colors.grey.withValues(alpha: .2),
-                ),
-                itemBuilder: (_, i) {
-                  var item = chapters[i];
-                  return ListTile(
-                    selected: i == chapterIndex.value,
-                    title: Text(item.chapterName.i18n),
-                    subtitle: Text(item.volumeName.i18n),
-                    onTap: () {
-                      uploadHistory();
-                      chapterIndex.value = i;
-                      loadContent();
-                      Get.back();
-                    },
-                  );
-                },
-              ),
-            ),
-          ],
-        ),
-      ),
-      routeSettings: const RouteSettings(name: "/modalBottomSheet"),
+    showReaderDirectory(
+      Get.context!,
+      count: chapters.length,
+      current: chapterIndex.value,
+      title: (i) => chapters[i].chapterName.i18n,
+      subtitle: (i) => chapters[i].volumeName.i18n,
+      onSelect: (i) {
+        if (isClosed) return;
+        uploadHistory();
+        chapterIndex.value = i;
+        loadContent();
+      },
     );
   }
 

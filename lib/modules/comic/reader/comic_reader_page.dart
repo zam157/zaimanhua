@@ -16,7 +16,7 @@ import 'package:zai_x/widgets/custom_header.dart';
 import 'package:zai_x/widgets/chapter_swipe_boundary.dart';
 import 'package:zai_x/widgets/local_image.dart';
 import 'package:zai_x/widgets/net_image.dart';
-import 'package:zai_x/widgets/reader_icon_button.dart';
+import 'package:zai_x/widgets/reader_controls.dart';
 import 'package:zai_x/widgets/status/app_error_widget.dart';
 import 'package:zai_x/widgets/status/app_loadding_widget.dart';
 import 'package:get/get.dart';
@@ -122,134 +122,28 @@ class ComicReaderPage extends GetView<ComicReaderController> {
                   ),
                 ),
               ),
-              //顶部
-              Obx(
-                () => AnimatedPositioned(
-                  top: controller.showControls.value
-                      ? 0
-                      : -(48 + AppStyle.statusBarHeight),
-                  left: 0,
-                  right: 0,
-                  duration: controller.settings.eInkMode.value
-                      ? Duration.zero
-                      : const Duration(milliseconds: 100),
-                  child: Container(
-                    color: AppStyle.darkTheme.cardColor,
-                    height: 48 + AppStyle.statusBarHeight,
-                    padding: EdgeInsets.only(top: AppStyle.statusBarHeight),
-                    child: Row(
-                      children: [
-                        ReaderIconButton(
-                          onPressed: Get.back,
-                          icon: const Icon(Icons.arrow_back),
-                        ),
-                        AppStyle.hGap12,
-                        if (controller.externalSource != null)
-                          Obx(() => ReaderIconButton(
-                                tooltip: '收藏'.i18n,
-                                onPressed:
-                                    controller.externalSource!.toggleFavorite,
-                                icon: Icon(
-                                    controller.externalSource!.favorite.value
-                                        ? Icons.bookmark
-                                        : Icons.bookmark_border),
-                              )),
-                        Expanded(
-                          child: Obx(
-                            () => Text(
-                              controller.chapters[controller.chapterIndex.value]
-                                  .chapterTitle,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              //底部
-              Obx(
-                () => AnimatedPositioned(
-                  bottom: controller.showControls.value
-                      ? 0
-                      : -(104 + AppStyle.bottomBarHeight),
-                  left: 0,
-                  right: 0,
-                  duration: controller.settings.eInkMode.value
-                      ? Duration.zero
-                      : const Duration(milliseconds: 100),
-                  child: Container(
-                    color: AppStyle.darkTheme.cardColor,
-                    height: 104 + AppStyle.bottomBarHeight,
-                    padding: EdgeInsets.only(bottom: AppStyle.bottomBarHeight),
-                    alignment: Alignment.center,
-                    child: Container(
-                      constraints: const BoxConstraints(
-                        maxWidth: 500,
-                      ),
-                      child: Column(
-                        children: [
-                          buildSilderBar(),
-                          Material(
-                            color: AppStyle.darkTheme.cardColor,
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: ReaderIconButton(
-                                    onPressed: controller.forwardChapter,
-                                    icon: const Icon(Remix.skip_back_line),
-                                  ),
-                                ),
-                                Obx(
-                                  () => Visibility(
-                                    visible: controller.settings
-                                            .comicReaderShowViewPoint.value &&
-                                        controller.supportsComments,
-                                    child: Expanded(
-                                      child: ReaderIconButton(
-                                        onPressed: controller.showComment,
-                                        icon: Badge(
-                                          label: Text(
-                                            "${controller.viewPoints.length}",
-                                            style: const TextStyle(
-                                                color: Colors.white),
-                                          ),
-                                          child: const Icon(
-                                              Remix.chat_smile_2_line),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                Expanded(
-                                  child: ReaderIconButton(
-                                    onPressed: controller.showMenu,
-                                    icon: const Icon(Remix.file_list_line),
-                                  ),
-                                ),
-                                Expanded(
-                                  child: ReaderIconButton(
-                                    onPressed: controller.showSettings,
-                                    icon: const Icon(Remix.settings_line),
-                                  ),
-                                ),
-                                Expanded(
-                                  child: ReaderIconButton(
-                                    onPressed: controller.nextChapter,
-                                    icon: const Icon(Remix.skip_forward_line),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
+              Obx(() {
+                final index = controller.chapterIndex.value;
+                final source = controller.externalSource;
+                final showComments =
+                    controller.settings.comicReaderShowViewPoint.value &&
+                        controller.supportsComments;
+                return ReaderControls(
+                  visible: controller.showControls.value,
+                  reduceMotion: controller.settings.eInkMode.value,
+                  title: controller.chapters[index].chapterTitle.i18n,
+                  onBack: Get.back,
+                  previous: controller.forwardChapter,
+                  next: controller.nextChapter,
+                  directory: controller.showMenu,
+                  settings: controller.showSettings,
+                  favorite: source?.favorite.value,
+                  toggleFavorite: source?.toggleFavorite,
+                  comments: showComments ? controller.showComment : null,
+                  commentCount: showComments ? controller.viewPoints.length : 0,
+                  progress: Obx(_progress),
+                );
+              }),
             ],
           )),
         ),
@@ -527,33 +421,14 @@ class ComicReaderPage extends GetView<ComicReaderController> {
     );
   }
 
-  Widget buildSilderBar() {
-    return Obx(
-      () {
-        var value = controller.currentIndex.value + 1.0;
-        var max = controller.detail.value.pageUrls.length.toDouble();
-        if (value > max) {
-          return const SizedBox(
-            height: 48,
-          );
-        }
-        return SizedBox(
-          height: 48,
-          child: Row(
-            children: [
-              Expanded(
-                child: Slider(
-                  value: value,
-                  max: max,
-                  onChanged: (e) {
-                    controller.jumpToPage((e - 1).toInt());
-                  },
-                ),
-              ),
-            ],
-          ),
-        );
-      },
+  Widget _progress() {
+    final total = controller.detail.value.pageUrls.length;
+    final index = controller.currentIndex.value;
+    return ReaderProgress(
+      value: index.toDouble(),
+      pages: total,
+      pageLabel: index >= 0 && index < total ? buildPageLabel() : null,
+      onChanged: (value) => controller.jumpToPage(value.round()),
     );
   }
 

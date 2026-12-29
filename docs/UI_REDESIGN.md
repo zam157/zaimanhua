@@ -72,6 +72,12 @@
 - 第三批覆盖登录、设置和画廊列表。设置按任务分组，下载数量保留 0 表示无限制的约定，清理缓存前须确认。画廊保留独立书架、浏览记录和隐藏入口。阅读器仍归第四阶段。
 - 用 `flutter test --dart-define=ACTIVITY_PREVIEW=true test/material_activity_test.dart test/material_preferences_test.dart test/hitomi_page_test.dart` 生成离线预览。检查键盘上方的登录按钮、字号和行距、字体选择、缓存确认、分类筛选及隐藏入口。真实登录、系统通知和真实文件清理须另行验证。
 
+### 阅读器进度
+
+- 第四阶段首批覆盖漫画、外部源与轻小说的[上下工具栏和进度](../lib/widgets/reader_controls.dart)、[章节目录](../lib/widgets/reader_directory.dart)。保留深色工具栏、小说正文主题及各阅读模式的手势。横屏短窗口压缩顶部高度，底部操作区最大宽度为 640，按钮整格可点。
+- 分页模式从第一页到末页，双页显示页码范围，纵向小说显示百分比。目录进入时定位当前章节，漫画显示更新时间，小说显示卷名。
+- 运行 `flutter test --dart-define=READER_PREVIEW=true test/reader_controls_test.dart`，检查 `build/reader-phone.png`、`build/reader-chapters.png`。预览使用纯色背景，实际阅读内容与设置面板单独验证。下一批处理阅读设置面板。
+
 ## 4. 分阶段交付
 
 | 阶段 | 交付范围 | 进入下一阶段的条件 |
