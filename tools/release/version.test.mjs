@@ -1,6 +1,19 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {bump, checkRelease} from './version.mjs';
+import {betaVersion, bump, checkRelease} from './version.mjs';
+
+test('beta APKs can be replaced by the original stable APK', () => {
+  const base = '2.6.0+24102';
+  for (const n of [1, 2, 11]) {
+    const name = '2.7.0-beta.' + n;
+    assert.equal(betaVersion(base, 'v' + name, base), name + '+24102');
+  }
+  for (const tag of ['v2.6.0-beta.1', 'v2.7.0-beta.0', 'v2.7.0-beta.01', 'v2.7.0']) {
+    assert.throws(() => betaVersion(base, tag, base));
+  }
+  assert.throws(() => betaVersion('2.6.0+24103', 'v2.7.0-beta.1', base));
+  assert.equal(bump(base, 'minor'), '2.7.0+24103');
+});
 
 test('stable releases reset lower components and increment Android build number', () => {
   for (const [mode, name] of [['patch','2.4.2'], ['minor','2.5.0'], ['major','3.0.0']]) {
