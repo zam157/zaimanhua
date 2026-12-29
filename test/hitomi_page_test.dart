@@ -1,4 +1,7 @@
+import 'activity_preview.dart';
+import 'package:zai_x/app/app_style.dart';
 import 'dart:io';
+import 'package:material_ui/material_ui.dart' as modern;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
@@ -36,15 +39,25 @@ void main() {
       }, favorite: true);
     });
     var hidden = false;
-    for (final width in [360.0, 1000.0]) {
+    for (final width in [320.0, 360.0, 1000.0]) {
+      await preparePreview(tester);
       final source = _Source();
       await tester.binding.setSurfaceSize(Size(width, 850));
       await tester.pumpWidget(MaterialApp(
+          localizationsDelegates: const [
+            modern.GlobalMaterialLocalizations.delegate
+          ],
+          theme: width >= 1000 ? AppStyle.darkTheme : AppStyle.lightTheme,
+          builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                  textScaler: TextScaler.linear(width == 320 ? 1.8 : 1)),
+              child: RepaintBoundary(key: previewKey, child: child!)),
           home: HitomiPage(
               source: source,
               library: Future.value(library),
               onHide: () => hidden = true)));
       await tester.pumpAndSettle();
+      await capturePreview(tester, 'gallery', width);
       // The hidden source keeps a neutral name in the visible UI.
       expect(find.text('画廊'), findsOneWidget);
       expect(find.textContaining('Hitomi'), findsNothing);
@@ -60,6 +73,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Saved comic'), findsOneWidget);
       expect(find.text('全部标签'), findsOneWidget);
+      await tester.ensureVisible(find.text('浏览记录'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('浏览记录'));
       await tester.pumpAndSettle();
       expect(find.text('暂无记录'), findsOneWidget);

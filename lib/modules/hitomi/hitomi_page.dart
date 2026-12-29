@@ -1,4 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' as host;
+import 'package:material_ui/material_ui.dart';
+import 'package:zai_x/app/material_region.dart';
+import 'package:zai_x/widgets/tab_appbar.dart';
+import 'package:zai_x/app/app_style.dart';
 import 'hitomi_reader.dart';
 import 'package:get/get.dart';
 import 'package:zai_x/services/local_storage_service.dart';
@@ -37,57 +41,61 @@ class _HitomiPageState extends State<HitomiPage> {
 
   Future<void> recentFilters() async {
     final entries = filterHistory?.read() ?? [];
-    final choice = await showModalBottomSheet<Map<String, dynamic>>(
+    final choice = await host.showModalBottomSheet<Map<String, dynamic>>(
       context: context,
       isScrollControlled: true,
+      showDragHandle: true,
       useSafeArea: true,
-      builder: (context) => SafeArea(
-          child: SizedBox(
-              height: MediaQuery.sizeOf(context).height * .65,
-              child: Column(children: [
-                ListTile(
-                    title: Text('最近筛选'.i18n),
-                    trailing: TextButton(
-                        onPressed: () async {
-                          await filterHistory?.clear();
-                          if (context.mounted) Navigator.pop(context);
-                        },
-                        child: Text('清空'.i18n))),
-                if (entries.isEmpty)
-                  Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Text('暂无记录'.i18n)),
-                Expanded(
-                    child: ListView.builder(
-                        itemCount: entries.length,
-                        itemBuilder: (context, i) {
-                          final e = entries[i];
-                          final tags = (e['tags'] as List).cast<String>();
-                          final languageName = {
-                                'chinese': '中文',
-                                'japanese': '日本語',
-                                'english': 'English',
-                                'all': '全部语言'
-                              }[e['language']] ??
-                              e['language'].toString();
-                          return ListTile(
-                              title: Text(
-                                  [
-                                    if (e['query'] != '') e['query'] as String,
-                                    ...tags,
-                                    if (e['query'] == '' && tags.isEmpty)
-                                      (HitomiSource.categories[e['category']] ??
-                                              '')
-                                          .i18n
-                                  ].join(' · '),
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis),
-                              subtitle: Text(
-                                  '${(HitomiSource.categories[e['category']] ?? '').i18n} · ${languageName.i18n}'),
-                              trailing: const Icon(Icons.chevron_right),
-                              onTap: () => Navigator.pop(context, e));
-                        })),
-              ]))),
+      builder: (context) => MaterialRegion(
+          child: SafeArea(
+              child: SizedBox(
+                  height: MediaQuery.sizeOf(context).height * .65,
+                  child: Column(children: [
+                    ListTile(
+                        title: Text('最近筛选'.i18n),
+                        trailing: TextButton(
+                            onPressed: () async {
+                              await filterHistory?.clear();
+                              if (context.mounted) Navigator.pop(context);
+                            },
+                            child: Text('清空'.i18n))),
+                    if (entries.isEmpty)
+                      Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Text('暂无记录'.i18n)),
+                    Expanded(
+                        child: ListView.builder(
+                            itemCount: entries.length,
+                            itemBuilder: (context, i) {
+                              final e = entries[i];
+                              final tags = (e['tags'] as List).cast<String>();
+                              final languageName = {
+                                    'chinese': '中文',
+                                    'japanese': '日本語',
+                                    'english': 'English',
+                                    'all': '全部语言'
+                                  }[e['language']] ??
+                                  e['language'].toString();
+                              return ListTile(
+                                  title: Text(
+                                      [
+                                        if (e['query'] != '')
+                                          e['query'] as String,
+                                        ...tags,
+                                        if (e['query'] == '' && tags.isEmpty)
+                                          (HitomiSource.categories[
+                                                      e['category']] ??
+                                                  '')
+                                              .i18n
+                                      ].join(' · '),
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis),
+                                  subtitle: Text(
+                                      '${(HitomiSource.categories[e['category']] ?? '').i18n} · ${languageName.i18n}'),
+                                  trailing: const Icon(Icons.chevron_right),
+                                  onTap: () => Navigator.pop(context, e));
+                            })),
+                  ])))),
     );
     if (!mounted || choice == null) return;
     query.text = choice['query'] as String;
@@ -98,9 +106,10 @@ class _HitomiPageState extends State<HitomiPage> {
   }
 
   Future<void> chooseTags() async {
-    final result = await showModalBottomSheet<List<String>>(
+    final result = await host.showModalBottomSheet<List<String>>(
       context: context,
       isScrollControlled: true,
+      showDragHandle: true,
       useSafeArea: true,
       builder: (context) => SizedBox(
           height: MediaQuery.sizeOf(context).height * .9,
@@ -206,51 +215,189 @@ class _HitomiPageState extends State<HitomiPage> {
       if (mounted) setState(() {});
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('加载失败，请重试'.i18n)));
+        host.ScaffoldMessenger.of(context)
+            .showSnackBar(host.SnackBar(content: Text('加载失败，请重试'.i18n)));
       }
     }
   }
 
-  Widget grid(List<Map> items) => LayoutBuilder(
-      builder: (context, box) => GridView.builder(
+  Widget grid(List<Map> items) => LayoutBuilder(builder: (context, box) {
+        final count = hitomiColumns(box.maxWidth);
+        final width = (box.maxWidth - 12 * (count - 1)) / count;
+        final theme = Theme.of(context);
+        final titleStyle = theme.textTheme.titleSmall!;
+        final line =
+            MediaQuery.textScalerOf(context).scale(titleStyle.fontSize ?? 14) *
+                1.5;
+        return GridView.builder(
             shrinkWrap: true,
+            primary: false,
+            padding: EdgeInsets.zero,
             physics: const NeverScrollableScrollPhysics(),
             gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: hitomiColumns(box.maxWidth),
-                childAspectRatio: .60,
+                crossAxisCount: count,
+                mainAxisExtent: width * 4 / 3 + line * 2 + 20,
                 crossAxisSpacing: 12,
                 mainAxisSpacing: 12),
             itemCount: items.length,
             itemBuilder: (context, i) {
               final item = items[i];
               final files = (item['files'] as List?) ?? [];
-              return InkWell(
-                  onTap: () => open(item),
-                  child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                            child: SizedBox(
-                                width: double.infinity,
-                                child: files.isEmpty
-                                    ? const Icon(Icons.broken_image_outlined)
-                                    : Image.network(
-                                        source.image(files.first as Map,
-                                            thumbnail: true),
-                                        headers: HitomiSource.headers,
-                                        fit: BoxFit.cover,
-                                        errorBuilder: (_, __, ___) =>
-                                            const Icon(
-                                                Icons.broken_image_outlined)))),
-                        const SizedBox(height: 6),
-                        Text(hitomiTitle(item),
-                            maxLines: 2, overflow: TextOverflow.ellipsis),
-                        Text('${files.length} P',
-                            style: Theme.of(context).textTheme.bodySmall),
-                      ]));
-            },
-          ));
+              return Card.filled(
+                  margin: EdgeInsets.zero,
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                      onTap: () => open(item),
+                      child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Expanded(
+                                child: Stack(fit: StackFit.expand, children: [
+                              if (files.isEmpty)
+                                const Icon(Icons.broken_image_outlined)
+                              else
+                                Image.network(
+                                    source.image(files.first as Map,
+                                        thumbnail: true),
+                                    headers: HitomiSource.headers,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, __, ___) => const Icon(
+                                        Icons.broken_image_outlined)),
+                              Positioned(
+                                  right: 8,
+                                  bottom: 8,
+                                  child: DecoratedBox(
+                                      decoration: BoxDecoration(
+                                          color: Colors.black
+                                              .withValues(alpha: .72),
+                                          borderRadius:
+                                              BorderRadius.circular(12)),
+                                      child: Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 8, vertical: 3),
+                                          child: Text('${files.length} P',
+                                              style: theme.textTheme.labelSmall
+                                                  ?.copyWith(
+                                                      color: Colors.white)))))
+                            ])),
+                            SizedBox(
+                                height: line * 2 + 20,
+                                child: Padding(
+                                    padding: const EdgeInsets.all(10),
+                                    child: Text(hitomiTitle(item),
+                                        style: titleStyle.copyWith(height: 1.4),
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis)))
+                          ])));
+            });
+      });
+
+  Widget _filters(BuildContext context) =>
+      Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Center(
+            child: SearchBar(
+                constraints: const BoxConstraints(maxWidth: 800, minHeight: 56),
+                controller: query,
+                onSubmitted: (_) => load(),
+                hintText: '标签、作品 ID 或链接'.i18n,
+                elevation: const WidgetStatePropertyAll(0),
+                leading: IconButton(
+                    tooltip: '搜索'.i18n,
+                    onPressed: () => load(),
+                    icon: const Icon(Icons.search)))),
+        const SizedBox(height: 12),
+        Center(
+            child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 800),
+                child: Card.filled(
+                    margin: EdgeInsets.zero,
+                    child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Text('tag / artist:name / group:name',
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodySmall
+                                      ?.copyWith(
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onSurfaceVariant),
+                                  textAlign: TextAlign.center),
+                              const SizedBox(height: 8),
+                              Wrap(
+                                  alignment: WrapAlignment.center,
+                                  spacing: 8,
+                                  children: [
+                                    FilledButton.tonalIcon(
+                                      onPressed: chooseTags,
+                                      icon: const Icon(Icons.label_outline),
+                                      label: Text(
+                                          '${'分类标签'.i18n} (${selectedTags.length})'),
+                                    ),
+                                    TextButton.icon(
+                                        onPressed: recentFilters,
+                                        icon: const Icon(Icons.history),
+                                        label: Text('最近筛选'.i18n))
+                                  ]),
+                              if (selectedTags.isNotEmpty)
+                                Wrap(
+                                    spacing: 6,
+                                    children: selectedTags
+                                        .map((tag) => InputChip(
+                                            label: Text(tag),
+                                            onDeleted: () {
+                                              selectedTags.remove(tag);
+                                              load();
+                                            }))
+                                        .toList()),
+                              Wrap(
+                                  alignment: WrapAlignment.center,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  spacing: 8,
+                                  runSpacing: 4,
+                                  children: [
+                                    _GalleryFilter(
+                                        key: const ValueKey('hitomi-category'),
+                                        value: category,
+                                        options: HitomiSource.categories,
+                                        onChanged: (v) {
+                                          category = v;
+                                          load();
+                                        }),
+                                    _GalleryFilter(
+                                        key: const ValueKey('hitomi-language'),
+                                        value: language,
+                                        options: const {
+                                          'chinese': '中文',
+                                          'japanese': '日本語',
+                                          'english': 'English',
+                                          'all': '全部语言'
+                                        },
+                                        onChanged: (v) {
+                                          language = v;
+                                          load();
+                                        }),
+                                    if (category.isNotEmpty ||
+                                        selectedTags.isNotEmpty ||
+                                        language != 'chinese' ||
+                                        query.text.isNotEmpty)
+                                      IconButton(
+                                          tooltip: '清除筛选'.i18n,
+                                          onPressed: () {
+                                            query.clear();
+                                            category = '';
+                                            selectedTags = [];
+                                            language = 'chinese';
+                                            load();
+                                          },
+                                          icon: const Icon(
+                                              Icons.filter_alt_off_outlined))
+                                  ])
+                            ]))))),
+        const SizedBox(height: 16),
+      ]);
 
   Widget saved(bool favorites) => FutureBuilder<HitomiLibrary>(
       future: library,
@@ -264,13 +411,17 @@ class _HitomiPageState extends State<HitomiPage> {
       });
 
   @override
-  Widget build(BuildContext context) => DefaultTabController(
+  Widget build(BuildContext context) => host.DefaultTabController(
       length: 3,
-      child: Scaffold(
-        appBar: AppBar(
-            title: Text('画廊'.i18n),
-            actions: [
-              IconButton(
+      child: host.Scaffold(
+        appBar:
+            TabAppBar(title: '画廊'.i18n, automaticallyImplyLeading: true, tabs: [
+          '探索'.i18n,
+          '书架'.i18n,
+          '浏览记录'.i18n
+        ], actions: [
+          Builder(
+              builder: (context) => IconButton(
                   tooltip: '隐藏入口'.i18n,
                   icon: const Icon(Icons.visibility_off_outlined),
                   onPressed: () async {
@@ -291,16 +442,13 @@ class _HitomiPageState extends State<HitomiPage> {
                                       child: Text('隐藏'.i18n))
                                 ]));
                     if (hide == true) widget.onHide();
-                  })
-            ],
-            bottom: TabBar(tabs: [
-              Tab(text: '探索'.i18n),
-              Tab(text: '书架'.i18n),
-              Tab(text: '浏览记录'.i18n)
-            ])),
-        body: TabBarView(children: [
+                  }))
+        ]),
+        body: MaterialRegion(
+            child: host.TabBarView(children: [
           LayoutBuilder(builder: (context, box) {
-            final count = hitomiColumns(box.maxWidth - 24);
+            final inset = AppStyle.pageInset(box.maxWidth);
+            final count = hitomiColumns(box.maxWidth - 2 * inset);
             if (columns != count) {
               columns = count;
               WidgetsBinding.instance
@@ -316,92 +464,9 @@ class _HitomiPageState extends State<HitomiPage> {
                 child: ListView(
                     key: const ValueKey('hitomi-explore-list'),
                     controller: scroll,
-                    padding: const EdgeInsets.all(12),
+                    padding: EdgeInsets.fromLTRB(inset, 12, inset, 24),
                     children: [
-                      TextField(
-                          controller: query,
-                          onSubmitted: (_) => load(),
-                          decoration: InputDecoration(
-                              labelText: '标签、作品 ID 或链接'.i18n,
-                              helperText: 'tag / artist:name / group:name',
-                              suffixIcon: IconButton(
-                                  onPressed: () => load(),
-                                  icon: const Icon(Icons.search)))),
-                      Wrap(spacing: 12, children: [
-                        OutlinedButton.icon(
-                          onPressed: chooseTags,
-                          icon: const Icon(Icons.label_outline),
-                          label:
-                              Text('${'分类标签'.i18n} (${selectedTags.length})'),
-                        ),
-                        TextButton.icon(
-                            onPressed: recentFilters,
-                            icon: const Icon(Icons.history),
-                            label: Text('最近筛选'.i18n))
-                      ]),
-                      if (selectedTags.isNotEmpty)
-                        Wrap(
-                            spacing: 6,
-                            children: selectedTags
-                                .map((tag) => InputChip(
-                                    label: Text(tag),
-                                    onDeleted: () {
-                                      selectedTags.remove(tag);
-                                      load();
-                                    }))
-                                .toList()),
-                      Row(children: [
-                        Expanded(
-                            child: DropdownButton<String>(
-                          key: const ValueKey('hitomi-category'),
-                          isExpanded: true,
-                          value: category,
-                          items: HitomiSource.categories.entries
-                              .map((e) => DropdownMenuItem(
-                                  value: e.key,
-                                  child: Text(e.value.i18n,
-                                      overflow: TextOverflow.ellipsis)))
-                              .toList(),
-                          onChanged: (value) {
-                            category = value!;
-                            load();
-                          },
-                        )),
-                        const SizedBox(width: 16),
-                        Expanded(
-                            child: DropdownButton<String>(
-                                key: const ValueKey('hitomi-language'),
-                                isExpanded: true,
-                                value: language,
-                                items: const [
-                                  DropdownMenuItem(
-                                      value: 'chinese', child: Text('中文')),
-                                  DropdownMenuItem(
-                                      value: 'japanese', child: Text('日本語')),
-                                  DropdownMenuItem(
-                                      value: 'english', child: Text('English')),
-                                  DropdownMenuItem(
-                                      value: 'all', child: Text('All'))
-                                ],
-                                onChanged: (value) {
-                                  language = value!;
-                                  load();
-                                })),
-                        if (category.isNotEmpty ||
-                            selectedTags.isNotEmpty ||
-                            language != 'chinese' ||
-                            query.text.isNotEmpty)
-                          IconButton(
-                              tooltip: '清除筛选'.i18n,
-                              onPressed: () {
-                                query.clear();
-                                category = '';
-                                selectedTags = [];
-                                language = 'chinese';
-                                load();
-                              },
-                              icon: const Icon(Icons.filter_alt_off_outlined)),
-                      ]),
+                      _filters(context),
                       if (error != null)
                         TextButton(
                             onPressed: () => load(more: galleries.isNotEmpty),
@@ -409,7 +474,7 @@ class _HitomiPageState extends State<HitomiPage> {
                       if (!loading && galleries.isEmpty && error == null)
                         Padding(
                             padding: const EdgeInsets.all(24),
-                            child: Text('没有找到作品'.i18n)),
+                            child: Center(child: Text('没有找到作品'.i18n))),
                       grid(galleries),
                       if (loading)
                         const Padding(
@@ -419,7 +484,7 @@ class _HitomiPageState extends State<HitomiPage> {
           }),
           saved(true),
           saved(false),
-        ]),
+        ])),
       ));
 }
 
@@ -453,21 +518,60 @@ class _SavedHitomiState extends State<_SavedHitomi> {
             .where(
                 (g) => (g['tags'] as List? ?? []).any((t) => t['tag'] == tag))
             .toList();
-    return ListView(padding: const EdgeInsets.all(12), children: [
-      if (widget.favorites)
-        DropdownButton<String>(
-            isExpanded: true,
-            value: tag,
-            hint: Text('全部标签'.i18n),
-            items: [
-              DropdownMenuItem<String>(value: null, child: Text('全部标签'.i18n)),
-              ...tags.map((t) => DropdownMenuItem(
-                  value: t, child: Text(t, overflow: TextOverflow.ellipsis)))
-            ],
-            onChanged: (value) => setState(() => tag = value)),
-      if (items.isEmpty)
-        Padding(padding: const EdgeInsets.all(24), child: Text('暂无记录'.i18n)),
-      widget.grid(items),
-    ]);
+    return ListView(
+        padding: EdgeInsets.all(
+            AppStyle.pageInset(MediaQuery.sizeOf(context).width)),
+        children: [
+          if (widget.favorites)
+            Align(
+                alignment: Alignment.centerLeft,
+                child: _GalleryFilter(
+                    value: tag ?? '',
+                    options: {'': '全部标签', for (final name in tags) name: name},
+                    onChanged: (value) =>
+                        setState(() => tag = value.isEmpty ? null : value))),
+          const SizedBox(height: 12),
+          if (items.isEmpty)
+            Padding(
+                padding: const EdgeInsets.all(24), child: Text('暂无记录'.i18n)),
+          widget.grid(items),
+        ]);
   }
+}
+
+class _GalleryFilter extends StatelessWidget {
+  const _GalleryFilter(
+      {super.key,
+      required this.value,
+      required this.options,
+      required this.onChanged});
+  final String value;
+  final Map<String, String> options;
+  final ValueChanged<String> onChanged;
+  @override
+  Widget build(BuildContext context) => OutlinedButton.icon(
+      icon: const Icon(Icons.expand_more),
+      label: Text((options[value] ?? value).i18n,
+          maxLines: 1, overflow: TextOverflow.ellipsis),
+      onPressed: () async {
+        final result = await showModalBottomSheet<String>(
+            context: context,
+            showDragHandle: true,
+            useSafeArea: true,
+            constraints: const BoxConstraints(maxWidth: 560),
+            builder: (ctx) => SafeArea(
+                top: false,
+                child: ListView(shrinkWrap: true, children: [
+                  for (final entry in options.entries)
+                    ListTile(
+                        title: Text(entry.value.i18n),
+                        selected: value == entry.key,
+                        trailing:
+                            value == entry.key ? const Icon(Icons.check) : null,
+                        onTap: () => Navigator.pop(ctx, entry.key))
+                ])));
+        if (result != null && context.mounted && result != value) {
+          onChanged(result);
+        }
+      });
 }
