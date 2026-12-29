@@ -31,6 +31,8 @@ class NovelDownloadedView extends StatelessWidget {
           Offstage(
             offstage: NovelDownloadService.instance.downloaded.isNotEmpty,
             child: AppEmptyWidget(
+              icon: Icons.download_done_rounded,
+              title: '暂无下载记录'.i18n,
               onRefresh: () {
                 NovelDownloadService.instance.updateDownlaoded();
               },

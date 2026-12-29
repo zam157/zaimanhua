@@ -1,19 +1,19 @@
-import 'package:flutter/material.dart';
-import 'package:zai_x/app/app_style.dart';
-import 'package:lottie/lottie.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zai_x/app/i18n.dart';
+import 'package:zai_x/app/material_region.dart';
 
 class AppLoaddingWidget extends StatelessWidget {
   const AppLoaddingWidget({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final reduced = MediaQuery.disableAnimationsOf(context);
     return Center(
-      child: Padding(
-        padding: AppStyle.edgeInsetsA12,
-        child: LottieBuilder.asset(
-          'assets/lotties/loadding.json',
-          width: 200,
-        ),
+      child: MaterialRegion(
+        transparent: true,
+        child: reduced
+            ? Text('加载中'.i18n)
+            : LoadingIndicator(semanticsLabel: '加载中'.i18n),
       ),
     );
   }

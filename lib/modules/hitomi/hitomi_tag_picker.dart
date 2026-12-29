@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:zai_x/app/i18n.dart';
+import 'package:zai_x/widgets/status/app_empty_widget.dart';
+import 'package:zai_x/widgets/status/app_loadding_widget.dart';
 import 'hitomi_source.dart';
 import 'tag_search.dart';
 
@@ -96,15 +98,14 @@ class _HitomiTagPickerState extends State<HitomiTagPicker> {
                                       : widget.source.allTags()),
                               child: Text('加载失败，请重试'.i18n)));
                     }
-                    if (snapshot.connectionState != ConnectionState.done) {
-                      return const Center(child: CircularProgressIndicator());
-                    }
-                    if (!snapshot.hasData) {
-                      return const Center(child: CircularProgressIndicator());
+                    if (snapshot.connectionState != ConnectionState.done ||
+                        !snapshot.hasData) {
+                      return const AppLoaddingWidget();
                     }
                     final tags = searchTags(snapshot.data!, keyword);
                     if (tags.isEmpty) {
-                      return Center(child: Text('没有匹配的标签'.i18n));
+                      return AppEmptyWidget(
+                          icon: Icons.search_off, title: '没有匹配的标签'.i18n);
                     }
                     return ListView.builder(
                         itemCount: tags.length,

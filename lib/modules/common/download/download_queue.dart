@@ -17,7 +17,10 @@ class DownloadQueue extends StatelessWidget {
   final VoidCallback pauseAll, resumeAll;
   @override
   Widget build(BuildContext context) {
-    if (count == 0) return const Center(child: AppEmptyWidget());
+    if (count == 0) {
+      return AppEmptyWidget(
+          icon: Icons.downloading_outlined, title: '暂无下载任务'.i18n);
+    }
     return MaterialRegion(
         child: Column(children: [
       Expanded(child: OfflineRows(count: count, itemBuilder: itemBuilder)),

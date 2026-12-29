@@ -14,6 +14,7 @@ import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:zai_x/modules/bookshelf/recent_comics.dart';
 import 'package:zai_x/modules/bookshelf/comic_shelf_layout.dart';
 import 'package:zai_x/widgets/status/app_error_widget.dart';
+import 'package:zai_x/widgets/status/app_empty_widget.dart';
 import 'package:zai_x/widgets/status/app_loadding_widget.dart';
 import 'package:get/get.dart';
 import 'package:zai_x/app/i18n.dart';
@@ -67,28 +68,23 @@ class ComicSubscribeView extends StatelessWidget {
                           )
                         else if (controller.list.isEmpty)
                           SliverToBoxAdapter(
-                              child: Padding(
-                            padding: const EdgeInsets.all(32),
-                            child: Column(children: [
-                              Icon(Icons.auto_stories_outlined,
-                                  size: 40, color: theme.disabledColor),
-                              const SizedBox(height: 12),
-                              Text(
+                            child: AppEmptyWidget(
+                              icon: Icons.auto_stories_outlined,
+                              title:
                                   _filtered ? '没有符合条件的作品'.i18n : '这里还没有作品'.i18n,
-                                  style: theme.textTheme.titleSmall),
-                              const SizedBox(height: 6),
-                              Text(
-                                  _filtered
-                                      ? '试试其他筛选条件'.i18n
-                                      : '订阅喜欢的漫画后，就能在这里查看更新'.i18n,
-                                  textAlign: TextAlign.center,
-                                  style: theme.textTheme.bodySmall),
-                              if (_filtered)
-                                TextButton(
-                                    onPressed: controller.resetFilters,
-                                    child: Text('清除筛选'.i18n)),
-                            ]),
-                          ))
+                              description: _filtered
+                                  ? '试试其他筛选条件'.i18n
+                                  : '订阅喜欢的漫画后，就能在这里查看更新'.i18n,
+                              action: _filtered
+                                  ? FilledButton.tonalIcon(
+                                      onPressed: controller.resetFilters,
+                                      icon: const Icon(
+                                          Icons.filter_alt_off_outlined),
+                                      label: Text('清除筛选'.i18n),
+                                    )
+                                  : null,
+                            ),
+                          )
                         else
                           SliverPadding(
                             padding: EdgeInsets.fromLTRB(inset, 0, inset, 24),

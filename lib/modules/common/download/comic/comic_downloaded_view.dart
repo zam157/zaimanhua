@@ -31,6 +31,8 @@ class ComicDownloadedView extends StatelessWidget {
           Offstage(
             offstage: ComicDownloadService.instance.downloaded.isNotEmpty,
             child: AppEmptyWidget(
+              icon: Icons.download_done_rounded,
+              title: '暂无下载记录'.i18n,
               onRefresh: () {
                 ComicDownloadService.instance.updateDownlaoded();
               },

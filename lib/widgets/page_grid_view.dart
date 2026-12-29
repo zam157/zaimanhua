@@ -65,7 +65,8 @@ class PageGridView extends StatelessWidget {
             ),
           ),
           Visibility(
-            visible: (showPageLoadding && pageController.pageLoadding.value),
+            visible: (firstRefresh || showPageLoadding) &&
+                pageController.pageLoadding.value,
             child: const AppLoaddingWidget(),
           ),
           Visibility(

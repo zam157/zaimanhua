@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart' as host;
 import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/app/material_region.dart';
+import 'package:zai_x/widgets/status/app_empty_widget.dart';
+import 'package:zai_x/widgets/status/app_loadding_widget.dart';
 import 'package:zai_x/widgets/tab_appbar.dart';
 import 'package:zai_x/app/app_style.dart';
 import 'hitomi_reader.dart';
@@ -59,42 +61,43 @@ class _HitomiPageState extends State<HitomiPage> {
                               if (context.mounted) Navigator.pop(context);
                             },
                             child: Text('清空'.i18n))),
-                    if (entries.isEmpty)
-                      Padding(
-                          padding: const EdgeInsets.all(24),
-                          child: Text('暂无记录'.i18n)),
                     Expanded(
-                        child: ListView.builder(
-                            itemCount: entries.length,
-                            itemBuilder: (context, i) {
-                              final e = entries[i];
-                              final tags = (e['tags'] as List).cast<String>();
-                              final languageName = {
-                                    'chinese': '中文',
-                                    'japanese': '日本語',
-                                    'english': 'English',
-                                    'all': '全部语言'
-                                  }[e['language']] ??
-                                  e['language'].toString();
-                              return ListTile(
-                                  title: Text(
-                                      [
-                                        if (e['query'] != '')
-                                          e['query'] as String,
-                                        ...tags,
-                                        if (e['query'] == '' && tags.isEmpty)
-                                          (HitomiSource.categories[
-                                                      e['category']] ??
-                                                  '')
-                                              .i18n
-                                      ].join(' · '),
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis),
-                                  subtitle: Text(
-                                      '${(HitomiSource.categories[e['category']] ?? '').i18n} · ${languageName.i18n}'),
-                                  trailing: const Icon(Icons.chevron_right),
-                                  onTap: () => Navigator.pop(context, e));
-                            })),
+                        child: entries.isEmpty
+                            ? AppEmptyWidget(
+                                icon: Icons.history, title: '暂无记录'.i18n)
+                            : ListView.builder(
+                                itemCount: entries.length,
+                                itemBuilder: (context, i) {
+                                  final e = entries[i];
+                                  final tags =
+                                      (e['tags'] as List).cast<String>();
+                                  final languageName = {
+                                        'chinese': '中文',
+                                        'japanese': '日本語',
+                                        'english': 'English',
+                                        'all': '全部语言'
+                                      }[e['language']] ??
+                                      e['language'].toString();
+                                  return ListTile(
+                                      title: Text(
+                                          [
+                                            if (e['query'] != '')
+                                              e['query'] as String,
+                                            ...tags,
+                                            if (e['query'] == '' &&
+                                                tags.isEmpty)
+                                              (HitomiSource.categories[
+                                                          e['category']] ??
+                                                      '')
+                                                  .i18n
+                                          ].join(' · '),
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis),
+                                      subtitle: Text(
+                                          '${(HitomiSource.categories[e['category']] ?? '').i18n} · ${languageName.i18n}'),
+                                      trailing: const Icon(Icons.chevron_right),
+                                      onTap: () => Navigator.pop(context, e));
+                                })),
                   ])))),
     );
     if (!mounted || choice == null) return;
@@ -404,7 +407,7 @@ class _HitomiPageState extends State<HitomiPage> {
       builder: (context, snapshot) {
         if (snapshot.hasError) return Center(child: Text('加载失败，请重试'.i18n));
         if (!snapshot.hasData) {
-          return const Center(child: CircularProgressIndicator());
+          return const AppLoaddingWidget();
         }
         return _SavedHitomi(
             library: snapshot.data!, favorites: favorites, grid: grid);
@@ -472,14 +475,13 @@ class _HitomiPageState extends State<HitomiPage> {
                             onPressed: () => load(more: galleries.isNotEmpty),
                             child: Text(error!)),
                       if (!loading && galleries.isEmpty && error == null)
-                        Padding(
-                            padding: const EdgeInsets.all(24),
-                            child: Center(child: Text('没有找到作品'.i18n))),
+                        AppEmptyWidget(
+                            icon: Icons.search_off, title: '没有找到作品'.i18n),
                       grid(galleries),
                       if (loading)
                         const Padding(
                             padding: EdgeInsets.all(20),
-                            child: Center(child: CircularProgressIndicator())),
+                            child: AppLoaddingWidget()),
                     ]));
           }),
           saved(true),
@@ -532,8 +534,9 @@ class _SavedHitomiState extends State<_SavedHitomi> {
                         setState(() => tag = value.isEmpty ? null : value))),
           const SizedBox(height: 12),
           if (items.isEmpty)
-            Padding(
-                padding: const EdgeInsets.all(24), child: Text('暂无记录'.i18n)),
+            AppEmptyWidget(
+                icon: widget.favorites ? Icons.favorite_border : Icons.history,
+                title: '暂无记录'.i18n),
           widget.grid(items),
         ]);
   }

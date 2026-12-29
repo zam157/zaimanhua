@@ -42,11 +42,20 @@ class _AppRefreshState extends State<AppRefresh> {
   @override
   void initState() {
     super.initState();
-    // Fetch the first page without simulating a drag on an empty list.
+    // The page owns its initial placeholder. Reserve the overlay for pulls.
     if (widget.refreshOnStart) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _refresh(MediaQuery.disableAnimationsOf(context));
+        if (mounted) _initialLoad();
       });
+    }
+  }
+
+  Future<void> _initialLoad() async {
+    _loading = true;
+    try {
+      await widget.onRefresh();
+    } finally {
+      _loading = false;
     }
   }
 
@@ -120,7 +129,9 @@ class _AppRefreshState extends State<AppRefresh> {
   Widget _indicator(BuildContext context, bool reduced) {
     final distance = _pull.value?.offset ?? 0;
     final pulling = _phase.value == _Phase.idle;
-    if (pulling && (distance <= 0 || _pull.value?.mode == IndicatorMode.done)) {
+    if (_loading ||
+        (pulling &&
+            (distance <= 0 || _pull.value?.mode == IndicatorMode.done))) {
       return const SizedBox.shrink();
     }
     final progress = (pulling ? distance : _released) / _threshold;
