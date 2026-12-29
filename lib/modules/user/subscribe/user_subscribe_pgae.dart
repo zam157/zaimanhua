@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:zai_x/app/app_style.dart';
+import 'package:zai_x/widgets/tab_appbar.dart';
 import 'package:zai_x/modules/user/subscribe/comic/comic_subscribe_view.dart';
 import 'package:zai_x/modules/user/subscribe/novel/novel_subscribe_view.dart';
 import 'package:zai_x/modules/user/subscribe/user_subscribe_controller.dart';
@@ -19,34 +19,16 @@ class UserSubscribePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Container(
-          alignment: Alignment.center,
-          padding: EdgeInsets.only(right: 56),
-          child: TabBar(
-            controller: controller.tabController,
-            isScrollable: true,
-            tabAlignment: TabAlignment.start,
-            labelPadding: AppStyle.edgeInsetsH24,
-            indicatorSize: TabBarIndicatorSize.label,
-            indicatorColor: Theme.of(context).colorScheme.primary,
-            labelColor: Theme.of(context).colorScheme.primary,
-            unselectedLabelColor:
-                Get.isDarkMode ? Colors.white70 : Colors.black87,
-            tabs: [
-              Tab(text: "漫画".i18n),
-              Tab(text: "小说".i18n),
-              // Tab(text: "新闻"),
-            ],
-          ),
-        ),
-      ),
+      appBar: TabAppBar(
+          title: '订阅作品'.i18n,
+          automaticallyImplyLeading: true,
+          controller: controller.tabController,
+          tabs: ['漫画'.i18n, '小说'.i18n]),
       body: TabBarView(
         controller: controller.tabController,
         children: [
           ComicSubscribeView(controllerTag: comicControllerTag),
           NovelSubscribeView(),
-          // NewsSubscribeView(),
         ],
       ),
     );

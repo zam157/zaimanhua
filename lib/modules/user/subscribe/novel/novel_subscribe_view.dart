@@ -1,15 +1,11 @@
-import 'package:flutter/material.dart';
-import 'package:zai_x/app/app_style.dart';
-import 'package:zai_x/models/user/subscribe_novel_model.dart';
-import 'package:zai_x/modules/user/subscribe/novel/novel_subscribe_controller.dart';
-
-import 'package:zai_x/routes/app_navigator.dart';
-import 'package:zai_x/widgets/keep_alive_wrapper.dart';
-import 'package:zai_x/widgets/net_image.dart';
-import 'package:zai_x/widgets/page_grid_view.dart';
-import 'package:zai_x/widgets/shadow_card.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
 import 'package:zai_x/app/i18n.dart';
+import 'package:zai_x/modules/bookshelf/shelf_filter.dart';
+import 'package:zai_x/modules/user/subscribe/novel/novel_subscribe_controller.dart';
+import 'package:zai_x/routes/app_navigator.dart';
+import 'package:zai_x/widgets/keep_alive_wrapper.dart';
+import 'package:zai_x/widgets/library_grid.dart';
 
 class NovelSubscribeView extends StatelessWidget {
   final NovelSubscribeController controller;
@@ -17,259 +13,57 @@ class NovelSubscribeView extends StatelessWidget {
       : controller = Get.put(NovelSubscribeController());
 
   @override
-  Widget build(BuildContext context) {
-    return KeepAliveWrapper(
-      child: Column(
-        children: [
-          Obx(
-            () => Row(
-              children: [
-                buildFilter(
-                  // ignore: invalid_use_of_protected_member
-                  types: controller.letters,
-                  value: controller.letter.value,
-                  onSelected: (e) {
-                    controller.letter.value = e;
-                    controller.refreshData();
-                  },
-                ),
-                buildFilter(
-                  types: controller.types,
-                  value: controller.type.value,
-                  onSelected: (e) {
-                    controller.type.value = e;
-                    controller.refreshData();
-                  },
-                ),
-                buildFilter(
-                  types: controller.sorts,
-                  value: controller.sort.value,
-                  onSelected: (e) {
-                    controller.setSort(e);
-                  },
-                ),
-              ],
-            ),
-          ),
-          Divider(
-            color: Colors.grey.withValues(alpha: .2),
-            height: 1.0,
-          ),
-          Expanded(
-            child: LayoutBuilder(builder: (context, constraints) {
-              var count = constraints.maxWidth ~/ 160;
-              if (count < 3) count = 3;
-              return PageGridView(
-                pageController: controller,
-                firstRefresh: true,
-                crossAxisCount: count,
-                padding: AppStyle.edgeInsetsA12,
-                mainAxisSpacing: 12,
-                crossAxisSpacing: 12,
-                itemBuilder: (context, i) {
-                  var item = controller.list[i];
-                  return buildItem(item);
-                },
-              );
-            }),
-          ),
-          Obx(
-            () => Offstage(
-              offstage: !controller.editMode.value,
-              child: SizedBox(
-                height: 48,
-                child: BottomAppBar(
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      TextButton.icon(
-                        onPressed: controller.cancelSub,
-                        icon: const Icon(Icons.favorite_border),
-                        label: Text("取消订阅".i18n),
-                      ),
-                      TextButton.icon(
-                        onPressed: controller.cancelEdit,
-                        icon: const Icon(Icons.cancel_outlined),
-                        label: Text("取消".i18n),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget buildItem(UserSubscribeNovelModel item) {
-    return ShadowCard(
-      onTap: () {
-        if (controller.editMode.value) {
-          item.isChecked.value = !item.isChecked.value;
-          return;
-        }
-        item.hasNew.value = false;
-        AppNavigator.toNovelDetail(item.id);
-      },
-      onLongPress: () {
-        if (controller.editMode.value) {
-          return;
-        }
-
-        item.isChecked.value = true;
-        controller.editMode.value = true;
-      },
-      radius: 4,
-      child: Stack(
-        children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Stack(
-                children: [
-                  AspectRatio(
-                    aspectRatio: 27 / 36,
-                    child: NetImage(
-                      item.cover ?? "",
-                      borderRadius: 4,
-                    ),
-                  ),
-                  Positioned(
-                    left: 0,
-                    bottom: 0,
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color:
-                            item.status == "连载中" ? Colors.blue : Colors.orange,
-                        borderRadius: const BorderRadius.only(
-                          topRight: Radius.circular(4),
-                          bottomLeft: Radius.circular(4),
-                        ),
-                      ),
-                      padding:
-                          AppStyle.edgeInsetsH8.copyWith(top: 2, bottom: 2),
-                      child: Text(
-                        (item.status ?? "-").i18n,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    right: 0,
-                    top: 0,
-                    child: Obx(
-                      () => Visibility(
-                        visible: item.hasNew.value,
-                        child: Container(
-                          decoration: const BoxDecoration(
-                            color: Colors.deepOrange,
-                            borderRadius: BorderRadius.only(
-                              bottomLeft: Radius.circular(4),
-                              topRight: Radius.circular(4),
-                            ),
-                          ),
-                          padding:
-                              AppStyle.edgeInsetsH8.copyWith(top: 2, bottom: 2),
-                          child: Text(
-                            "新".i18n,
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              AppStyle.vGap4,
-              Padding(
-                padding: AppStyle.edgeInsetsH4,
-                child: Text(
-                  item.title.i18n,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    height: 1.2,
-                  ),
-                ),
-              ),
-              AppStyle.vGap4,
-              Padding(
-                padding: AppStyle.edgeInsetsH4,
-                child: Text(
-                  "更新 ${item.lastUpdateChapterName}".i18n,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Colors.grey,
-                    fontSize: 12.0,
-                    height: 1.2,
-                  ),
-                ),
-              ),
-              AppStyle.vGap4,
-            ],
-          ),
-          Obx(
-            () => Positioned(
-              right: 0,
-              top: 0,
-              child: Offstage(
-                offstage: !controller.editMode.value,
-                child: Checkbox(
-                  value: item.isChecked.value,
-                  onChanged: (e) {
-                    item.isChecked.value = e!;
-                  },
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget buildFilter({
-    required Map types,
-    required dynamic value,
-    required Function(dynamic) onSelected,
-  }) {
-    return Expanded(
-      child: PopupMenuButton(
-        onSelected: onSelected,
-        itemBuilder: (c) => types.keys
-            .map(
-              (k) => CheckedPopupMenuItem(
-                value: k,
-                checked: k == value,
-                child: Text(types[k] ?? ""),
-              ),
-            )
-            .toList(),
-        child: SizedBox(
-          height: 40,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: <Widget>[
-              Text(
-                types[value] ?? "",
-              ),
-              const Icon(
-                Icons.arrow_drop_down,
-                color: Colors.grey,
-              )
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => KeepAliveWrapper(
+          child: EditableLibrary(
+        controller: controller,
+        editing: controller.editMode,
+        checked: (item) => item.isChecked,
+        title: (item) => item.title,
+        cover: (item) => item.cover ?? '',
+        chapter: (item) => item.lastUpdateChapterName ?? '',
+        status: (item) => item.status ?? '',
+        unread: (item) => item.hasNew.value,
+        open: (item) {
+          item.hasNew.value = false;
+          AppNavigator.toNovelDetail(item.id);
+        },
+        remove: controller.cancelSub,
+        removeLabel: '取消订阅'.i18n,
+        cancel: controller.cancelEdit,
+        filters: LayoutBuilder(builder: (context, box) {
+          final compact = box.maxWidth < 600;
+          return SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Obx(() => Row(spacing: 8, children: [
+                    ShelfFilter(
+                        types: controller.letters,
+                        value: controller.letter.value,
+                        tooltip: '首字母'.i18n,
+                        compact: compact,
+                        active: controller.letter.value.isNotEmpty,
+                        onSelected: (v) {
+                          controller.letter.value = v;
+                          controller.refreshData();
+                        }),
+                    ShelfFilter(
+                        types: controller.types,
+                        value: controller.type.value,
+                        tooltip: '阅读状态'.i18n,
+                        compact: compact,
+                        active: controller.type.value != 0,
+                        onSelected: (v) {
+                          controller.type.value = v;
+                          controller.refreshData();
+                        }),
+                    ShelfFilter(
+                        types: controller.sorts,
+                        value: controller.sort.value,
+                        tooltip: '排序'.i18n,
+                        compact: compact,
+                        active: true,
+                        onSelected: controller.setSort),
+                  ])));
+        }),
+      ));
 }

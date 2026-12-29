@@ -1,11 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zai_x/app/material_region.dart';
+import 'package:zai_x/modules/bookshelf/shelf_book_card.dart';
 import 'package:zai_x/app/app_style.dart';
 import 'package:zai_x/models/comic/comic_related_model.dart';
 import 'package:zai_x/routes/app_navigator.dart';
 import 'package:zai_x/widgets/net_image.dart';
-import 'package:zai_x/widgets/shadow_card.dart';
-import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
-import 'package:get/get.dart';
 import 'package:zai_x/app/i18n.dart';
 
 class ComicDetailRelatedPage extends StatelessWidget {
@@ -14,43 +13,50 @@ class ComicDetailRelatedPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: MediaQuery.of(context).size.height * 0.7,
-      child: Column(
-        children: [
-          ListTile(
-            title: Text("作品相关".i18n),
-            trailing: IconButton(
-              onPressed: () {
-                AppNavigator.closePage();
-              },
-              icon: const Icon(Icons.close),
-            ),
-            contentPadding: AppStyle.edgeInsetsL12,
-          ),
-          const Divider(
-            height: 1,
-          ),
-          Expanded(
-            child: ListView(
-              padding: AppStyle.edgeInsetsA12.copyWith(top: 0),
-              children: [
-                ...related.authorComics.map(
-                  (e) => buildCard("${e.authorName}的其他作品".i18n, e.data, onTap: () {
-                    AppNavigator.toComicAuthorDetail(e.authorId);
-                  }),
+    return MaterialRegion(
+        transparent: true,
+        child: SizedBox(
+          height: MediaQuery.of(context).size.height * 0.7,
+          child: Column(
+            children: [
+              ListTile(
+                title: Text("作品相关".i18n,
+                    style: Theme.of(context).textTheme.titleLarge),
+                trailing: IconButton(
+                  onPressed: () {
+                    AppNavigator.closePage();
+                  },
+                  icon: const Icon(Icons.close),
                 ),
-                buildCard("同类题材作品".i18n, related.themeComics),
-                buildCard("轻小说".i18n, related.novels, isComic: false),
-              ],
-            ),
+                contentPadding: AppStyle.edgeInsetsL12,
+              ),
+              const Divider(
+                height: 1,
+              ),
+              Expanded(
+                child: ListView(
+                  padding: AppStyle.edgeInsetsA12.copyWith(top: 0),
+                  children: [
+                    ...related.authorComics.map(
+                      (e) => buildCard(
+                          context, "${e.authorName}的其他作品".i18n, e.data,
+                          onTap: () {
+                        AppNavigator.toComicAuthorDetail(e.authorId);
+                      }),
+                    ),
+                    buildCard(context, "同类题材作品".i18n, related.themeComics),
+                    buildCard(context, "轻小说".i18n, related.novels,
+                        isComic: false),
+                  ],
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
-    );
+        ));
   }
 
-  Widget buildCard(String title, List<ComicRelatedItemModel> list,
+  Widget buildCard(
+      BuildContext context, String title, List<ComicRelatedItemModel> list,
       {Function()? onTap, bool isComic = true}) {
     return Visibility(
       visible: list.isNotEmpty,
@@ -64,7 +70,7 @@ class ComicDetailRelatedPage extends StatelessWidget {
                   Expanded(
                     child: Text(
                       title,
-                      style: Get.textTheme.titleSmall,
+                      style: Theme.of(context).textTheme.titleMedium,
                     ),
                   ),
                   Visibility(
@@ -77,83 +83,24 @@ class ComicDetailRelatedPage extends StatelessWidget {
                 ],
               )),
           LayoutBuilder(builder: (ctx, constraints) {
-            var count = constraints.maxWidth ~/ 160;
-            if (count < 3) count = 3;
-
-            return MasonryGridView.count(
-              shrinkWrap: true,
-              padding: EdgeInsets.zero,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: list.length,
-              crossAxisCount: count,
-              crossAxisSpacing: 8,
-              mainAxisSpacing: 8,
-              itemBuilder: (_, i) {
-                var item = list[i];
-                return ShadowCard(
-                  onTap: () {
-                    if (isComic) {
-                      AppNavigator.toComicDetail(item.id);
-                    } else {
-                      AppNavigator.toNovelDetail(item.id);
-                    }
-                  },
-                  radius: 4,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Stack(
-                        children: [
-                          AspectRatio(
-                            aspectRatio: 27 / 36,
-                            child: NetImage(
-                              item.cover,
-                              borderRadius: 4,
-                            ),
-                          ),
-                          Positioned(
-                            right: 0,
-                            top: 0,
-                            child: Container(
-                              decoration: BoxDecoration(
-                                color: item.status == "连载中"
-                                    ? Colors.blue
-                                    : Colors.orange,
-                                borderRadius: const BorderRadius.only(
-                                  topRight: Radius.circular(4),
-                                  bottomLeft: Radius.circular(4),
-                                ),
-                              ),
-                              padding: AppStyle.edgeInsetsH8
-                                  .copyWith(top: 2, bottom: 2),
-                              child: Text(
-                                item.status.i18n,
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  color: Colors.white,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      AppStyle.vGap4,
-                      Padding(
-                        padding: AppStyle.edgeInsetsA4,
-                        child: Text(
-                          item.name.i18n,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            height: 1.2,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              },
-            );
+            final count = ((constraints.maxWidth + 12) ~/ 132).clamp(2, 8);
+            final width = (constraints.maxWidth + 12) / count - 12;
+            return Wrap(spacing: 12, runSpacing: 16, children: [
+              for (final item in list)
+                SizedBox(
+                    width: width,
+                    child: ShelfBookCard(
+                        cover: NetImage(item.cover, thumbnail: true),
+                        title: item.name.i18n,
+                        chapter: item.status.i18n,
+                        onTap: () {
+                          if (isComic) {
+                            AppNavigator.toComicDetail(item.id);
+                          } else {
+                            AppNavigator.toNovelDetail(item.id);
+                          }
+                        })),
+            ]);
           })
         ],
       ),

@@ -13,10 +13,18 @@ import 'package:zai_x/services/local_storage_service.dart';
 import 'package:zai_x/services/user_service.dart';
 
 /// 手机、折叠机展开、平板右侧内容区，以及繁体加大字
-const _sizes = [Size(360, 800), Size(840, 900), Size(1180, 900), Size(1800, 1329), Size(320, 800)];
+const _sizes = [
+  Size(360, 800),
+  Size(840, 900),
+  Size(1180, 900),
+  Size(1800, 1329),
+  Size(320, 800)
+];
 
 Widget _app(Size size, Widget page) => GetMaterialApp(
-      localizationsDelegates: const [modern.GlobalMaterialLocalizations.delegate],
+      localizationsDelegates: const [
+        modern.GlobalMaterialLocalizations.delegate
+      ],
       theme: AppStyle.lightTheme,
       darkTheme: AppStyle.darkTheme,
       themeMode: size.width == 840 ? ThemeMode.dark : ThemeMode.light,
@@ -47,7 +55,8 @@ void main() {
       await tester.binding.setSurfaceSize(size);
       AppI18n.useTraditional = size.width == 320;
       final controller = _ListController();
-      await tester.pumpWidget(_app(size, SpecialListPage(controller: controller)));
+      await tester
+          .pumpWidget(_app(size, SpecialListPage(controller: controller)));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: '$size');
       expect(find.text('国庆补漫画啦！完结漫画专场'.i18n), findsOneWidget);
@@ -64,7 +73,8 @@ void main() {
     }
   });
 
-  testWidgets('topic detail fits phones, foldables and tablets', (tester) async {
+  testWidgets('topic detail fits phones, foldables and tablets',
+      (tester) async {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     for (final size in _sizes) {
       await tester.binding.setSurfaceSize(size);
@@ -86,7 +96,13 @@ void main() {
 
       // 已订阅的显示实心爱心
       expect(find.byIcon(Icons.favorite), findsOneWidget);
-      expect(find.byIcon(Icons.favorite_border), findsNWidgets(2));
+      expect(
+          find.descendant(
+              of: find.ancestor(
+                  of: find.text('擅长（？）捉弄人的西片同学'.i18n),
+                  matching: find.byType(modern.Card)),
+              matching: find.byIcon(Icons.favorite_border)),
+          findsOneWidget);
 
       await tester.tap(find.text('全部专题'.i18n));
       expect(controller.listOpened, 1);
@@ -94,6 +110,13 @@ void main() {
       await tester.drag(find.byType(CustomScrollView), const Offset(0, -2000));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: '$size scrolled');
+      expect(
+          find.descendant(
+              of: find.ancestor(
+                  of: find.text('蝙蝠比利'.i18n),
+                  matching: find.byType(modern.Card)),
+              matching: find.byIcon(Icons.favorite_border)),
+          findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     }
   });

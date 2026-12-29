@@ -19,7 +19,7 @@ class NovelSubscribeController
 
   var letter = "".obs;
 
-  Map letters = {
+  Map<String, String> letters = {
     "": "全部".i18n,
     "number": "数字开头".i18n,
   };
@@ -116,8 +116,11 @@ class NovelSubscribeController
       cancelEdit();
       return;
     }
-    cancelEdit();
-    await UserService.instance.cancelSubscribe(ids, AppConstant.kTypeNovel);
-    easyRefreshController.callRefresh();
+    if (await UserService.instance
+            .cancelSubscribe(ids, AppConstant.kTypeNovel) &&
+        !isClosed) {
+      cancelEdit();
+      easyRefreshController.callRefresh();
+    }
   }
 }
