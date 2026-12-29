@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
 import 'package:zai_x/app/i18n.dart';
 import 'package:zai_x/app/log.dart';
@@ -105,16 +105,18 @@ class UserExamController extends GetxController {
   Future<void> confirmSubmit() async {
     final empty = answers.where((e) => e.choices.isEmpty).length;
     if (empty > 0) {
-      final ok = await Get.dialog<bool>(
-        AlertDialog(
+      final ok = await showDialog<bool>(
+        context: Get.context!,
+        builder: (context) => AlertDialog(
+          scrollable: true,
           content: Text("还有 $empty 题没有作答，确定交卷吗？".i18n),
           actions: [
             TextButton(
-              onPressed: () => Get.back(result: false),
+              onPressed: () => Navigator.pop(context, false),
               child: Text("继续作答".i18n),
             ),
             FilledButton(
-              onPressed: () => Get.back(result: true),
+              onPressed: () => Navigator.pop(context, true),
               child: Text("交卷".i18n),
             ),
           ],
@@ -157,16 +159,18 @@ class UserExamController extends GetxController {
         stage.value == UserExamStage.reviewing ||
         stage.value == UserExamStage.submitting;
     if (busy) {
-      final ok = await Get.dialog<bool>(
-        AlertDialog(
+      final ok = await showDialog<bool>(
+        context: Get.context!,
+        builder: (context) => AlertDialog(
+          scrollable: true,
           content: Text("离开后这次作答会作废（不会记录成绩），确定离开吗？".i18n),
           actions: [
             TextButton(
-              onPressed: () => Get.back(result: false),
+              onPressed: () => Navigator.pop(context, false),
               child: Text("留下".i18n),
             ),
             TextButton(
-              onPressed: () => Get.back(result: true),
+              onPressed: () => Navigator.pop(context, true),
               child: Text("离开".i18n),
             ),
           ],

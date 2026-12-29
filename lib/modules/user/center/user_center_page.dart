@@ -1,15 +1,16 @@
-import 'package:flutter/material.dart';
+import 'package:zai_x/modules/user/comment/comment_activity_card.dart';
+import 'package:flutter/material.dart' as host;
+import 'package:material_ui/material_ui.dart';
+import 'package:zai_x/app/material_region.dart';
+import 'package:zai_x/widgets/page_app_bar.dart';
 import 'package:zai_x/app/app_constant.dart';
-import 'package:zai_x/app/app_style.dart';
 import 'package:zai_x/app/utils.dart';
 import 'package:zai_x/models/user/user_center_model.dart';
 import 'package:zai_x/modules/user/center/user_center_controller.dart';
 import 'package:zai_x/routes/app_navigator.dart';
-import 'package:zai_x/widgets/net_image.dart';
 import 'package:zai_x/widgets/page_list_view.dart';
 import 'package:zai_x/widgets/user_photo.dart';
 import 'package:get/get.dart';
-import 'package:remixicon/remixicon.dart';
 import 'package:zai_x/app/i18n.dart';
 
 class UserCenterPage extends StatelessWidget {
@@ -23,163 +24,87 @@ class UserCenterPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        titleSpacing: 0,
-        title: Obx(
-          () => Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              UserPhoto(
-                url: controller.info.value?.photo ?? "",
-                size: 32,
-              ),
-              AppStyle.hGap8,
-              Flexible(
-                child: Text(
-                  controller.info.value?.nickname ?? "用户评论".i18n,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          Obx(
-            () => TextButton.icon(
-              onPressed: controller.focusLoadding.value
-                  ? null
-                  : controller.toggleFocus,
-              icon: Icon(
-                controller.isFocus.value
-                    ? Icons.check
-                    : Icons.person_add_alt_1_outlined,
-              ),
-              label: Text(controller.isFocus.value ? "已关注".i18n : "关注".i18n),
-            ),
-          ),
-        ],
-      ),
-      body: PageListView(
-        pageController: controller,
-        firstRefresh: true,
-        showPageLoadding: true,
-        separatorBuilder: (context, i) => Divider(
-          endIndent: 12,
-          indent: 12,
-          color: Colors.grey.withValues(alpha: .2),
-          height: 1,
-        ),
-        itemBuilder: (context, i) => _buildItem(context, controller.list[i]),
-      ),
-    );
-  }
-
-  Widget _buildItem(BuildContext context, UserCenterCommentItem item) {
-    return InkWell(
-      onTap: () => _openDetail(item),
-      child: Container(
-        padding: AppStyle.edgeInsetsA12,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            NetImage(
-              item.entity.cover,
-              width: 80,
-              height: 110,
-              borderRadius: 4,
-            ),
-            AppStyle.hGap12,
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(
-                    item.entity.name.i18n,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  AppStyle.vGap8,
-                  Container(
-                    width: double.infinity,
-                    padding: AppStyle.edgeInsetsA8,
-                    decoration: BoxDecoration(
-                      color: Colors.grey.withValues(alpha: .1),
-                      borderRadius: AppStyle.radius4,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          item.content.i18n,
-                          style: Get.theme.textTheme.bodyMedium,
-                        ),
-                        if (item.toCommentInfo != null &&
-                            item.toCommentInfo!.content.isNotEmpty)
-                          Container(
-                            width: double.infinity,
-                            margin: AppStyle.edgeInsetsT8,
-                            padding: AppStyle.edgeInsetsA8,
-                            decoration: BoxDecoration(
-                              color: Colors.grey.withValues(alpha: .1),
-                              borderRadius: AppStyle.radius4,
-                            ),
-                            child: Text(
-                              "${item.toCommentInfo!.authorNickname}: ${item.toCommentInfo!.content}",
-                              style: const TextStyle(fontSize: 13),
-                            ),
-                          ),
-                        AppStyle.vGap8,
-                        Row(
-                          children: [
-                            const Icon(
-                              Remix.thumb_up_line,
-                              color: Colors.grey,
-                              size: 14,
-                            ),
-                            AppStyle.hGap4,
-                            Text(
-                              "${item.likeAmount}",
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: Colors.grey,
-                              ),
-                            ),
-                            AppStyle.hGap12,
-                            const Icon(
-                              Remix.message_2_line,
-                              color: Colors.grey,
-                              size: 14,
-                            ),
-                            AppStyle.hGap4,
-                            Text(
-                              "${item.replyAmount}",
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: Colors.grey,
-                              ),
-                            ),
-                            const Spacer(),
-                            Text(
-                              Utils.formatTimestamp(item.createTime),
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: Colors.grey,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
+    return host.Scaffold(
+        appBar: PageAppBar(title: '用户评论'.i18n),
+        body: MaterialRegion(
+            child: Column(children: [
+          Center(
+              child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 760),
+                  child: SizedBox(
+                      width: double.infinity,
+                      child: Card.filled(
+                          margin: const EdgeInsets.fromLTRB(16, 8, 16, 6),
+                          child: Padding(
+                              padding: const EdgeInsets.all(12),
+                              child: Obx(() => Wrap(
+                                      crossAxisAlignment:
+                                          WrapCrossAlignment.center,
+                                      spacing: 16,
+                                      runSpacing: 8,
+                                      alignment: WrapAlignment.spaceBetween,
+                                      children: [
+                                        Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              UserPhoto(
+                                                  url: controller
+                                                          .info.value?.photo ??
+                                                      '',
+                                                  size: 48),
+                                              const SizedBox(width: 12),
+                                              Flexible(
+                                                  child: Text(
+                                                      controller.info.value
+                                                              ?.nickname ??
+                                                          '',
+                                                      style: Theme.of(context)
+                                                          .textTheme
+                                                          .titleMedium,
+                                                      maxLines: 2,
+                                                      overflow: TextOverflow
+                                                          .ellipsis))
+                                            ]),
+                                        FilledButton.tonalIcon(
+                                            onPressed:
+                                                controller.focusLoadding.value
+                                                    ? null
+                                                    : controller.toggleFocus,
+                                            icon: Icon(controller.isFocus.value
+                                                ? Icons.check
+                                                : Icons
+                                                    .person_add_alt_1_outlined),
+                                            label: Text(controller.isFocus.value
+                                                ? '已关注'.i18n
+                                                : '关注'.i18n))
+                                      ]))))))),
+          Expanded(
+              child: Center(
+                  child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 760),
+                      child: PageListView(
+                          pageController: controller,
+                          firstRefresh: true,
+                          showPageLoadding: true,
+                          padding: const EdgeInsets.symmetric(vertical: 6),
+                          separatorBuilder: (_, i) => const SizedBox.shrink(),
+                          itemBuilder: (context, i) {
+                            final item = controller.list[i];
+                            final parent = item.toCommentInfo;
+                            return CommentActivityCard(
+                                cover: item.entity.cover,
+                                title: item.entity.name.i18n,
+                                comment: item.content.i18n,
+                                likes: item.likeAmount,
+                                replies: item.replyAmount,
+                                date: Utils.formatTimestamp(item.createTime),
+                                quote: parent == null || parent.content.isEmpty
+                                    ? null
+                                    : '${parent.authorNickname}：${parent.content}'
+                                        .i18n,
+                                open: () => _openDetail(item));
+                          }))))
+        ])));
   }
 
   void _openDetail(UserCenterCommentItem item) {

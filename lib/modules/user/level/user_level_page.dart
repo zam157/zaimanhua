@@ -1,4 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' as host;
+import 'package:material_ui/material_ui.dart';
+import 'package:zai_x/app/material_region.dart';
+import 'package:zai_x/widgets/page_app_bar.dart';
 import 'package:zai_x/widgets/app_refresh.dart';
 import 'package:get/get.dart';
 import 'package:remixicon/remixicon.dart';
@@ -12,19 +15,20 @@ import 'package:zai_x/widgets/status/app_loadding_widget.dart';
 
 /// 用户等级：对应官方 App 点等级进入的页面
 class UserLevelPage extends StatelessWidget {
-  UserLevelPage({super.key})
-      : controller = Get.put(
-          UserLevelController(),
-          tag: DateTime.now().millisecondsSinceEpoch.toString(),
-        );
+  UserLevelPage({super.key, UserLevelController? controller})
+      : controller = controller ??
+            Get.put(
+              UserLevelController(),
+              tag: DateTime.now().millisecondsSinceEpoch.toString(),
+            );
 
   final UserLevelController controller;
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text("用户等级".i18n)),
-      body: Obx(() {
+    return host.Scaffold(
+      appBar: PageAppBar(title: "用户等级".i18n),
+      body: MaterialRegion(child: Obx(() {
         final info = controller.info.value;
         if (controller.pageError.value) {
           return AppErrorWidget(
@@ -59,7 +63,7 @@ class UserLevelPage extends StatelessWidget {
             );
           }),
         );
-      }),
+      })),
     );
   }
 
@@ -68,15 +72,17 @@ class UserLevelPage extends StatelessWidget {
     final primary = theme.colorScheme.primary;
     final credits = controller.credits.value;
     return Material(
-      color: primary.withValues(alpha: .09),
+      color: theme.colorScheme.primaryContainer,
       borderRadius: BorderRadius.circular(18),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(18, 18, 18, 20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
+            Wrap(
+              spacing: 12,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.end,
               children: [
                 Text(
                   "Lv.${info.level}",
@@ -85,7 +91,6 @@ class UserLevelPage extends StatelessWidget {
                     color: primary,
                   ),
                 ),
-                const SizedBox(width: 12),
                 if (credits != null)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 5),
@@ -108,45 +113,47 @@ class UserLevelPage extends StatelessWidget {
   Widget _track(BuildContext context, UserLevelInfo info) {
     final theme = Theme.of(context);
     final primary = theme.colorScheme.primary;
-    final idle = theme.dividerColor.withValues(alpha: .35);
     final levels =
         info.levels.isEmpty ? List<int>.generate(6, (i) => i) : info.levels;
-    return Row(
-      children: [
-        for (var i = 0; i < levels.length; i++) ...[
-          if (i > 0)
-            Expanded(
-              child: Container(
-                height: 3,
-                color: levels[i] <= info.level ? primary : idle,
-              ),
-            ),
-          Container(
-            width: 30,
-            height: 30,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: levels[i] <= info.level ? primary : Colors.transparent,
-              border: Border.all(
-                color: levels[i] <= info.level ? primary : idle,
-                width: levels[i] == info.level ? 3 : 1.5,
-              ),
-            ),
-            child: Text(
-              "${levels[i]}",
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: levels[i] <= info.level
-                    ? theme.colorScheme.onPrimary
-                    : theme.textTheme.bodySmall?.color,
-              ),
-            ),
-          ),
-        ],
-      ],
-    );
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      LinearProgressIndicator(
+          value: levels.where((level) => level <= info.level).length /
+              levels.length,
+          backgroundColor: theme.colorScheme.surface),
+      const SizedBox(height: 12),
+      LayoutBuilder(builder: (context, box) {
+        final width = box.maxWidth / levels.length;
+        final large = MediaQuery.textScalerOf(context).scale(14);
+        final compact = width <
+            large *
+                    levels
+                        .map((n) => n.toString().length)
+                        .reduce((a, b) => a > b ? a : b) +
+                20;
+        return Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              for (final level in levels)
+                if (!compact ||
+                    level == levels.first ||
+                    level == levels.last ||
+                    level == info.level)
+                  Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                          color: level <= info.level
+                              ? primary
+                              : theme.colorScheme.surface,
+                          borderRadius: BorderRadius.circular(20)),
+                      child: Text('$level',
+                          style: theme.textTheme.labelLarge?.copyWith(
+                              color: level <= info.level
+                                  ? theme.colorScheme.onPrimary
+                                  : theme.colorScheme.onSurfaceVariant)))
+            ]);
+      })
+    ]);
   }
 
   Widget _conditions(BuildContext context, UserLevelInfo info) {
@@ -172,7 +179,9 @@ class UserLevelPage extends StatelessWidget {
   }
 
   Widget _conditionRow(BuildContext context, UserLevelCondition item) {
-    final color = item.completed ? Colors.green : Colors.orange;
+    final color = item.completed
+        ? Theme.of(context).colorScheme.primary
+        : Theme.of(context).colorScheme.onSurfaceVariant;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
@@ -180,7 +189,7 @@ class UserLevelPage extends StatelessWidget {
           Icon(
             item.completed ? Icons.check_circle : Icons.radio_button_unchecked,
             size: 18,
-            color: item.completed ? Colors.green : Colors.grey,
+            color: color,
           ),
           const SizedBox(width: 10),
           Expanded(child: Text(item.content.i18n)),
@@ -209,7 +218,7 @@ class UserLevelPage extends StatelessWidget {
         margin: const EdgeInsets.only(top: 2, bottom: 10),
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
         decoration: BoxDecoration(
-          color: theme.colorScheme.primary.withValues(alpha: .06),
+          color: theme.colorScheme.surface,
           borderRadius: BorderRadius.circular(12),
         ),
         child: Column(
@@ -228,7 +237,9 @@ class UserLevelPage extends StatelessWidget {
                         "（${last.passed ? "已过关" : "未过关"}）"
                     .i18n,
                 style: caption?.copyWith(
-                  color: last.passed ? Colors.green : Colors.orange,
+                  color: last.passed
+                      ? theme.colorScheme.primary
+                      : theme.colorScheme.error,
                 ),
               ),
             ],
@@ -236,17 +247,19 @@ class UserLevelPage extends StatelessWidget {
               const SizedBox(height: 6),
               Text(
                 prepare.message.i18n,
-                style: caption?.copyWith(color: Colors.orange),
+                style: caption?.copyWith(color: theme.colorScheme.error),
               ),
             ],
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              dense: true,
-              title: Text("交卷前让我检查答案".i18n),
-              subtitle: Text("关闭时 AI 作答完会直接交卷".i18n),
-              value: controller.reviewFirst.value,
-              onChanged: controller.setReviewFirst,
-            ),
+            Material(
+                type: MaterialType.transparency,
+                child: SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  dense: true,
+                  title: Text("交卷前让我检查答案".i18n),
+                  subtitle: Text("关闭时 AI 作答完会直接交卷".i18n),
+                  value: controller.reviewFirst.value,
+                  onChanged: controller.setReviewFirst,
+                )),
             SizedBox(
               width: double.infinity,
               child: FilledButton.icon(
@@ -262,7 +275,8 @@ class UserLevelPage extends StatelessWidget {
                   : left > 0
                       ? "答案由 AI 判断，不保证过关 · 今天还能用 $left 次".i18n
                       : "今天的次数已用完，明天再来吧".i18n,
-              style: caption?.copyWith(color: Colors.grey),
+              style: caption?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant),
             ),
           ],
         ),
@@ -273,9 +287,7 @@ class UserLevelPage extends StatelessWidget {
   Widget _card(BuildContext context, String title, List<Widget> children) {
     final theme = Theme.of(context);
     return Material(
-      color: theme.brightness == Brightness.dark
-          ? const Color(0xff151a21)
-          : Colors.white,
+      color: theme.colorScheme.surfaceContainerLow,
       borderRadius: BorderRadius.circular(14),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
@@ -284,7 +296,7 @@ class UserLevelPage extends StatelessWidget {
           children: [
             Text(
               title,
-              style: theme.textTheme.titleSmall
+              style: theme.textTheme.titleMedium
                   ?.copyWith(fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 8),
@@ -325,7 +337,7 @@ class UserLevelPage extends StatelessWidget {
           style: Theme.of(context)
               .textTheme
               .bodySmall
-              ?.copyWith(color: Colors.grey),
+              ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
         ),
       );
 }

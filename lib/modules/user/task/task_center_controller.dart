@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:path/path.dart' as p;
@@ -23,7 +23,8 @@ class TaskCenterController extends BaseController {
   final credits = RxnInt();
 
   /// 累计签到概况
-  final signSummary = Rx<SignSummary>(SignSummary(continuousDays: 0, totalDays: 0));
+  final signSummary =
+      Rx<SignSummary>(SignSummary(continuousDays: 0, totalDays: 0));
 
   /// 手动展开的分组：全部领完的分组预设收起来
   final expandedGroups = <String>{}.obs;
@@ -139,8 +140,9 @@ class TaskCenterController extends BaseController {
 
   /// 长按任务看原始资料：接口字段有变动时可以直接对照
   void showRaw(UserTaskModel task) {
-    Get.dialog(
-      SimpleDialog(
+    showDialog(
+      context: Get.context!,
+      builder: (context) => SimpleDialog(
         title: Text(task.title.i18n),
         contentPadding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
         children: [

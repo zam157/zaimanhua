@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:zai_x/app/controller/base_controller.dart';
@@ -94,13 +94,18 @@ class ProfileEditController extends BaseController {
   }
 
   Future<void> editSex() async {
-    var value = await Get.dialog<int>(
-      SimpleDialog(
+    var value = await showDialog<int>(
+      context: Get.context!,
+      builder: (context) => SimpleDialog(
         title: Text("性别".i18n),
         children: [
-          for (var item in const [[0, '保密'], [1, '男'], [2, '女']])
+          for (var item in const [
+            [0, '保密'],
+            [1, '男'],
+            [2, '女']
+          ])
             SimpleDialogOption(
-              onPressed: () => Get.back(result: item[0] as int),
+              onPressed: () => Navigator.pop(context, item[0] as int),
               child: Text((item[1] as String).i18n),
             ),
         ],
@@ -159,22 +164,25 @@ class ProfileEditController extends BaseController {
     required String initial,
     required int maxLength,
   }) {
-    var controller = TextEditingController(text: initial);
-    return Get.dialog<String>(
-      AlertDialog(
+    var value = initial;
+    return showDialog<String>(
+      context: Get.context!,
+      builder: (context) => AlertDialog(
+        scrollable: true,
         title: Text(title),
-        content: TextField(
-          controller: controller,
+        content: TextFormField(
+          initialValue: initial,
+          onChanged: (text) => value = text,
           maxLength: maxLength,
           autofocus: true,
         ),
         actions: [
           TextButton(
-            onPressed: () => Get.back(),
+            onPressed: () => Navigator.pop(context),
             child: Text("取消".i18n),
           ),
-          TextButton(
-            onPressed: () => Get.back(result: controller.text.trim()),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, value.trim()),
             child: Text("保存".i18n),
           ),
         ],

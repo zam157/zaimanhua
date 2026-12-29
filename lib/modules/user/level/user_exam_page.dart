@@ -1,4 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' as host;
+import 'package:material_ui/material_ui.dart';
+import 'package:zai_x/app/material_region.dart';
+import 'package:zai_x/widgets/page_app_bar.dart';
 import 'package:get/get.dart';
 import 'package:zai_x/app/i18n.dart';
 import 'package:zai_x/models/user/user_exam_model.dart';
@@ -32,45 +35,48 @@ class UserExamPage extends GetView<UserExamController> {
         onPopInvokedWithResult: (didPop, result) {
           if (!didPop) controller.confirmLeave();
         },
-        child: Scaffold(
-          appBar: AppBar(
-            title: Text("AI 一键答题".i18n),
-            actions: [
-              if (stage == UserExamStage.reviewing)
-                Center(
-                  child: Padding(
-                    padding: const EdgeInsets.only(right: 16),
-                    child: Text(
-                      "剩余 ${_clock(controller.secondsLeft.value)}".i18n,
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: controller.secondsLeft.value < 120
-                            ? Colors.red
-                            : null,
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-          body: switch (stage) {
+        child: host.Scaffold(
+          appBar: PageAppBar(title: "AI 一键答题".i18n),
+          body: MaterialRegion(
+              child: switch (stage) {
             UserExamStage.running ||
             UserExamStage.submitting =>
               _progress(context),
             UserExamStage.reviewing => _review(context),
             UserExamStage.done => _done(context),
             UserExamStage.failed => _failed(context),
-          },
+          }),
           bottomNavigationBar: stage == UserExamStage.reviewing
-              ? SafeArea(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                    child: FilledButton(
-                      onPressed: controller.confirmSubmit,
-                      child: Text("交卷".i18n),
-                    ),
-                  ),
-                )
+              ? MaterialRegion(
+                  child: SafeArea(
+                      top: false,
+                      child: Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                          child: Wrap(
+                              alignment: WrapAlignment.center,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              spacing: 12,
+                              runSpacing: 8,
+                              children: [
+                                Obx(() => Text(
+                                    "剩余 ${_clock(controller.secondsLeft.value)}"
+                                        .i18n,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleMedium
+                                        ?.copyWith(
+                                            color:
+                                                controller.secondsLeft.value <
+                                                        120
+                                                    ? Theme.of(context)
+                                                        .colorScheme
+                                                        .error
+                                                    : null))),
+                                FilledButton.icon(
+                                    onPressed: controller.confirmSubmit,
+                                    icon: const Icon(Icons.send_outlined),
+                                    label: Text("交卷".i18n))
+                              ]))))
               : null,
         ),
       );
@@ -86,7 +92,7 @@ class UserExamPage extends GetView<UserExamController> {
   Widget _progress(BuildContext context) {
     final theme = Theme.of(context);
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -94,7 +100,7 @@ class UserExamPage extends GetView<UserExamController> {
             const SizedBox(
               width: 40,
               height: 40,
-              child: CircularProgressIndicator(),
+              child: LoadingIndicator(),
             ),
             const SizedBox(height: 20),
             Text(
@@ -106,7 +112,8 @@ class UserExamPage extends GetView<UserExamController> {
             Text(
               "通常需要一两分钟，请留在这个页面".i18n,
               textAlign: TextAlign.center,
-              style: theme.textTheme.bodySmall?.copyWith(color: Colors.grey),
+              style: theme.textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant),
             ),
           ],
         ),
@@ -128,7 +135,7 @@ class UserExamPage extends GetView<UserExamController> {
       header: _notice(
         context,
         unsure > 0
-            ? "AI 已作答完毕，其中 $unsure 题把握较低（橘框标示），可以点选项修改后再交卷。".i18n
+            ? "AI 已作答完毕，其中 $unsure 题把握较低（边框标示），可以点选项修改后再交卷。".i18n
             : "AI 已作答完毕，可以点选项修改后再交卷。".i18n,
       ),
     );
@@ -139,7 +146,8 @@ class UserExamPage extends GetView<UserExamController> {
     final result = controller.score.value!;
     final draft = controller.draft.value!;
     final left = UserExamService.instance.remainingToday;
-    final color = result.passed ? Colors.green : Colors.orange;
+    final color =
+        result.passed ? theme.colorScheme.primary : theme.colorScheme.error;
     final header = Container(
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.fromLTRB(18, 20, 18, 18),
@@ -176,7 +184,8 @@ class UserExamPage extends GetView<UserExamController> {
           const SizedBox(height: 10),
           Text(
             "下面是 AI 这次的作答（官方不公布正确答案）".i18n,
-            style: theme.textTheme.bodySmall?.copyWith(color: Colors.grey),
+            style: theme.textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant),
           ),
         ],
       ),
@@ -189,12 +198,12 @@ class UserExamPage extends GetView<UserExamController> {
     final theme = Theme.of(context);
     final left = UserExamService.instance.remainingToday;
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.error_outline, size: 44, color: Colors.orange),
+            Icon(Icons.error_outline, size: 44, color: theme.colorScheme.error),
             const SizedBox(height: 16),
             Text(
               controller.errorText.value.i18n,
@@ -227,7 +236,7 @@ class UserExamPage extends GetView<UserExamController> {
         margin: const EdgeInsets.only(bottom: 12),
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.primary.withValues(alpha: .08),
+          color: Theme.of(context).colorScheme.secondaryContainer,
           borderRadius: BorderRadius.circular(12),
         ),
         child: Text(text, style: Theme.of(context).textTheme.bodySmall),
@@ -275,38 +284,36 @@ class UserExamPage extends GetView<UserExamController> {
     final badgeColor = edited
         ? primary
         : confidence >= 0.8
-            ? Colors.green
+            ? theme.colorScheme.primary
             : confidence >= AiExamSolver.recheckBelow
-                ? Colors.amber.shade700
-                : Colors.orange;
+                ? theme.colorScheme.tertiary
+                : theme.colorScheme.error;
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
       decoration: BoxDecoration(
-        color: theme.brightness == Brightness.dark
-            ? const Color(0xff151a21)
-            : Colors.white,
+        color: theme.colorScheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(12),
         border: editable && unsure
-            ? Border.all(color: Colors.orange.withValues(alpha: .7))
+            ? Border.all(color: theme.colorScheme.error)
             : null,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text(
                 number.toString().padLeft(2, "0"),
                 style: TextStyle(fontWeight: FontWeight.w700, color: primary),
               ),
-              const SizedBox(width: 8),
               _tag(context, difficultyLabel(question.difficulty).i18n),
               if (question.multiple) ...[
-                const SizedBox(width: 6),
                 _tag(context, "多选".i18n),
               ],
-              const Spacer(),
               if (answer != null)
                 Text(
                   edited
@@ -346,37 +353,52 @@ class UserExamPage extends GetView<UserExamController> {
         : (selected
             ? Icons.radio_button_checked
             : Icons.radio_button_unchecked);
-    return InkWell(
-      borderRadius: BorderRadius.circular(8),
-      onTap: editable ? () => controller.toggle(question, index) : null,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(icon, size: 20, color: selected ? primary : Colors.grey),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                "${UserExamAnswer.optionLetter(index)}. "
-                "${question.options[index].i18n}",
-                style: TextStyle(
-                  color: selected ? primary : null,
-                  fontWeight: selected ? FontWeight.w600 : null,
+    return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 3),
+        child: Material(
+            color: selected
+                ? theme.colorScheme.secondaryContainer
+                : theme.colorScheme.surface,
+            clipBehavior: Clip.antiAlias,
+            borderRadius: BorderRadius.circular(16),
+            child: InkWell(
+              onTap: editable ? () => controller.toggle(question, index) : null,
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(icon,
+                        size: 20,
+                        color: selected
+                            ? primary
+                            : Theme.of(context).colorScheme.onSurfaceVariant),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        "${UserExamAnswer.optionLetter(index)}. "
+                        "${question.options[index].i18n}",
+                        style: TextStyle(
+                          color: selected ? primary : null,
+                          fontWeight: selected ? FontWeight.w600 : null,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ),
-          ],
-        ),
-      ),
-    );
+            )));
   }
 
   Widget _tag(BuildContext context, String text) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(4),
-          border: Border.all(color: Colors.grey.withValues(alpha: .5)),
+          border: Border.all(
+              color: Theme.of(context)
+                  .colorScheme
+                  .onSurfaceVariant
+                  .withValues(alpha: .5)),
         ),
         child: Text(text, style: const TextStyle(fontSize: 11)),
       );

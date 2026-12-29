@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:zai_x/app/controller/base_controller.dart';
@@ -99,8 +99,10 @@ class UserLevelController extends BaseController {
     final flow = reviewFirst.value
         ? "AI 会领取一份新考卷，查询题目提到的作品资料后作答，再交给你检查与修改，请在 30 分钟内交卷。"
         : "AI 会领取一份新考卷，查询题目提到的作品资料后作答，并自动交卷。";
-    final ok = await Get.dialog<bool>(
-      AlertDialog(
+    final ok = await showDialog<bool>(
+      context: Get.context!,
+      builder: (context) => AlertDialog(
+        scrollable: true,
         title: Text("AI 一键答题".i18n),
         content: Text(
           "${flow.i18n}\n\n"
@@ -109,11 +111,11 @@ class UserLevelController extends BaseController {
         ),
         actions: [
           TextButton(
-            onPressed: () => Get.back(result: false),
+            onPressed: () => Navigator.pop(context, false),
             child: Text("取消".i18n),
           ),
           FilledButton(
-            onPressed: () => Get.back(result: true),
+            onPressed: () => Navigator.pop(context, true),
             child: Text("开始答题".i18n),
           ),
         ],

@@ -1,14 +1,12 @@
+import 'package:zai_x/modules/user/comment/comment_activity_card.dart';
 import 'package:flutter/material.dart';
-import 'package:zai_x/app/app_style.dart';
 import 'package:zai_x/app/utils.dart';
 import 'package:zai_x/models/comment/user_comment_item.dart';
 import 'package:zai_x/modules/user/comment/user_comment_controller.dart';
 import 'package:zai_x/routes/app_navigator.dart';
 import 'package:zai_x/widgets/keep_alive_wrapper.dart';
-import 'package:zai_x/widgets/net_image.dart';
 import 'package:zai_x/widgets/page_list_view.dart';
 import 'package:get/get.dart';
-import 'package:remixicon/remixicon.dart';
 import 'package:zai_x/app/i18n.dart';
 
 class UserCommentView extends StatelessWidget {
@@ -30,123 +28,29 @@ class UserCommentView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return KeepAliveWrapper(
-      child: PageListView(
-        pageController: controller,
-        firstRefresh: true,
-        separatorBuilder: (context, i) => Divider(
-          endIndent: 12,
-          indent: 12,
-          color: Colors.grey.withValues(alpha: .2),
-          height: 1,
-        ),
-        itemBuilder: (context, i) {
-          var item = controller.list[i];
-          //TODO 跳转评论详情
-          return Container(
-            padding: AppStyle.edgeInsetsA12,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                GestureDetector(
-                  onTap: () {
-                    toDetail(item);
-                  },
-                  child: NetImage(
-                    item.objCover,
-                    width: 60,
-                    borderRadius: 4,
-                  ),
-                ),
-                AppStyle.hGap12,
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    mainAxisAlignment: MainAxisAlignment.start,
-                    children: [
-                      Text(
-                        item.objName.i18n,
-                      ),
-                      AppStyle.vGap8,
-                      Container(
-                        padding: AppStyle.edgeInsetsA8,
-                        decoration: BoxDecoration(
-                          color: Colors.grey.withValues(alpha: .1),
-                          borderRadius: AppStyle.radius4,
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          mainAxisAlignment: MainAxisAlignment.start,
-                          children: [
-                            Text(item.content.i18n),
-                            Visibility(
-                              visible: item.mastercomment != null,
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  color: Colors.grey.withValues(alpha: .1),
-                                  borderRadius: AppStyle.radius4,
-                                ),
-                                padding: AppStyle.edgeInsetsA4,
-                                margin: AppStyle.edgeInsetsV4,
-                                child: Text(
-                                  "${item.mastercomment?.nickname}：${item.mastercomment?.content}",
-                                  style: const TextStyle(
-                                    fontSize: 14,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            AppStyle.vGap4,
-                            Row(
-                              children: [
-                                const Icon(
-                                  Remix.thumb_up_line,
-                                  color: Colors.grey,
-                                  size: 14,
-                                ),
-                                AppStyle.hGap4,
-                                Text(
-                                  "${item.likeAmount}",
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    color: Colors.grey,
-                                  ),
-                                ),
-                                AppStyle.hGap12,
-                                const Icon(
-                                  Remix.message_2_line,
-                                  color: Colors.grey,
-                                  size: 14,
-                                ),
-                                AppStyle.hGap4,
-                                Text(
-                                  "${item.likeAmount}",
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    color: Colors.grey,
-                                  ),
-                                ),
-                                const Expanded(child: SizedBox()),
-                                Text(
-                                  Utils.formatTimestamp(item.createTime),
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    color: Colors.grey,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          );
-        },
-      ),
-    );
+        child: Center(
+            child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 760),
+                child: PageListView(
+                    pageController: controller,
+                    firstRefresh: true,
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    separatorBuilder: (_, i) => const SizedBox.shrink(),
+                    itemBuilder: (context, i) {
+                      final item = controller.list[i];
+                      final parent = item.mastercomment;
+                      return CommentActivityCard(
+                          cover: item.objCover,
+                          title: item.objName.i18n,
+                          comment: item.content.i18n,
+                          likes: item.likeAmount,
+                          replies: item.replyAmount,
+                          date: Utils.formatTimestamp(item.createTime),
+                          quote: parent == null || parent.content.isEmpty
+                              ? null
+                              : '${parent.nickname}：${parent.content}'.i18n,
+                          open: () => toDetail(item));
+                    }))));
   }
 
   void toDetail(UserCommentItem item) {
