@@ -90,22 +90,26 @@
 - 第三批覆盖[章末吐槽预览与抽屉](../lib/widgets/reader_view_points.dart)。章末显示前十条，抽屉保留列表和标签两种布局。只有发布成功才自动关闭，发送失败时保留输入。刷新期间保留同章内容，切章时忽略旧请求。
 - 运行 `flutter test --dart-define=ACTIVITY_PREVIEW=true test/reader_view_points_test.dart` 生成 `build/viewpoint-end-390.png` 和 `build/viewpoints-390.png`。实机复核登录后发送、输入法遮挡和关闭后返回原页。阅读器换话仍依赖 `custom_header.dart`，不要用普通列表的刷新组件替换换话手势。
 
-### 收尾核查与待改页面
+### 收尾核查与回归入口
 
 按 [AppPages](../lib/routes/app_pages.dart) 实际路由及子视图排查。页面仍引用 Flutter Material 可能是为了使用宿主导航、手势或插件，需继续检查它渲染的控件。以下是 Beta 1 之后的核查记录。
 
 - 已补齐漫画与小说的[下载选章](../lib/modules/common/download/chapter_picker.dart)，与离线目录共用响应式章节网格。勾选按下载任务 ID 区分，整卷和全选跳过 VIP 与已有任务。专题合集顶栏已切换至 PageAppBar。
 - 运行 `flutter test --dart-define=ACTIVITY_PREVIEW=true test/chapter_picker_test.dart test/special_pages_layout_test.dart`，核对 `build/comic-picker-390.png`、`build/novel-picker-390.png` 及 320、840、1280 宽的预览。真实下载还需核对排队、权限和断网恢复。
 
-| 后续批次 | 仍有旧版顶栏的业务页面 | 同步核对的内容 |
+| 模块 | 已改版页面 | 回归重点 |
 | --- | --- | --- |
-| 书架与收藏 | [订阅页](../lib/modules/user/subscribe/user_subscribe_pgae.dart)、[本机收藏](../lib/modules/user/local_favorite/local_favorite_page.dart) | 优先重做书架与订阅页共用的[小说订阅](../lib/modules/user/subscribe/novel/novel_subscribe_view.dart)，覆盖筛选、批量取消和选择状态 |
+| 书架与收藏 | [订阅页](../lib/modules/user/subscribe/user_subscribe_pgae.dart)、[本机收藏](../lib/modules/user/local_favorite/local_favorite_page.dart) | 书架与订阅页共用[小说订阅](../lib/modules/user/subscribe/novel/novel_subscribe_view.dart)，覆盖筛选、批量取消和选择状态 |
 | 发现与详情 | [漫画分类详情](../lib/modules/comic/category_detail/category_detail_page.dart)、[小说分类详情](../lib/modules/novel/category_detail/novel_category_detail_page.dart)、[漫画作者](../lib/modules/comic/author_detail/author_detail_page.dart)、[专题详情](../lib/modules/comic/special_detail/special_detail_page.dart) | 相关推荐弹层、筛选条件和网格重排 |
 | 资讯与网页 | [资讯详情](../lib/modules/news/detail/news_detail_page.dart)、[内置浏览器](../lib/modules/common/webview/webview_page.dart) | 工具栏、进度、链接分流、网页返回栈 |
 | 账号与互动 | [个人资料](../lib/modules/user/profile/profile_edit_page.dart)、[用户主页](../lib/modules/user/center/user_center_page.dart)、[用户评论](../lib/modules/user/comment/user_comment_page.dart) | 关注、编辑、评论分类与作品跳转 |
 | 统计与任务 | [阅读统计](../lib/modules/user/stats/reading_stats_page.dart)、[任务中心](../lib/modules/user/task/task_center_page.dart)、[用户等级](../lib/modules/user/level/user_level_page.dart)、[答题](../lib/modules/user/level/user_exam_page.dart) | 清除统计确认、任务领取、答题计时和交卷确认 |
 
-以上 14 个页面不含测试子路由、空路由及未启用的新闻订阅。另需检查 AI 搜索结果、应用更新、通用确认和分享弹层。验收时同时检查明暗主题、窄屏大字、键盘与宽屏，保留跨库的路由和本地化桥接。
+以上 14 个页面已接入 PageAppBar 或 TabAppBar。范围不含测试子路由、空路由及未启用的新闻订阅。保留 GetX、宿主 Scaffold、TabController 和 WebView 插件边界。分类与书架复用 [LibraryGrid](../lib/widgets/library_grid.dart)，按容器宽度和文字缩放计算列数。用户主页与个人评论共用 [CommentActivityCard](../lib/modules/user/comment/comment_activity_card.dart)，分别读取点赞和回复计数。
+
+AI 搜索按可用宽度切换一列或两列。应用更新、通用确认、编辑、主题选择、分享、关于与输入弹窗均继承全局主题。相关推荐和资讯设置使用子导航上的 Material 3 抽屉，分享仍使用主导航。
+
+运行 `flutter test --dart-define=ACTIVITY_PREVIEW=true test/material_remaining_test.dart test/special_pages_layout_test.dart`。检查 `build/stats-390.png`、`build/level-320.png`、`build/comments-320.png`、`build/tasks-1280.png` 等。离线样本涵盖筛选抽屉、收藏批量确认、键盘避让、关注状态、分类页签、浏览器前进后退回调、修改答卷与取消交卷。真实账号写入、任务奖励、提交试卷、网页插件历史和系统分享需在对应平台单独验收。
 
 ## 4. 分阶段交付
 
