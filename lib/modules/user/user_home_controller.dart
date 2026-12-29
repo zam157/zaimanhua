@@ -1,3 +1,4 @@
+import 'package:material_ui/material_ui.dart' as modern;
 import 'package:flutter/material.dart';
 import 'package:zai_x/app/app_style.dart';
 import 'package:zai_x/services/app_settings_service.dart';
@@ -43,36 +44,38 @@ class UserHomeController extends GetxController {
 
   /// 关于我们
   void about() {
-    Get.dialog(AboutDialog(
-      applicationIcon: Container(
-        decoration: BoxDecoration(
-          border: Border.all(
-            color: Colors.grey.withValues(alpha: .2),
-          ),
-          borderRadius: AppStyle.radius12,
-        ),
-        child: ClipRRect(
-          borderRadius: AppStyle.radius12,
-          child: Image.asset(
-            'assets/images/zaimanhua_x.png',
-            width: 48,
-            height: 48,
-          ),
-        ),
-      ),
-      applicationName: "再漫画X".i18n,
-      applicationVersion: "Ver ${Utils.packageInfo.version}",
-      children: [
-        AuthorUnlock(
-          onUnlock: () async {
-            final index = Get.find<IndexController>();
-            await index.setHitomiEnabled(true);
-            Get.back();
-            index.setIndex(5);
-          },
-        ),
-      ],
-    ));
+    modern.showDialog(
+        context: Get.context!,
+        builder: (context) => modern.AboutDialog(
+              applicationIcon: Container(
+                decoration: BoxDecoration(
+                  border: Border.all(
+                    color: modern.Theme.of(context).colorScheme.outlineVariant,
+                  ),
+                  borderRadius: AppStyle.radius12,
+                ),
+                child: ClipRRect(
+                  borderRadius: AppStyle.radius12,
+                  child: Image.asset(
+                    'assets/images/zaimanhua_x.png',
+                    width: 48,
+                    height: 48,
+                  ),
+                ),
+              ),
+              applicationName: "再漫画X".i18n,
+              applicationVersion: "Ver ${Utils.packageInfo.version}",
+              children: [
+                AuthorUnlock(
+                  onUnlock: () async {
+                    final index = Get.find<IndexController>();
+                    await index.setHitomiEnabled(true);
+                    Get.back();
+                    index.setIndex(5);
+                  },
+                ),
+              ],
+            ));
   }
 
   /// 检查更新

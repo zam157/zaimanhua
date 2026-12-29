@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' as host;
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:zai_x/modules/hitomi/author_unlock.dart';
@@ -18,7 +19,8 @@ Future<void> _submit(WidgetTester tester, String command) async {
 
 void main() {
   var unlocks = 0;
-  Widget screen() => MaterialApp(
+  Widget screen() => host.MaterialApp(
+        localizationsDelegates: const [GlobalMaterialLocalizations.delegate],
         home: Scaffold(
           body: AuthorUnlock(onUnlock: () async {
             unlocks++;
@@ -109,6 +111,7 @@ void main() {
     Get.testMode = true;
     var opened = 0;
     await tester.pumpWidget(GetMaterialApp(
+      localizationsDelegates: const [GlobalMaterialLocalizations.delegate],
       home: Builder(
         builder: (context) => Scaffold(
           body: TextButton(

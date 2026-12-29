@@ -365,16 +365,12 @@ class AppNavigator {
     Widget widget, {
     bool isScrollControlled = false,
   }) {
-    showModalBottomSheet(
+    modern.showModalBottomSheet<void>(
       context: subNavigatorContext,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(12),
-          topRight: Radius.circular(12),
-        ),
-      ),
+      showDragHandle: true,
+      useSafeArea: true,
+      constraints: const BoxConstraints(maxWidth: 720),
       isScrollControlled: isScrollControlled,
-      backgroundColor: Get.theme.cardColor,
       builder: (context) => widget,
       routeSettings: const RouteSettings(name: "/modalBottomSheet"),
     );

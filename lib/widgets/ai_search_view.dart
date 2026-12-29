@@ -1,14 +1,12 @@
-import 'package:flutter/material.dart';
-import 'package:material_ui/material_ui.dart' as modern;
+import 'package:zai_x/app/material_region.dart';
+import 'package:zai_x/widgets/status/app_empty_widget.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
 import 'package:zai_x/app/app_style.dart';
 import 'package:zai_x/app/i18n.dart';
 import 'package:zai_x/services/ai/ai_search_models.dart';
 import 'package:zai_x/services/ai/ai_search_session.dart';
 import 'package:zai_x/widgets/net_image.dart';
-
-/// AI 功能的强调色
-const Color kAiAccent = Color(0xFF8B5CF6);
 
 /// 搜索页的示例描述
 abstract final class AiSearchExamples {
@@ -39,14 +37,14 @@ class AiSearchToggle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return modern.SegmentedButton<bool>(
+    return SegmentedButton<bool>(
       showSelectedIcon: false,
       segments: [
-        modern.ButtonSegment(
+        ButtonSegment(
             value: false,
             icon: const Icon(Icons.search),
             label: Text('普通搜索'.i18n)),
-        modern.ButtonSegment(
+        ButtonSegment(
             value: true,
             icon: const Icon(Icons.auto_awesome),
             label: Text('AI 搜索'.i18n)),
@@ -68,40 +66,48 @@ class AiSearchResultView extends StatelessWidget {
   final AiSearchSession session;
   final void Function(int id) onOpen;
 
-  static const TextStyle _grey = TextStyle(color: Colors.grey, fontSize: 14);
-
   @override
-  Widget build(BuildContext context) {
-    return Obx(() {
-      if (session.running.value) return _buildLoading(context);
-      if (session.error.value.isNotEmpty) return _buildError(context);
-      final items = session.results.toList();
-      return ListView(
-        padding: const EdgeInsets.only(bottom: 24),
-        children: [
-          _buildHeader(context, items.length),
-          if (items.isEmpty)
-            _buildEmpty(context)
-          else
-            for (var i = 0; i < items.length; i++) ...[
-              if (i > 0)
-                Divider(
-                  indent: 12,
-                  endIndent: 12,
-                  height: 1,
-                  color: Colors.grey.withValues(alpha: .2),
-                ),
-              _buildItem(context, items[i]),
-            ],
-          _buildFooter(context, items.isNotEmpty),
-        ],
-      );
-    });
-  }
+  Widget build(BuildContext context) => MaterialRegion(
+      child: Center(
+          child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1100),
+              child: LayoutBuilder(
+                  builder: (context, c) => Obx(() {
+                        if (session.running.value) {
+                          return _buildLoading(context);
+                        }
+                        if (session.error.value.isNotEmpty) {
+                          return AppEmptyWidget(
+                              icon: Icons.cloud_off_outlined,
+                              title: session.error.value.i18n,
+                              description: "也可以关闭 AI 搜索，改用一般搜索".i18n,
+                              onRefresh: session.retry);
+                        }
+                        final items = session.results.toList();
+                        final columns = c.maxWidth >= 880 ? 2 : 1;
+                        return ListView(
+                            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                            children: [
+                              _buildHeader(context, items.length),
+                              if (items.isEmpty)
+                                AppEmptyWidget(
+                                    icon: Icons.search_off,
+                                    title: '没有找到符合描述的作品'.i18n,
+                                    description: '换个说法，或少一点条件再试试'.i18n)
+                              else
+                                Wrap(spacing: 12, runSpacing: 12, children: [
+                                  for (final item in items)
+                                    SizedBox(
+                                        width: (c.maxWidth - 20) / columns - 12,
+                                        child: _buildItem(context, item))
+                                ]),
+                              _buildFooter(context, items.isNotEmpty)
+                            ]);
+                      })))));
 
   /// 列表底部：找更多作品、进度与说明
   Widget _buildFooter(BuildContext context, bool hasItems) {
-    const grey = TextStyle(color: Colors.grey, fontSize: 13);
+    final grey = Theme.of(context).textTheme.bodySmall;
     final children = <Widget>[];
     if (session.loadingMore.value) {
       children.add(Row(
@@ -110,7 +116,7 @@ class AiSearchResultView extends StatelessWidget {
           const SizedBox(
             width: 16,
             height: 16,
-            child: CircularProgressIndicator(strokeWidth: 2, color: kAiAccent),
+            child: LoadingIndicator(),
           ),
           AppStyle.hGap8,
           Flexible(child: Text(session.moreStage.value.i18n, style: grey)),
@@ -123,7 +129,9 @@ class AiSearchResultView extends StatelessWidget {
           failed ? session.moreError.value.i18n : "这一批候选里没有符合的作品".i18n,
           textAlign: TextAlign.center,
           style: TextStyle(
-            color: failed ? Colors.orange : Colors.grey,
+            color: failed
+                ? Theme.of(context).colorScheme.error
+                : Theme.of(context).colorScheme.onSurfaceVariant,
             fontSize: 13,
           ),
         ));
@@ -132,7 +140,7 @@ class AiSearchResultView extends StatelessWidget {
       if (session.hasMore.value) {
         children.add(OutlinedButton.icon(
           onPressed: session.loadMore,
-          icon: const Icon(Icons.auto_awesome, size: 16, color: kAiAccent),
+          icon: const Icon(Icons.auto_awesome, size: 16),
           label: Text((failed ? "重试" : "找更多作品").i18n),
         ));
       } else if (hasItems) {
@@ -144,7 +152,7 @@ class AiSearchResultView extends StatelessWidget {
       children.add(Text(
         "结果由 AI 依标题、题材与简介挑选，仅供参考".i18n,
         textAlign: TextAlign.center,
-        style: const TextStyle(color: Colors.grey, fontSize: 12),
+        style: Theme.of(context).textTheme.bodySmall,
       ));
     }
     return Padding(
@@ -156,7 +164,7 @@ class AiSearchResultView extends StatelessWidget {
   Widget _buildLoading(BuildContext context) {
     final summary = session.summary.value;
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: AppStyle.edgeInsetsA24,
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -164,10 +172,7 @@ class AiSearchResultView extends StatelessWidget {
             const SizedBox(
               width: 28,
               height: 28,
-              child: CircularProgressIndicator(
-                strokeWidth: 2.5,
-                color: kAiAccent,
-              ),
+              child: LoadingIndicator(),
             ),
             AppStyle.vGap12,
             Text(
@@ -180,44 +185,9 @@ class AiSearchResultView extends StatelessWidget {
               Text(
                 "AI 理解：$summary".i18n,
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.grey, fontSize: 13),
+                style: Theme.of(context).textTheme.bodySmall,
               ),
             ],
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildError(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: AppStyle.edgeInsetsA24,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.cloud_off_outlined,
-              size: 40,
-              color: Colors.grey.withValues(alpha: .7),
-            ),
-            AppStyle.vGap12,
-            Text(
-              session.error.value.i18n,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
-            AppStyle.vGap12,
-            OutlinedButton(
-              onPressed: session.retry,
-              child: Text("重试".i18n),
-            ),
-            AppStyle.vGap8,
-            Text(
-              "也可以关闭 AI 搜索，改用一般搜索".i18n,
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.grey, fontSize: 12),
-            ),
           ],
         ),
       ),
@@ -231,11 +201,11 @@ class AiSearchResultView extends StatelessWidget {
     final reranked = session.reranked.value;
     final seen = session.seen.value;
     return Container(
-      margin: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+      margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
       decoration: BoxDecoration(
-        color: kAiAccent.withValues(alpha: .08),
-        borderRadius: BorderRadius.circular(8),
+        color: theme.colorScheme.secondaryContainer,
+        borderRadius: BorderRadius.circular(20),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -245,7 +215,7 @@ class AiSearchResultView extends StatelessWidget {
             children: [
               const Padding(
                 padding: EdgeInsets.only(top: 2),
-                child: Icon(Icons.auto_awesome, size: 16, color: kAiAccent),
+                child: Icon(Icons.auto_awesome, size: 16),
               ),
               AppStyle.hGap8,
               Expanded(
@@ -263,20 +233,9 @@ class AiSearchResultView extends StatelessWidget {
               runSpacing: 6,
               children: [
                 for (final condition in conditions)
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                    decoration: BoxDecoration(
-                      border: Border.all(
-                        color: kAiAccent.withValues(alpha: .35),
-                      ),
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: Text(
-                      condition.i18n,
-                      style: const TextStyle(fontSize: 12),
-                    ),
-                  ),
+                  Chip(
+                      label: Text(condition.i18n,
+                          maxLines: 1, overflow: TextOverflow.ellipsis)),
               ],
             ),
           ],
@@ -288,35 +247,12 @@ class AiSearchResultView extends StatelessWidget {
                   : "AI 没能完成挑选，先依条件列出候选".i18n,
               style: TextStyle(
                 fontSize: 12,
-                color: reranked ? Colors.grey : Colors.orange,
+                color: reranked
+                    ? Theme.of(context).colorScheme.onSurfaceVariant
+                    : Theme.of(context).colorScheme.error,
               ),
             ),
           ],
-        ],
-      ),
-    );
-  }
-
-  Widget _buildEmpty(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 32, 24, 24),
-      child: Column(
-        children: [
-          Icon(
-            Icons.search_off,
-            size: 40,
-            color: Colors.grey.withValues(alpha: .7),
-          ),
-          AppStyle.vGap8,
-          Text(
-            "没有找到符合描述的作品".i18n,
-            style: Theme.of(context).textTheme.bodyMedium,
-          ),
-          AppStyle.vGap4,
-          Text(
-            "换个说法，或少一点条件再试试".i18n,
-            style: const TextStyle(color: Colors.grey, fontSize: 13),
-          ),
         ],
       ),
     );
@@ -327,114 +263,63 @@ class AiSearchResultView extends StatelessWidget {
     final tags = work.tags.join('/');
     final progress =
         [work.status, work.lastChapter].where((e) => e.isNotEmpty).join(' · ');
-    return InkWell(
-      onTap: () => onOpen(work.id),
-      child: Padding(
-        padding: AppStyle.edgeInsetsA12,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            NetImage(work.cover, width: 80, height: 110, borderRadius: 4),
-            AppStyle.hGap12,
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    work.title.i18n,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  if (work.authors.isNotEmpty) ...[
-                    const SizedBox(height: 2),
-                    Text.rich(
-                      TextSpan(children: [
-                        const WidgetSpan(
-                          child: Icon(
-                            Icons.account_circle,
-                            color: Colors.grey,
-                            size: 18,
-                          ),
-                        ),
-                        const TextSpan(text: " "),
-                        TextSpan(text: work.authors, style: _grey),
-                      ]),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                  if (tags.isNotEmpty) ...[
-                    AppStyle.vGap4,
-                    Text(
-                      tags.i18n,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: _grey,
-                    ),
-                  ],
-                  if (progress.isNotEmpty) ...[
-                    AppStyle.vGap4,
-                    Text(
-                      progress.i18n,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: _grey,
-                    ),
-                  ],
-                  if (item.reason.isNotEmpty) ...[
-                    AppStyle.vGap8,
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: item.likely
-                            ? Colors.grey.withValues(alpha: .1)
-                            : kAiAccent.withValues(alpha: .08),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.only(top: 3),
-                            child: Icon(
-                              Icons.auto_awesome,
-                              size: 13,
-                              color: item.likely ? Colors.grey : kAiAccent,
-                            ),
-                          ),
-                          AppStyle.hGap4,
-                          Expanded(
-                            child: Text.rich(
-                              TextSpan(children: [
-                                if (item.likely)
-                                  TextSpan(
-                                    text: "可能符合 · ".i18n,
-                                    style: const TextStyle(
-                                      color: Colors.grey,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                TextSpan(text: item.reason.i18n),
-                              ]),
-                              maxLines: 3,
-                              overflow: TextOverflow.ellipsis,
-                              style:
-                                  const TextStyle(fontSize: 13, height: 1.35),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
+    final theme = Theme.of(context);
+    final muted = theme.textTheme.bodyMedium
+        ?.copyWith(color: theme.colorScheme.onSurfaceVariant);
+    return Card.filled(
+        margin: EdgeInsets.zero,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+            onTap: () => onOpen(work.id),
+            child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            NetImage(work.cover,
+                                width: 80, height: 110, borderRadius: 12),
+                            AppStyle.hGap12,
+                            Expanded(
+                                child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                  Text(work.title.i18n,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: theme.textTheme.titleMedium),
+                                  for (final text in [
+                                    work.authors,
+                                    tags,
+                                    progress
+                                  ])
+                                    if (text.isNotEmpty)
+                                      Text(text.i18n,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: muted)
+                                ]))
+                          ]),
+                      if (item.reason.isNotEmpty) ...[
+                        AppStyle.vGap12,
+                        Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Icon(Icons.auto_awesome,
+                                  size: 18,
+                                  color: item.likely
+                                      ? theme.colorScheme.onSurfaceVariant
+                                      : theme.colorScheme.primary),
+                              AppStyle.hGap8,
+                              Expanded(
+                                  child: Text(
+                                      '${item.likely ? "可能符合 · ".i18n : ""}${item.reason.i18n}',
+                                      style: theme.textTheme.bodyMedium))
+                            ])
+                      ]
+                    ]))));
   }
 }

@@ -5,7 +5,9 @@ import 'package:zai_x/app/app_scroll_behavior.dart';
 import 'package:flutter/services.dart';
 import 'package:zai_x/app/app_style.dart';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' as host;
+import 'package:material_ui/material_ui.dart';
+import 'package:zai_x/app/material_region.dart';
 import 'package:zai_x/app/utils.dart';
 import 'package:get/get.dart';
 import 'package:photo_view/photo_view_gallery.dart';
@@ -27,28 +29,19 @@ class DialogUtils {
     bool barrierDismissible = true,
     List<Widget>? actions,
   }) async {
-    var result = await Get.dialog(
-      AlertDialog(
-        title: Text(title),
-        content: Container(
-          constraints: const BoxConstraints(
-            maxHeight: 400,
-            maxWidth: 500,
-          ),
-          child: SingleChildScrollView(
-            child: Padding(
-              padding: AppStyle.edgeInsetsV12,
-              child: selectable ? SelectableText(content) : Text(content),
-            ),
-          ),
-        ),
+    var result = await showDialog<bool>(
+      context: Get.context!,
+      builder: (context) => AlertDialog(
+        scrollable: true,
+        title: title.isEmpty ? null : Text(title),
+        content: selectable ? SelectableText(content) : Text(content),
         actions: [
           TextButton(
-            onPressed: (() => Get.back(result: false)),
+            onPressed: (() => Navigator.pop(context, false)),
             child: Text(cancel.isEmpty ? "取消".i18n : cancel),
           ),
-          TextButton(
-            onPressed: (() => Get.back(result: true)),
+          FilledButton(
+            onPressed: (() => Navigator.pop(context, true)),
             child: Text(confirm.isEmpty ? "确定".i18n : confirm),
           ),
           ...?actions,
@@ -65,16 +58,18 @@ class DialogUtils {
   /// - `confirm` 确认按钮内容，留空为确定
   static Future<bool> showMessageDialog(String content,
       {String title = '', String confirm = '', bool selectable = false}) async {
-    var result = await Get.dialog(
-      AlertDialog(
-        title: Text(title),
+    var result = await showDialog<bool>(
+      context: Get.context!,
+      builder: (context) => AlertDialog(
+        scrollable: true,
+        title: title.isEmpty ? null : Text(title),
         content: Padding(
           padding: AppStyle.edgeInsetsV12,
           child: selectable ? SelectableText(content) : Text(content),
         ),
         actions: [
-          TextButton(
-            onPressed: (() => Get.back(result: true)),
+          FilledButton(
+            onPressed: (() => Navigator.pop(context, true)),
             child: Text(confirm.isEmpty ? "确定".i18n : confirm),
           ),
         ],
@@ -93,44 +88,26 @@ class DialogUtils {
       String? hintText,
       String confirm = '',
       String cancel = ''}) async {
-    final TextEditingController textEditingController =
-        TextEditingController(text: content);
-    var result = await Get.dialog(
-      AlertDialog(
-        title: Text(title),
-        content: Padding(
-          padding: AppStyle.edgeInsetsT12,
-          child: TextField(
-            controller: textEditingController,
-            decoration: InputDecoration(
-              border: const OutlineInputBorder(),
-              //prefixText: title,
-              contentPadding: AppStyle.edgeInsetsA12,
-              hintText: hintText ?? title,
-            ),
-            // style: TextStyle(
-            //     height: 1.0,
-            //     color: Get.isDarkMode ? Colors.white : Colors.black),
-            autofocus: true,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: Get.back,
-            child: Text("取消".i18n),
-          ),
-          TextButton(
-            onPressed: () {
-              Get.back(result: textEditingController.text);
-            },
-            child: Text("确定".i18n),
-          ),
-        ],
-      ),
-      // barrierColor:
-      //     Get.isDarkMode ? Colors.grey.withValues(alpha: .3) : Colors.black38,
-    );
-    return result;
+    var value = content;
+    return showDialog<String>(
+        context: Get.context!,
+        builder: (context) => AlertDialog(
+                scrollable: true,
+                title: title.isEmpty ? null : Text(title),
+                content: TextFormField(
+                    initialValue: content,
+                    autofocus: true,
+                    onChanged: (text) => value = text,
+                    onFieldSubmitted: (text) => Navigator.pop(context, text),
+                    decoration: InputDecoration(hintText: hintText ?? title)),
+                actions: [
+                  TextButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: Text(cancel.isEmpty ? '取消'.i18n : cancel)),
+                  FilledButton(
+                      onPressed: () => Navigator.pop(context, value),
+                      child: Text(confirm.isEmpty ? '确定'.i18n : confirm))
+                ]));
   }
 
   static Future<T?> showOptionDialog<T>(
@@ -138,14 +115,15 @@ class DialogUtils {
     T value, {
     String title = '',
   }) async {
-    var result = await Get.dialog(
-      SimpleDialog(
-        title: Text(title),
+    var result = await showDialog<T>(
+      context: Get.context!,
+      builder: (context) => SimpleDialog(
+        title: title.isEmpty ? null : Text(title),
         children: [
           RadioGroup<T>(
             groupValue: value,
             onChanged: (e) {
-              Get.back(result: e);
+              Navigator.pop(context, e);
             },
             child: Column(
               children: contents
@@ -186,14 +164,15 @@ class DialogUtils {
     T value, {
     String title = '',
   }) async {
-    var result = await Get.dialog(
-      SimpleDialog(
-        title: Text(title),
+    var result = await showDialog<T>(
+      context: Get.context!,
+      builder: (context) => SimpleDialog(
+        title: title.isEmpty ? null : Text(title),
         children: [
           RadioGroup<T>(
             groupValue: value,
             onChanged: (e) {
-              Get.back(result: e);
+              Navigator.pop(context, e);
             },
             child: Column(
               children: contents.keys
@@ -216,73 +195,76 @@ class DialogUtils {
     var index = initIndex.obs;
     final pageController = PageController(initialPage: index.value);
     Get.dialog(
-      Scaffold(
+      host.Scaffold(
         backgroundColor: Colors.black87,
-        body: Stack(
-          children: [
-            ScrollConfiguration(
-              behavior: const AppScrollBehavior(bounce: false),
-              child: PhotoViewGallery.builder(
-                itemCount: images.length,
-                builder: (_, i) {
-                  if (images[i].startsWith("http")) {
-                    return PhotoViewGalleryPageOptions(
-                      filterQuality: FilterQuality.high,
-                      imageProvider: ExtendedNetworkImageProvider(
-                        images[i],
-                        cache: true,
-                        headers: const {
-                          'Referer': "http://www.zaimanhua.com/",
-                        },
-                      ),
-                      onTapUp: ((context, details, controllerValue) =>
-                          Get.back()),
-                    );
-                  } else {
-                    return PhotoViewGalleryPageOptions(
-                      filterQuality: FilterQuality.high,
-                      imageProvider: ExtendedMemoryImageProvider(
-                        File(images[i]).readAsBytesSync(),
-                      ),
-                      onTapUp: ((context, details, controllerValue) =>
-                          Get.back()),
-                    );
-                  }
-                },
-                loadingBuilder: (context, event) => const Center(
-                  child: CircularProgressIndicator(),
+        body: MaterialRegion(
+            transparent: true,
+            brightness: Brightness.dark,
+            child: Stack(
+              children: [
+                ScrollConfiguration(
+                  behavior: const AppScrollBehavior(bounce: false),
+                  child: PhotoViewGallery.builder(
+                    itemCount: images.length,
+                    builder: (_, i) {
+                      if (images[i].startsWith("http")) {
+                        return PhotoViewGalleryPageOptions(
+                          filterQuality: FilterQuality.high,
+                          imageProvider: ExtendedNetworkImageProvider(
+                            images[i],
+                            cache: true,
+                            headers: const {
+                              'Referer': "http://www.zaimanhua.com/",
+                            },
+                          ),
+                          onTapUp: ((context, details, controllerValue) =>
+                              Get.back()),
+                        );
+                      } else {
+                        return PhotoViewGalleryPageOptions(
+                          filterQuality: FilterQuality.high,
+                          imageProvider: ExtendedMemoryImageProvider(
+                            File(images[i]).readAsBytesSync(),
+                          ),
+                          onTapUp: ((context, details, controllerValue) =>
+                              Get.back()),
+                        );
+                      }
+                    },
+                    loadingBuilder: (context, event) => const Center(
+                      child: LoadingIndicator(),
+                    ),
+                    pageController: pageController,
+                    onPageChanged: ((i) {
+                      index.value = i;
+                    }),
+                  ),
                 ),
-                pageController: pageController,
-                onPageChanged: ((i) {
-                  index.value = i;
-                }),
-              ),
-            ),
-            Container(
-              alignment: Alignment.bottomCenter,
-              margin: AppStyle.edgeInsetsA24
-                  .copyWith(bottom: 24 + AppStyle.bottomBarHeight),
-              child: Obx(
-                () => Text(
-                  "${index.value + 1}/${images.length}",
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: Colors.white),
+                Container(
+                  alignment: Alignment.bottomCenter,
+                  margin: AppStyle.edgeInsetsA24
+                      .copyWith(bottom: 24 + AppStyle.bottomBarHeight),
+                  child: Obx(
+                    () => Text(
+                      "${index.value + 1}/${images.length}",
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: Colors.white),
+                    ),
+                  ),
                 ),
-              ),
-            ),
-            Positioned(
-              right: 12 + AppStyle.bottomBarHeight,
-              bottom: 12,
-              child: TextButton.icon(
-                onPressed: () {
-                  Utils.saveImage(images[index.value]);
-                },
-                icon: const Icon(Icons.save),
-                label: Text("保存".i18n),
-              ),
-            ),
-          ],
-        ),
+                Positioned(
+                  right: 12 + AppStyle.bottomBarHeight,
+                  bottom: 12,
+                  child: FilledButton.tonalIcon(
+                    onPressed: () {
+                      Utils.saveImage(images[index.value]);
+                    },
+                    icon: const Icon(Icons.save),
+                    label: Text("保存".i18n),
+                  ),
+                ),
+              ],
+            )),
       ),
     );
   }

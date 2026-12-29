@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:screen_brightness/screen_brightness.dart';
+import 'package:zai_x/app/dialog_utils.dart';
 import 'package:zai_x/app/i18n.dart';
 import 'package:zai_x/app/log.dart';
 import 'package:zai_x/services/local_storage_service.dart';
@@ -165,37 +166,13 @@ class AppSettingsService extends GetxController {
     Get.forceAppUpdate();
   }
 
-  void changeTheme() {
-    Get.dialog(
-      SimpleDialog(
-        title: Text("设置主题".i18n),
-        children: [
-          RadioGroup<int>(
-            groupValue: themeMode.value,
-            onChanged: (e) {
-              Get.back();
-              setTheme(e ?? 0);
-            },
-            child: Column(
-              children: [
-                RadioListTile<int>(
-                  title: Text("跟随系统".i18n),
-                  value: 0,
-                ),
-                RadioListTile<int>(
-                  title: Text("浅色模式".i18n),
-                  value: 1,
-                ),
-                RadioListTile<int>(
-                  title: Text("深色模式".i18n),
-                  value: 2,
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
+  Future<void> changeTheme() async {
+    final choice = await DialogUtils.showMapOptionDialog<int>(
+        {0: '跟随系统'.i18n, 1: '浅色模式'.i18n, 2: '深色模式'.i18n}, themeMode.value,
+        title: '设置主题'.i18n);
+    if (choice != null) {
+      setTheme(choice);
+    }
   }
 
   void setTheme(int i) {

@@ -2,9 +2,9 @@ import 'dart:io';
 
 import 'package:extended_image/extended_image.dart';
 import 'package:file_selector/file_selector.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:zai_x/app/app_style.dart';
+import 'package:zai_x/app/dialog_utils.dart';
 import 'package:zai_x/app/log.dart';
 import 'package:zai_x/requests/common_request.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -95,12 +95,14 @@ class Utils {
     if (dt.year == dtNow.year &&
         dt.month == dtNow.month &&
         dt.day == dtNow.day) {
-      return "今天${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}".i18n;
+      return "今天${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}"
+          .i18n;
     }
     if (dt.year == dtNow.year &&
         dt.month == dtNow.month &&
         dt.day == dtNow.day - 1) {
-      return "昨天${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}".i18n;
+      return "昨天${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}"
+          .i18n;
     }
 
     if (dt.year == dtNow.year) {
@@ -181,62 +183,60 @@ class Utils {
   static void share(String url, {String content = ""}) {
     showModalBottomSheet(
       context: Get.context!,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(12),
-          topRight: Radius.circular(12),
-        ),
-      ),
-      constraints: const BoxConstraints(
-        maxWidth: 500,
-      ),
+      showDragHandle: true,
+      isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: Get.theme.cardColor,
-      builder: (context) => Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ListTile(
-            leading: const Icon(Icons.copy),
-            title: Text("复制链接".i18n),
-            onTap: () {
-              Get.back();
-              Utils.copyText(url);
-            },
-          ),
-          Visibility(
-            visible: content.isNotEmpty,
-            child: ListTile(
-              leading: const Icon(Icons.copy),
-              title: Text("复制标题与链接".i18n),
-              onTap: () {
-                Get.back();
-                Utils.copyText("$content\n$url");
-              },
-            ),
-          ),
-          ListTile(
-            leading: const Icon(Icons.public),
-            title: Text("浏览器打开".i18n),
-            onTap: () {
-              Get.back();
-              launchUrlString(url, mode: LaunchMode.externalApplication);
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.share),
-            title: Text("系统分享".i18n),
-            onTap: () {
-              Get.back();
-              SharePlus.instance.share(
-                ShareParams(
-                  text: content.isEmpty ? url : "$content\n$url",
-                  sharePositionOrigin: sharePositionOrigin(),
-                ),
-              );
-            },
-          ),
-        ],
-      ),
+      constraints: const BoxConstraints(maxWidth: 560),
+      builder: (context) => SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ListTile(
+                    leading: const Icon(Icons.copy),
+                    title: Text("复制链接".i18n),
+                    onTap: () {
+                      Navigator.pop(context);
+                      Utils.copyText(url);
+                    },
+                  ),
+                  Visibility(
+                    visible: content.isNotEmpty,
+                    child: ListTile(
+                      leading: const Icon(Icons.copy),
+                      title: Text("复制标题与链接".i18n),
+                      onTap: () {
+                        Navigator.pop(context);
+                        Utils.copyText("$content\n$url");
+                      },
+                    ),
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.public),
+                    title: Text("浏览器打开".i18n),
+                    onTap: () {
+                      Navigator.pop(context);
+                      launchUrlString(url,
+                          mode: LaunchMode.externalApplication);
+                    },
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.share),
+                    title: Text("系统分享".i18n),
+                    onTap: () {
+                      Navigator.pop(context);
+                      SharePlus.instance.share(
+                        ShareParams(
+                          text: content.isEmpty ? url : "$content\n$url",
+                          sharePositionOrigin: sharePositionOrigin(),
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              ))),
     );
   }
 
@@ -246,48 +246,10 @@ class Utils {
       CommonRequest request = CommonRequest();
       var versionInfo = await request.checkUpdate();
       if (hasStableUpdate(packageInfo.version, versionInfo.version)) {
-        Get.dialog(
-          AlertDialog(
-            title: Text(
-              "发现新版本 ${versionInfo.version}".i18n,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 18),
-            ),
-            content: Text(
-              versionInfo.versionDesc,
-              style: const TextStyle(fontSize: 14, height: 1.4),
-            ),
-            actionsPadding: AppStyle.edgeInsetsH12,
-            actions: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: TextButton(
-                      onPressed: () {
-                        Get.back();
-                      },
-                      child: Text("取消".i18n),
-                    ),
-                  ),
-                  AppStyle.hGap12,
-                  Expanded(
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        elevation: 0,
-                      ),
-                      onPressed: () {
-                        Get.back();
-                        AppUpdateService.download(versionInfo);
-                      },
-                      child: Text("更新".i18n),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        );
+        if (await DialogUtils.showAlertDialog(versionInfo.versionDesc,
+            title: "发现新版本 ${versionInfo.version}".i18n, confirm: "更新".i18n)) {
+          AppUpdateService.download(versionInfo);
+        }
       } else {
         if (showMsg) {
           SmartDialog.showToast("当前已经是最新版本了".i18n);

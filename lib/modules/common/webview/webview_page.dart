@@ -1,4 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' as host;
+import 'package:material_ui/material_ui.dart';
+import 'package:zai_x/app/material_region.dart';
+import 'package:zai_x/widgets/page_app_bar.dart';
 import 'package:zai_x/app/i18n.dart';
 import 'package:zai_x/app/utils.dart';
 import 'package:zai_x/modules/common/webview/webview_controller.dart';
@@ -18,116 +21,94 @@ class WebViewPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Obx(() => Text(controller.title.value.i18n)),
-      ),
-      body: Stack(
-        children: [
-          Obx(
-            () => Offstage(
-              offstage: controller.pageLoadding.value,
-              child: WebViewWidget(
-                controller: controller.webViewController,
-              ),
-            ),
-          ),
-          Obx(
-            () => Offstage(
-              offstage: !controller.pageError.value,
-              child: AppErrorWidget(
-                errorMsg: controller.errorMsg.value,
-                onRefresh: () => controller.refreshWeb(),
-              ),
-            ),
-          ),
-        ],
-      ),
-      bottomNavigationBar: Stack(
-        children: [
-          BottomAppBar(
-            child: SizedBox(
-              height: 56,
-              child: Row(
-                children: [
-                  Expanded(
-                    child: IconButton(
-                      onPressed: () {
-                        controller.webViewController.goBack();
-                      },
-                      icon: const Icon(
-                        Icons.chevron_left,
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    child: IconButton(
-                      onPressed: () {
-                        controller.webViewController.reload();
-                      },
-                      icon: const Icon(
-                        Icons.refresh,
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    child: IconButton(
-                      onPressed: () {
-                        controller.webViewController.goForward();
-                      },
-                      icon: const Icon(
-                        Icons.chevron_right,
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    child: IconButton(
+    final web = controller.webViewController;
+    return BrowserFrame(
+        title: controller.title,
+        loading: controller.pageLoadding,
+        back: web.goBack,
+        forward: web.goForward,
+        reload: web.reload,
+        currentUrl: web.currentUrl,
+        child: Stack(children: [
+          WebViewWidget(controller: web),
+          Obx(() => controller.pageError.value
+              ? AppErrorWidget(
+                  errorMsg: controller.errorMsg.value,
+                  onRefresh: controller.refreshWeb)
+              : const SizedBox.shrink())
+        ]));
+  }
+}
+
+class BrowserFrame extends StatelessWidget {
+  const BrowserFrame(
+      {super.key,
+      required this.title,
+      required this.loading,
+      required this.back,
+      required this.forward,
+      required this.reload,
+      required this.currentUrl,
+      required this.child});
+  final RxString title;
+  final RxBool loading;
+  final VoidCallback back, forward, reload;
+  final Future<String?> Function() currentUrl;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) {
+    return host.Scaffold(
+        appBar: PreferredSize(
+            preferredSize: const Size.fromHeight(PageAppBar.toolbarHeight),
+            child: Obx(() => PageAppBar(title: title.value.i18n, actions: [
+                  IconButton(
+                      tooltip: '分享'.i18n,
                       onPressed: () async {
-                        Utils.share(
-                          (await controller.webViewController.currentUrl())
-                              .toString(),
-                        );
-                      },
-                      icon: const Icon(
-                        Icons.share,
-                        size: 20,
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    child: IconButton(
-                      onPressed: () async {
-                        var url =
-                            await controller.webViewController.currentUrl();
-                        if (url != null) {
-                          launchUrlString(url,
-                              mode: LaunchMode.externalApplication);
+                        final current = await currentUrl();
+                        if (context.mounted && current != null) {
+                          Utils.share(current);
                         }
                       },
-                      icon: const Icon(
-                        Icons.open_in_browser,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          Positioned.fill(
-            top: 0,
-            left: 0,
-            child: Obx(
-              () => Offstage(
-                offstage: !controller.pageLoadding.value,
-                child: Container(
-                  alignment: Alignment.topLeft,
-                  child: const LinearProgressIndicator(),
-                ),
-              ),
-            ),
-          )
-        ],
-      ),
-    );
+                      icon: const Icon(Icons.share_outlined))
+                ]))),
+        body: MaterialRegion(
+            child: Stack(children: [
+          Positioned.fill(child: child),
+          Obx(() => loading.value
+              ? const LinearProgressIndicator()
+              : const SizedBox.shrink())
+        ])),
+        bottomNavigationBar: MaterialRegion(
+            child: SafeArea(
+                top: false,
+                child: Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: Wrap(
+                        alignment: WrapAlignment.center,
+                        spacing: 16,
+                        children: [
+                          IconButton(
+                              tooltip: "后退".i18n,
+                              onPressed: back,
+                              icon: const Icon(Icons.arrow_back)),
+                          IconButton.filledTonal(
+                              tooltip: "刷新".i18n,
+                              onPressed: reload,
+                              icon: const Icon(Icons.refresh)),
+                          IconButton(
+                              tooltip: "前进".i18n,
+                              onPressed: forward,
+                              icon: const Icon(Icons.arrow_forward)),
+                          IconButton(
+                              tooltip: "在浏览器打开".i18n,
+                              onPressed: () async {
+                                final current = await currentUrl();
+                                if (context.mounted && current != null) {
+                                  launchUrlString(current,
+                                      mode: LaunchMode.externalApplication);
+                                }
+                              },
+                              icon: const Icon(Icons.open_in_new)),
+                        ])))));
   }
 }

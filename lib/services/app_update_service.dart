@@ -2,7 +2,8 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zai_x/app/material_region.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:hive/hive.dart';
@@ -364,54 +365,56 @@ class UpdateProgressCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    var theme = Get.theme;
-    return Container(
-      width: 260,
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: theme.cardColor,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Obx(
-            () => Text(
-              AppUpdateService.stage.value.i18n,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.titleMedium,
-            ),
-          ),
-          const SizedBox(height: 16),
-          Obx(
-            () => LinearProgressIndicator(
-              value: AppUpdateService.progress.value < 0
-                  ? null
-                  : AppUpdateService.progress.value,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Obx(
-            () => Text(
-              AppUpdateService.progress.value >= 0
-                  ? "${(AppUpdateService.progress.value * 100).toStringAsFixed(0)}%"
-                  : (AppUpdateService.cancellable.value ? "连接中..." : "请稍候...")
-                      .i18n,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 12, color: Colors.grey),
-            ),
-          ),
-          Obx(
-            () => AppUpdateService.cancellable.value
-                ? TextButton(
-                    onPressed: AppUpdateService.cancel,
-                    child: Text("取消".i18n),
-                  )
-                : const SizedBox(height: 16),
-          ),
-        ],
-      ),
-    );
+    return MaterialRegion(
+        transparent: true,
+        child: Builder(builder: (context) {
+          final theme = Theme.of(context);
+          return Dialog(
+              child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Obx(
+                        () => Text(
+                          AppUpdateService.stage.value.i18n,
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.titleMedium,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Obx(
+                        () => LinearProgressIndicator(
+                          value: AppUpdateService.progress.value < 0
+                              ? null
+                              : AppUpdateService.progress.value,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Obx(
+                        () => Text(
+                          AppUpdateService.progress.value >= 0
+                              ? "${(AppUpdateService.progress.value * 100).toStringAsFixed(0)}%"
+                              : (AppUpdateService.cancellable.value
+                                      ? "连接中..."
+                                      : "请稍候...")
+                                  .i18n,
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant),
+                        ),
+                      ),
+                      Obx(
+                        () => AppUpdateService.cancellable.value
+                            ? TextButton(
+                                onPressed: AppUpdateService.cancel,
+                                child: Text("取消".i18n),
+                              )
+                            : const SizedBox(height: 16),
+                      ),
+                    ],
+                  )));
+        }));
   }
 }

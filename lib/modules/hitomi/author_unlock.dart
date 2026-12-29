@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/app/i18n.dart';
 
 /// 关于页的作者名：连续点击十次后要求输入指令，指令正确才调用 [onUnlock]。
@@ -75,6 +75,7 @@ class _CommandPromptState extends State<_CommandPrompt> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
+        scrollable: true,
         content: TextField(
           controller: controller,
           autofocus: true,
@@ -90,7 +91,7 @@ class _CommandPromptState extends State<_CommandPrompt> {
             onPressed: () => Navigator.of(context).pop(),
             child: Text('取消'.i18n),
           ),
-          TextButton(onPressed: submit, child: Text('确定'.i18n)),
+          FilledButton(onPressed: submit, child: Text('确定'.i18n)),
         ],
       );
 }

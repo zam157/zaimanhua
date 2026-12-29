@@ -2,10 +2,10 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/app/app_color.dart';
 import 'package:zai_x/app/app_constant.dart';
-import 'package:zai_x/app/app_style.dart';
+import 'package:zai_x/app/material_region.dart';
 import 'package:zai_x/app/controller/base_controller.dart';
 import 'package:zai_x/app/dialog_utils.dart';
 import 'package:zai_x/app/log.dart';
@@ -304,75 +304,56 @@ getImgLinks();
   }
 
   void showSettings() {
-    AppNavigator.showBottomSheet(
-      SizedBox(
-        height: 400,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              title: Text("设置".i18n),
-              trailing: IconButton(
-                onPressed: AppNavigator.closePage,
-                icon: Icon(Icons.close),
-              ),
-              contentPadding: AppStyle.edgeInsetsL12,
-            ),
-            Divider(
-              height: 1.0,
-              color: Colors.grey.withValues(alpha: .2),
-            ),
-            Obx(
-              () => ListTile(
-                title: Text("字体大小".i18n),
-                leading: const Icon(Icons.text_fields_rounded),
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    OutlinedButton(
-                      onPressed: () {
-                        settings.setNewsFontSize(
-                          settings.newsFontSize.value + 1,
-                        );
-                        setFontSize();
+    void adjust(int delta) {
+      settings.setNewsFontSize(settings.newsFontSize.value + delta);
+      setFontSize();
+    }
+
+    AppNavigator.showBottomSheet(MaterialRegion(
+        transparent: true,
+        child: SafeArea(
+            child: SingleChildScrollView(
+                padding: const EdgeInsets.all(16),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  ListTile(
+                      title: Text("设置".i18n),
+                      trailing: IconButton(
+                          onPressed: AppNavigator.closePage,
+                          icon: const Icon(Icons.close))),
+                  Card.filled(
+                      child: Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: Wrap(
+                              alignment: WrapAlignment.spaceBetween,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              spacing: 16,
+                              children: [
+                                Text("字体大小".i18n),
+                                Row(mainAxisSize: MainAxisSize.min, children: [
+                                  IconButton.filledTonal(
+                                      tooltip: '减小字号'.i18n,
+                                      onPressed: () => adjust(-1),
+                                      icon: const Icon(Icons.remove)),
+                                  Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 12),
+                                      child: Obx(() => Text(
+                                          "${settings.newsFontSize.value}"))),
+                                  IconButton.filledTonal(
+                                      tooltip: '增大字号'.i18n,
+                                      onPressed: () => adjust(1),
+                                      icon: const Icon(Icons.add))
+                                ])
+                              ]))),
+                  ListTile(
+                      leading: const Icon(Icons.photo_outlined),
+                      title: Text("进入看图模式".i18n),
+                      onTap: () {
+                        AppNavigator.closePage();
+                        photoView();
                       },
-                      child: const Icon(
-                        Icons.add,
-                        color: Colors.grey,
-                      ),
-                    ),
-                    AppStyle.hGap12,
-                    Text("${settings.newsFontSize.value}"),
-                    AppStyle.hGap12,
-                    OutlinedButton(
-                      onPressed: () {
-                        settings.setNewsFontSize(
-                          settings.newsFontSize.value - 1,
-                        );
-                        setFontSize();
-                      },
-                      child: const Icon(
-                        Icons.remove,
-                        color: Colors.grey,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            ListTile(
-              leading: const Icon(Icons.photo),
-              title: Text("进入看图模式".i18n),
-              onTap: () {
-                AppNavigator.closePage();
-                photoView();
-              },
-              trailing: const Icon(Icons.chevron_right),
-            ),
-          ],
-        ),
-      ),
-    );
+                      trailing: const Icon(Icons.chevron_right))
+                ])))));
   }
 
   Future setFontSize() async {
