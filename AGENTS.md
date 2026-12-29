@@ -4,6 +4,8 @@
 
 ## 开发与验证
 
+- Git 提交信息使用英文，遵循 Conventional Commits，例如 `feat(reader): add a page indicator` 或 `fix(shelf): preserve card order`。标题、正文和页脚都使用英文。
+
 - 新增和改版页面遵守[全局组件外观规范](docs/UI_REDESIGN.md#全局组件外观)，优先使用 material_ui，统一继承 [MaterialUiTheme](lib/app/material_region.dart)。新版外观开关集中在主题中维护，页面不重复配置。
 
 - 按 [滚动设计规范](docs/UI_REDESIGN.md) 继承 AppScrollBehavior，Android 普通纵向滚动使用边界回弹，不显示边缘发光。保留刷新、翻页和阅读器专用手势。
