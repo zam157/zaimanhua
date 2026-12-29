@@ -146,6 +146,29 @@ class OfflineVolume extends StatelessWidget {
           if (sort != null) sort!
         ]),
         const SizedBox(height: 8),
+        ChapterGrid(
+            count: count,
+            chapterBuilder: chapterBuilder,
+            novel: novel,
+            expand: expand),
+      ]);
+}
+
+class ChapterGrid extends StatelessWidget {
+  const ChapterGrid(
+      {super.key,
+      required this.count,
+      required this.chapterBuilder,
+      required this.novel,
+      this.expand});
+  final int count;
+  final IndexedWidgetBuilder chapterBuilder;
+  final bool novel;
+  final VoidCallback? expand;
+
+  @override
+  Widget build(BuildContext context) =>
+      Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         LayoutBuilder(builder: (context, box) {
           final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
           final cols =
@@ -174,10 +197,14 @@ class OfflineChapter extends StatelessWidget {
       required this.current,
       required this.editing,
       required this.selected,
+      this.unavailable,
+      this.locked = false,
       required this.onTap});
   final String title;
   final bool current, editing, selected;
-  final VoidCallback onTap;
+  final String? unavailable;
+  final bool locked;
+  final VoidCallback? onTap;
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
@@ -185,7 +212,7 @@ class OfflineChapter extends StatelessWidget {
     return Semantics(
         selected: active,
         child: Tooltip(
-            message: title,
+            message: unavailable == null ? title : '$title · $unavailable',
             child: FilledButton(
                 onPressed: onTap,
                 style: FilledButton.styleFrom(
@@ -200,7 +227,13 @@ class OfflineChapter extends StatelessWidget {
                         active ? colors.onPrimary : colors.onSurface),
                 child:
                     Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  if (editing)
+                  if (unavailable != null)
+                    Icon(
+                        locked
+                            ? Icons.lock_outline
+                            : Icons.download_done_rounded,
+                        size: 18)
+                  else if (editing)
                     Icon(
                         selected
                             ? Icons.check_box
