@@ -6,7 +6,13 @@ import 'package:zai_x/app/app_style.dart';
 /// navigator. Routes opened by the region use the delegate on the root app.
 class MaterialRegion extends StatelessWidget {
   const MaterialRegion(
-      {super.key, required this.child, this.transparent = false});
+      {super.key,
+      required this.child,
+      this.transparent = false,
+      this.brightness});
+
+  /// Reader content uses a dark host even when the app is in light mode.
+  final Brightness? brightness;
   final bool transparent;
   final Widget child;
 
@@ -35,7 +41,7 @@ class MaterialRegion extends StatelessWidget {
   Widget build(BuildContext context) {
     final host = legacy.Theme.of(context);
     return Theme(
-      data: host.brightness == Brightness.dark ? _dark : _light,
+      data: (brightness ?? host.brightness) == Brightness.dark ? _dark : _light,
       child: transparent
           ? Material(type: MaterialType.transparency, child: child)
           : Material(color: host.scaffoldBackgroundColor, child: child),

@@ -74,9 +74,9 @@
 
 ### 阅读器进度
 
-- 第四阶段首批覆盖漫画、外部源与轻小说的[上下工具栏和进度](../lib/widgets/reader_controls.dart)、[章节目录](../lib/widgets/reader_directory.dart)。保留深色工具栏、小说正文主题及各阅读模式的手势。横屏短窗口压缩顶部高度，底部操作区最大宽度为 640，按钮整格可点。
+- 第四阶段首批覆盖漫画、外部源与轻小说的[上下工具栏和进度](../lib/widgets/reader_controls.dart)、[章节目录](../lib/widgets/reader_directory.dart)。顶栏显示书名和章节，悬浮进度条两侧是翻章按钮，下方独立操作栏放目录、吐槽和设置。工具栏和目录沿用应用的 Material 3 主题色和明暗设置，小说正文主题与阅读手势独立。横屏短窗口压缩顶部高度，进度控件最大宽度为 640。
 - 分页模式从第一页到末页，双页显示页码范围，纵向小说显示百分比。目录进入时定位当前章节，漫画显示更新时间，小说显示卷名。
-- 运行 `flutter test --dart-define=READER_PREVIEW=true test/reader_controls_test.dart`，检查 `build/reader-phone.png`、`build/reader-chapters.png`。预览使用纯色背景，实际阅读内容与设置面板单独验证。下一批处理阅读设置面板。
+- 运行 `flutter test --dart-define=READER_PREVIEW=true test/reader_controls_test.dart`，检查 `build/reader-phone.png`、`build/reader-landscape.png`、`build/reader-chapters.png`。预览使用纯色背景，实际阅读内容与设置面板单独验证。下一批处理阅读设置面板。
 
 ## 4. 分阶段交付
 

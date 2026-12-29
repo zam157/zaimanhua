@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:remixicon/remixicon.dart';
 import 'package:zai_x/app/i18n.dart';
 import 'package:zai_x/app/material_region.dart';
@@ -11,6 +12,8 @@ class ReaderControls extends StatelessWidget {
     required this.visible,
     required this.reduceMotion,
     required this.title,
+    required this.book,
+    required this.brightness,
     required this.progress,
     required this.onBack,
     required this.previous,
@@ -24,7 +27,8 @@ class ReaderControls extends StatelessWidget {
   });
 
   final bool visible, reduceMotion;
-  final String title;
+  final String title, book;
+  final Brightness brightness;
   final Widget progress;
   final VoidCallback onBack, previous, next, directory, settings;
   final VoidCallback? toggleFavorite, comments;
@@ -43,112 +47,159 @@ class ReaderControls extends StatelessWidget {
             offset: visible ? Offset.zero : Offset(0, top ? -1 : 1),
             duration: duration,
             curve: Curves.easeOutCubic,
-            child: MaterialRegion(transparent: true, child: child),
+            child: MaterialRegion(
+                transparent: true, brightness: brightness, child: child),
           ),
         );
     return ExcludeSemantics(
+      excluding: !visible,
+      child: ExcludeFocus(
         excluding: !visible,
-        child: ExcludeFocus(
-          excluding: !visible,
-          child: IgnorePointer(
-            ignoring: !visible,
-            child: Stack(children: [
-              bar(true, Builder(builder: (context) {
-                final theme = Theme.of(context);
-                final height = compact ? 48.0 : 64.0;
-                return SizedBox(
-                    height: height + MediaQuery.paddingOf(context).top,
-                    child: AppBar(
-                      primary: true,
-                      centerTitle: false,
-                      titleSpacing: 4,
-                      toolbarHeight: height,
-                      backgroundColor: theme.colorScheme.surfaceContainer,
-                      scrolledUnderElevation: 0,
-                      leading: IconButton(
-                        tooltip: '返回'.i18n,
-                        onPressed: onBack,
-                        icon: const Icon(Icons.arrow_back_rounded),
-                      ),
-                      title: Text(title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: compact
-                              ? theme.textTheme.titleMedium
-                              : theme.textTheme.titleLarge),
-                      actions: [
-                        if (toggleFavorite != null)
-                          IconButton(
-                            tooltip: (favorite == true ? '取消收藏' : '收藏').i18n,
-                            onPressed: toggleFavorite,
-                            isSelected: favorite,
-                            selectedIcon: const Icon(Icons.bookmark_rounded),
-                            icon: const Icon(Icons.bookmark_border_rounded),
-                          ),
-                        const SizedBox(width: 8),
-                      ],
-                    ));
-              })),
-              bar(false, Builder(builder: (context) {
-                final colors = Theme.of(context).colorScheme;
-                Widget action(
-                        String label, Widget icon, VoidCallback callback) =>
-                    Expanded(
-                        child: ReaderIconButton(
-                      tooltip: label,
-                      icon: icon,
-                      onPressed: callback,
-                    ));
-                return Material(
-                  color: colors.surfaceContainer,
-                  child: SafeArea(
-                    top: false,
-                    minimum: const EdgeInsets.symmetric(horizontal: 8),
-                    child: Center(
-                      heightFactor: 1,
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 640),
-                        child: Padding(
-                          padding: EdgeInsets.only(bottom: compact ? 0 : 8),
-                          child:
-                              Column(mainAxisSize: MainAxisSize.min, children: [
-                            progress,
-                            IconTheme(
-                              data: IconThemeData(
-                                  color: colors.onSurfaceVariant, size: 24),
-                              child: Row(children: [
-                                action('上一章'.i18n,
-                                    const Icon(Remix.skip_back_line), previous),
-                                if (comments != null)
-                                  action(
-                                      '吐槽'.i18n,
-                                      Badge.count(
-                                        count: commentCount,
-                                        isLabelVisible: commentCount > 0,
-                                        child:
-                                            const Icon(Remix.chat_smile_2_line),
-                                      ),
-                                      comments!),
-                                action(
-                                    '目录'.i18n,
-                                    const Icon(Remix.file_list_line),
-                                    directory),
-                                action('阅读设置'.i18n,
-                                    const Icon(Remix.settings_line), settings),
-                                action('下一章'.i18n,
-                                    const Icon(Remix.skip_forward_line), next),
-                              ]),
-                            ),
-                          ]),
-                        ),
-                      ),
-                    ),
-                  ),
-                );
-              })),
-            ]),
+        child: IgnorePointer(
+          ignoring: !visible,
+          child: Stack(children: [
+            bar(true, Builder(builder: (context) => _header(context, compact))),
+            bar(false,
+                Builder(builder: (context) => _footer(context, compact))),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Widget _header(BuildContext context, bool compact) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
+    final height = (compact ? 56.0 : 66.0) * scale.clamp(1.0, 1.5);
+    return SizedBox(
+      height: height + MediaQuery.paddingOf(context).top,
+      child: AppBar(
+        centerTitle: false,
+        titleSpacing: 0,
+        toolbarHeight: height,
+        backgroundColor: colors.surfaceContainer,
+        foregroundColor: colors.onSurface,
+        scrolledUnderElevation: 0,
+        leading: IconButton(
+          tooltip: '返回'.i18n,
+          onPressed: onBack,
+          icon: const Icon(Icons.arrow_back_rounded),
+        ),
+        title: MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.5,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(book.isEmpty ? title : book,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleLarge?.copyWith(
+                      fontSize: compact ? 18 : 21,
+                      height: 1.25,
+                      color: colors.onSurface)),
+              if (book.isNotEmpty && title.isNotEmpty && title != book)
+                Text(title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                        height: 1.35, color: colors.onSurfaceVariant)),
+            ],
           ),
-        ));
+        ),
+        actions: [
+          if (toggleFavorite != null)
+            IconButton(
+              tooltip: (favorite == true ? '取消收藏' : '收藏').i18n,
+              onPressed: toggleFavorite,
+              isSelected: favorite,
+              selectedIcon: const Icon(Icons.bookmark_rounded),
+              icon: const Icon(Icons.bookmark_border_rounded),
+            ),
+          const SizedBox(width: 12),
+        ],
+      ),
+    );
+  }
+
+  Widget _footer(BuildContext context, bool compact) {
+    final colors = Theme.of(context).colorScheme;
+    Widget action(String label, Widget icon, VoidCallback callback) => Expanded(
+        child:
+            ReaderIconButton(tooltip: label, icon: icon, onPressed: callback));
+    Widget chapter(String label, IconData icon, VoidCallback callback) =>
+        Material(
+          color: colors.surfaceContainer,
+          shape: const CircleBorder(),
+          clipBehavior: Clip.antiAlias,
+          child: SizedBox.square(
+              dimension: 42,
+              child: IconButton(
+                  tooltip: label,
+                  onPressed: callback,
+                  icon: Icon(icon, size: 22))),
+        );
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      SafeArea(
+        top: false,
+        bottom: false,
+        child: Container(
+          constraints: const BoxConstraints(maxWidth: 664),
+          padding: EdgeInsets.fromLTRB(12, 0, 12, compact ? 4 : 8),
+          child: Row(children: [
+            chapter('上一章'.i18n, Remix.skip_back_line, previous),
+            const SizedBox(width: 6),
+            Expanded(
+                child: Material(
+              color: colors.surfaceContainer,
+              shape: const StadiumBorder(),
+              child: SizedBox(height: 48, child: progress),
+            )),
+            const SizedBox(width: 6),
+            chapter('下一章'.i18n, Remix.skip_forward_line, next),
+          ]),
+        ),
+      ),
+      AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle(
+          systemNavigationBarColor: Colors.transparent,
+          systemNavigationBarIconBrightness: brightness == Brightness.light
+              ? Brightness.dark
+              : Brightness.light,
+        ),
+        child: Material(
+          color: colors.surfaceContainer,
+          child: SafeArea(
+            top: false,
+            child: Center(
+                heightFactor: 1,
+                child: ConstrainedBox(
+                  constraints:
+                      BoxConstraints(maxWidth: comments == null ? 320 : 480),
+                  child: IconTheme(
+                    data: IconThemeData(color: colors.onSurface, size: 24),
+                    child: Row(children: [
+                      action('目录'.i18n, const Icon(Remix.file_list_line),
+                          directory),
+                      if (comments != null)
+                        action(
+                            '吐槽'.i18n,
+                            Badge.count(
+                              count: commentCount,
+                              isLabelVisible: commentCount > 0,
+                              child: const Icon(Remix.chat_smile_2_line),
+                            ),
+                            comments!),
+                      action('阅读设置'.i18n, const Icon(Remix.settings_line),
+                          settings),
+                    ]),
+                  ),
+                )),
+          ),
+        ),
+      ),
+    ]);
   }
 }
 
@@ -169,6 +220,14 @@ class ReaderProgress extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return LayoutBuilder(builder: (context, box) {
+      // Reserve space for the slider even with a long spread and large text.
+      if (box.maxWidth < 96) return const SizedBox.shrink();
+      return _progress(context, box.maxWidth);
+    });
+  }
+
+  Widget _progress(BuildContext context, double width) {
     final count = pages;
     final max = count == null
         ? 1.0
@@ -177,33 +236,105 @@ class ReaderProgress extends StatelessWidget {
             : 0.0;
     final current = value.isFinite ? value.clamp(0.0, max) : 0.0;
     final theme = Theme.of(context);
-    final label = count == null
-        ? '${(current * 100).round()}%'
-        : count == 0
-            ? '—'
-            : pageLabel ?? '${current.round() + 1} / $count';
-    return Row(children: [
-      Expanded(
-          child: Slider(
-        value: current,
-        max: max,
-        onChanged: max == 0 ? null : onChanged,
-        semanticFormatterCallback: (v) => count == null
-            ? '${(v * 100).round()}%'
-            : '${v.round() + 1} / $count',
-      )),
-      Padding(
-        padding: const EdgeInsets.only(right: 16),
-        child: ConstrainedBox(
-          constraints:
-              BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .4),
+    final colors = theme.colorScheme;
+    Widget label(String text) => ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: (width - 76) * .4),
           child: FittedBox(
               fit: BoxFit.scaleDown,
-              child: Text(label,
-                  style: theme.textTheme.labelLarge
-                      ?.copyWith(color: theme.colorScheme.primary))),
-        ),
-      ),
-    ]);
+              child: Text(text,
+                  style: theme.textTheme.labelMedium
+                      ?.copyWith(color: colors.onSurface))),
+        );
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      child: Row(children: [
+        label(count == null
+            ? '${(current * 100).round()}%'
+            : count == 0
+                ? '—'
+                : pageLabel ?? '${current.round() + 1}'),
+        Expanded(
+            child: SliderTheme(
+          data: SliderTheme.of(context).copyWith(
+            trackHeight: 16,
+            trackGap: 6,
+            trackShape: _PageTrack(count ?? 0),
+            thumbShape: const HandleThumbShape(),
+            thumbSize: const WidgetStatePropertyAll(Size(4, 42)),
+            tickMarkShape: SliderTickMarkShape.noTickMark,
+            activeTickMarkColor: colors.onPrimary,
+            inactiveTickMarkColor: colors.primary,
+            inactiveTrackColor: colors.primaryContainer,
+            activeTrackColor: colors.primary,
+            thumbColor: colors.primary,
+          ),
+          child: Slider(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            value: current,
+            max: max,
+            divisions: count != null && count > 1 ? count - 1 : null,
+            onChanged: max == 0 ? null : onChanged,
+            semanticFormatterCallback: (v) => count == null
+                ? '${(v * 100).round()}%'
+                : '${v.round() + 1} / $count',
+          ),
+        )),
+        if (count != null && count > 0) label('$count'),
+      ]),
+    );
+  }
+}
+
+/// Keep page snapping exact while thinning the dots for long chapters.
+/// The default slider otherwise hides every tick on a narrow phone.
+class _PageTrack extends GappedSliderTrackShape {
+  const _PageTrack(this.pages);
+  final int pages;
+
+  @override
+  void paint(
+    PaintingContext context,
+    Offset offset, {
+    required RenderBox parentBox,
+    required SliderThemeData sliderTheme,
+    required Animation<double> enableAnimation,
+    required TextDirection textDirection,
+    required Offset thumbCenter,
+    Offset? secondaryOffset,
+    bool isDiscrete = false,
+    bool isEnabled = false,
+    double additionalActiveTrackHeight = 2,
+  }) {
+    super.paint(context, offset,
+        parentBox: parentBox,
+        sliderTheme: sliderTheme,
+        enableAnimation: enableAnimation,
+        textDirection: textDirection,
+        thumbCenter: thumbCenter,
+        secondaryOffset: secondaryOffset,
+        isDiscrete: isDiscrete,
+        isEnabled: isEnabled,
+        additionalActiveTrackHeight: additionalActiveTrackHeight);
+    if (pages < 2 || !isEnabled) return;
+    final track = getPreferredRect(
+        parentBox: parentBox,
+        offset: offset,
+        sliderTheme: sliderTheme,
+        isEnabled: true,
+        isDiscrete: true);
+    final span = track.width - track.height;
+    if (span < 6) return;
+    final steps = (span ~/ 6).clamp(1, pages - 1);
+    final dot = Paint();
+    for (var i = 0; i <= steps; i++) {
+      final x = track.left + track.height / 2 + span * i / steps;
+      if ((x - thumbCenter.dx).abs() < 8) continue;
+      final active =
+          (x < thumbCenter.dx) == (textDirection == TextDirection.ltr);
+      dot.color = active
+          ? sliderTheme.activeTickMarkColor!
+          : sliderTheme.inactiveTickMarkColor!;
+      context.canvas.drawCircle(Offset(x, track.center.dy), 1.65, dot);
+    }
   }
 }

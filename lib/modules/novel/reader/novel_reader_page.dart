@@ -138,6 +138,8 @@ class NovelReaderPage extends GetView<NovelReaderController> {
                 Obx(() {
                   final index = controller.chapterIndex.value;
                   return ReaderControls(
+                    brightness: Theme.of(context).brightness,
+                    book: controller.novelTitle.i18n,
                     visible: controller.showControls.value,
                     reduceMotion: controller.settings.eInkMode.value,
                     title: controller.chapters[index].chapterName.i18n,

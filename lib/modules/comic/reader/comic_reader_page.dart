@@ -129,6 +129,8 @@ class ComicReaderPage extends GetView<ComicReaderController> {
                     controller.settings.comicReaderShowViewPoint.value &&
                         controller.supportsComments;
                 return ReaderControls(
+                  brightness: Theme.of(context).brightness,
+                  book: controller.comicTitle.i18n,
                   visible: controller.showControls.value,
                   reduceMotion: controller.settings.eInkMode.value,
                   title: controller.chapters[index].chapterTitle.i18n,
@@ -306,18 +308,20 @@ class ComicReaderPage extends GetView<ComicReaderController> {
   }
 
   /// 頁碼標示，雙頁對開時顯示為 "3-4 / 20"
-  String buildPageLabel() {
-    var total = controller.detail.value.pageUrls.length;
+  String buildPageLabel() =>
+      "${_pageRange()} / ${controller.detail.value.pageUrls.length}";
+
+  String _pageRange() {
     var current = controller.currentIndex.value;
     if (controller.isDualPaging) {
       var group = controller.pageGroups.isEmpty
           ? <int>[current]
           : controller.pageGroups[controller.currentGroupIndex];
       if (group.length > 1) {
-        return "${group.first + 1}-${group.last + 1} / $total";
+        return "${group.first + 1}–${group.last + 1}";
       }
     }
-    return "${current + 1} / $total";
+    return "${current + 1}";
   }
 
   /// 單頁或雙頁對開
@@ -427,7 +431,7 @@ class ComicReaderPage extends GetView<ComicReaderController> {
     return ReaderProgress(
       value: index.toDouble(),
       pages: total,
-      pageLabel: index >= 0 && index < total ? buildPageLabel() : null,
+      pageLabel: index >= 0 && index < total ? _pageRange() : null,
       onChanged: (value) => controller.jumpToPage(value.round()),
     );
   }

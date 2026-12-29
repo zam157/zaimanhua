@@ -59,7 +59,7 @@ void main() {
       final novel = width == 840;
       final external = width == 700;
       await tester.pumpWidget(MaterialApp(
-        theme: AppStyle.darkTheme,
+        theme: width == 360 ? AppStyle.lightTheme : AppStyle.darkTheme,
         localizationsDelegates: const [
           modern.GlobalMaterialLocalizations.delegate
         ],
@@ -75,11 +75,13 @@ void main() {
                           child: GestureDetector(
                               onTap: () => taps++,
                               child:
-                                  const ColoredBox(color: Color(0xff393a40)))),
+                                  const ColoredBox(color: Color(0xff000000)))),
                       ReaderControls(
                         visible: true,
                         reduceMotion: false,
-                        title: '第 18 章　海边的夏天与迟来的信',
+                        book: '海边的夏天与迟来的信',
+                        brightness: Theme.of(context).brightness,
+                        title: '第 18 章',
                         onBack: () {},
                         previous: () => previous++,
                         next: () {},
@@ -100,28 +102,41 @@ void main() {
                             : ReaderProgress(
                                 value: 11,
                                 pages: 32,
-                                pageLabel: '12–13 / 32',
+                                pageLabel: '12–13',
                                 onChanged: (v) => seek = v),
                       ),
                     ]))),
       ));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      expect(find.text(novel ? '42%' : '12–13 / 32'), findsOneWidget);
+      final scheme = modern.Theme.of(tester.element(find.byType(modern.Slider)))
+          .colorScheme;
+      expect(
+          scheme.brightness, width == 360 ? Brightness.light : Brightness.dark);
+      expect(
+          tester
+              .widget<modern.AppBar>(find.byType(modern.AppBar))
+              .backgroundColor,
+          scheme.surfaceContainer);
+      expect(find.text(novel ? '42%' : '12–13'), findsOneWidget);
       expect(find.byType(ReaderIconButton),
-          findsNWidgets(novel || external ? 4 : 5));
+          findsNWidgets(novel || external ? 2 : 3));
       await tester.tapAt(size.center(Offset.zero));
-      await tester.tap(find.byType(ReaderIconButton).first);
+      expect(find.text('第 18 章'), findsOneWidget);
+      if (!novel) expect(find.text('32'), findsOneWidget);
+      await tester.tap(find.byTooltip('上一章'));
       if (external) await tester.tap(find.byTooltip('收藏'));
+      if (width == 700) await capture(tester, 'landscape');
       if (width == 360) {
         await capture(tester, 'phone');
         await tester.tap(find.byType(ReaderIconButton).at(1));
         final slider = find.byType(modern.Slider);
-        await tester.tapAt(tester.getTopLeft(slider) + const Offset(2, 24));
+        await tester.tapAt(tester.getTopLeft(slider) + const Offset(11, 22));
         expect(seek, 0);
+        await tester.tapAt(tester.getTopRight(slider) + const Offset(-11, 22));
+        expect(seek, 31);
       }
-      await tester
-          .tap(find.byType(ReaderIconButton).at(novel || external ? 1 : 2));
+      await tester.tap(find.byType(ReaderIconButton).first);
       await tester.pumpAndSettle();
       expect(find.text('18 / 50'), findsOneWidget);
       expect(tester.takeException(), isNull);
