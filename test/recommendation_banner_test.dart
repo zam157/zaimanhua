@@ -1,9 +1,76 @@
+import 'dart:async';
+import 'package:extended_image/extended_image.dart' show ExtendedImage;
+import 'package:get/get.dart';
+import 'package:zai_x/services/app_settings_service.dart';
+import 'package:zai_x/widgets/net_image.dart';
 import 'package:flutter/material.dart';
 import 'package:material_ui/material_ui.dart' as modern;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zai_x/widgets/recommendation_banner.dart';
 
+class _Settings extends AppSettingsService {
+  @override
+  // ignore: must_call_super
+  void onInit() {}
+}
+
 void main() {
+  testWidgets(
+      'a pending banner finishes once without switching cache keys during autoplay',
+      (tester) async {
+    Get.put<AppSettingsService>(_Settings());
+    addTearDown(Get.reset);
+    final urls = List.generate(4, (i) => 'https://example.invalid/banner$i');
+    final pending = Completer<ImageInfo>();
+    final keys = <Object>{};
+    for (final url in urls) {
+      final provider = ExtendedImage.network(url,
+              cache: true,
+              headers: const {'Referer': 'http://www.zaimanhua.com/'},
+              cacheWidth:
+                  thumbnailDecodeWidth(320, tester.view.devicePixelRatio))
+          .image;
+      final key = await provider.obtainKey(ImageConfiguration.empty);
+      keys.add(key);
+      final frame = url == urls[1]
+          ? pending.future
+          : Future.value(ImageInfo(
+              image: (await tester.runAsync(() => createTestImage()))!));
+      imageCache.putIfAbsent(key, () => OneFrameImageStreamCompleter(frame));
+    }
+    await tester.pumpWidget(MaterialApp(
+        localizationsDelegates: const [
+          modern.GlobalMaterialLocalizations.delegate
+        ],
+        home: Scaffold(
+            body: SizedBox(
+                width: 360,
+                child: RecommendationBanner(
+                    images: urls,
+                    titles: urls,
+                    autoplay: true,
+                    onSelected: (_) {})))));
+    await tester.pump();
+    expect(find.byIcon(Icons.image), findsWidgets);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pump(const Duration(milliseconds: 80));
+    pending.complete(
+        ImageInfo(image: (await tester.runAsync(() => createTestImage()))!));
+    await tester.pump();
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(const Duration(milliseconds: 40));
+      for (final image
+          in tester.widgetList<ExtendedImage>(find.byType(ExtendedImage))) {
+        expect(keys,
+            contains(await image.image.obtainKey(ImageConfiguration.empty)));
+      }
+      expect(find.byIcon(Icons.image), findsNothing);
+    }
+    await tester.pumpWidget(const SizedBox());
+    for (final key in keys) {
+      imageCache.evict(key);
+    }
+  });
   testWidgets('fractional phone width supports swiping across the loop',
       (tester) async {
     // 1080 physical pixels at 440 dpi, minus the two 12dp page margins.

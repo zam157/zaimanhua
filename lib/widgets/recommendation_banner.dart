@@ -83,9 +83,12 @@ class _RecommendationBannerState extends State<RecommendationBanner> {
               : width < 1100 || count == 2
                   ? [3, 2]
                   : [5, 4, 2];
+      // Weighted items resize every frame. Decode once at the largest slot
+      // so the image cache key stays the same throughout a transition.
+      final featureWidth =
+          width * weights.first / weights.reduce((a, b) => a + b);
       return SizedBox(
-        height: (width * weights.first / weights.reduce((a, b) => a + b) * .56)
-            .clamp(144.0, limit),
+        height: (featureWidth * .56).clamp(144.0, limit),
         child: Listener(
           onPointerDown: (_) => _timer?.cancel(),
           onPointerUp: (_) => _schedule(),
@@ -103,7 +106,10 @@ class _RecommendationBannerState extends State<RecommendationBanner> {
             onTap: widget.onSelected,
             children: [
               for (var i = 0; i < count; i++)
-                _Feature(image: widget.images[i], title: widget.titles[i]),
+                _Feature(
+                    image: widget.images[i],
+                    title: widget.titles[i],
+                    width: featureWidth),
             ],
           ),
         ),
@@ -113,8 +119,10 @@ class _RecommendationBannerState extends State<RecommendationBanner> {
 }
 
 class _Feature extends StatelessWidget {
-  const _Feature({required this.image, required this.title});
+  const _Feature(
+      {required this.image, required this.title, required this.width});
   final String image, title;
+  final double width;
 
   @override
   Widget build(BuildContext context) {
@@ -123,7 +131,7 @@ class _Feature extends StatelessWidget {
         label: title,
         excludeSemantics: true,
         child: Stack(fit: StackFit.expand, children: [
-          NetImage(image, thumbnail: true),
+          NetImage(image, thumbnail: true, thumbnailWidth: width),
           LayoutBuilder(builder: (context, box) {
             if (box.maxWidth < 150) return const SizedBox.shrink();
             return DecoratedBox(

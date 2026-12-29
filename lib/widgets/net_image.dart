@@ -12,6 +12,9 @@ class NetImage extends StatefulWidget {
   final double borderRadius;
   final bool progress;
   final bool thumbnail;
+
+  /// Stable logical width for thumbnails whose layout animates between sizes.
+  final double? thumbnailWidth;
   final VoidCallback? onLoaded;
   final Listenable? retrySignal;
   final String Function()? resolveUrl;
@@ -24,6 +27,7 @@ class NetImage extends StatefulWidget {
       this.borderRadius = 0,
       this.progress = false,
       this.thumbnail = false,
+      this.thumbnailWidth,
       this.onLoaded,
       this.retrySignal,
       this.resolveUrl,
@@ -108,7 +112,9 @@ class _NetImageState extends State<NetImage>
           builder: (context, constraints) => _buildImage(
                 picUrl,
                 cacheWidth: thumbnailDecodeWidth(
-                    constraints.constrainWidth(widget.width ?? double.infinity),
+                    widget.thumbnailWidth ??
+                        constraints
+                            .constrainWidth(widget.width ?? double.infinity),
                     MediaQuery.devicePixelRatioOf(context)),
               ));
     }
