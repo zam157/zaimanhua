@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:extended_image/extended_image.dart';
-import 'package:flutter/gestures.dart';
+import 'package:zai_x/app/app_scroll_behavior.dart';
 import 'package:flutter/services.dart';
 import 'package:zai_x/app/app_style.dart';
 
@@ -11,18 +11,6 @@ import 'package:get/get.dart';
 import 'package:photo_view/photo_view_gallery.dart';
 import 'package:zai_x/app/i18n.dart';
 import 'package:zai_x/app/single_instance.dart';
-
-/// 桌面端也允许用鼠标拖动滚动（PageView 默认不支持鼠标拖拽）
-class _MouseScrollBehavior extends MaterialScrollBehavior {
-  @override
-  Set<PointerDeviceKind> get dragDevices => {
-        PointerDeviceKind.touch,
-        PointerDeviceKind.stylus,
-        PointerDeviceKind.invertedStylus,
-        PointerDeviceKind.trackpad,
-        PointerDeviceKind.mouse,
-      };
-}
 
 class DialogUtils {
   /// 提示弹窗
@@ -233,7 +221,7 @@ class DialogUtils {
         body: Stack(
           children: [
             ScrollConfiguration(
-              behavior: _MouseScrollBehavior(),
+              behavior: const AppScrollBehavior(bounce: false),
               child: PhotoViewGallery.builder(
                 itemCount: images.length,
                 builder: (_, i) {

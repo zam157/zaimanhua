@@ -1,3 +1,4 @@
+import 'package:zai_x/app/app_scroll_behavior.dart';
 import 'dart:io';
 import 'package:material_ui/material_ui.dart' as modern;
 import 'package:flutter/material.dart';
@@ -39,6 +40,7 @@ void main() {
     final source = _Source();
     await tester.binding.setSurfaceSize(const Size(360, 850));
     await tester.pumpWidget(MaterialApp(
+        scrollBehavior: const AppScrollBehavior(),
         localizationsDelegates: const [
           modern.GlobalMaterialLocalizations.delegate
         ],
@@ -77,6 +79,7 @@ void main() {
     final source = _Source();
     await tester.binding.setSurfaceSize(const Size(800, 600));
     await tester.pumpWidget(MaterialApp(
+        scrollBehavior: const AppScrollBehavior(),
         localizationsDelegates: const [
           modern.GlobalMaterialLocalizations.delegate
         ],

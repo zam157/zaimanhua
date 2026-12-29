@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:zai_x/app/app_color.dart';
 import 'package:zai_x/app/app_constant.dart';
 import 'package:zai_x/app/app_style.dart';
+import 'package:zai_x/app/app_scroll_behavior.dart';
 import 'package:zai_x/app/dialog_utils.dart';
 import 'package:zai_x/app/log.dart';
 import 'package:zai_x/modules/novel/reader/novel_horizontal_reader.dart';
@@ -29,7 +30,11 @@ class NovelReaderPage extends GetView<NovelReaderController> {
       AppColor.novelThemes[controller.settings.novelReaderTheme.value]!.last;
 
   Widget _readerBody(Widget child) {
-    return Platform.isWindows ? ExcludeSemantics(child: child) : child;
+    // Chapter boundaries and zoom own the reader's edge gestures.
+    return ScrollConfiguration(
+      behavior: const AppScrollBehavior(bounce: false),
+      child: Platform.isWindows ? ExcludeSemantics(child: child) : child,
+    );
   }
 
   @override

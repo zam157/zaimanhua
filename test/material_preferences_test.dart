@@ -1,5 +1,6 @@
 import 'activity_preview.dart';
 import 'package:zai_x/app/app_style.dart';
+import 'package:zai_x/app/app_scroll_behavior.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -60,6 +61,7 @@ void main() {
       await preparePreview(tester);
       Future<void> show(Widget child) async {
         await tester.pumpWidget(MaterialApp(
+            scrollBehavior: const AppScrollBehavior(),
             localizationsDelegates: const [
               modern.GlobalMaterialLocalizations.delegate
             ],
@@ -129,6 +131,23 @@ void main() {
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       await page(3);
+      // The download tab is shorter than the viewport on most phones.
+      expect(find.byType(GlowingOverscrollIndicator), findsNothing);
+      final list = find.byType(ListView).first;
+      final position = tester
+          .state<ScrollableState>(find
+              .descendant(of: list, matching: find.byType(Scrollable))
+              .first)
+          .position;
+      final drag = await tester
+          .startGesture(tester.getTopLeft(list) + const Offset(8, 40));
+      await drag.moveBy(const Offset(0, 40));
+      await drag.moveBy(const Offset(0, 90));
+      await tester.pump();
+      expect(position.pixels, lessThan(position.minScrollExtent));
+      await drag.up();
+      await tester.pumpAndSettle();
+      expect(position.pixels, closeTo(position.minScrollExtent, .1));
       await tap('4');
       expect(settings.downloadComicTaskCount.value, 4);
       expect(tester.takeException(), isNull);

@@ -1,0 +1,105 @@
+import 'package:easy_refresh/easy_refresh.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:zai_x/app/app_scroll_behavior.dart';
+import 'package:zai_x/app/app_style.dart';
+
+Widget app(Widget child,
+        {TargetPlatform platform = TargetPlatform.android,
+        bool bounce = true,
+        bool reduce = false}) =>
+    MaterialApp(
+      scrollBehavior: AppScrollBehavior(bounce: bounce),
+      theme: AppStyle.lightTheme.copyWith(platform: platform),
+      builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(disableAnimations: reduce),
+          child: child!),
+      home: Scaffold(body: child),
+    );
+
+void main() {
+  testWidgets(
+      'Android grids follow the finger at the end and settle without edge decoration',
+      (tester) async {
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(app(GridView.count(
+        controller: controller,
+        crossAxisCount: 3,
+        children: List.generate(18, (i) => Text('$i')))));
+    expect(find.byType(GlowingOverscrollIndicator), findsNothing);
+    expect(find.byType(StretchingOverscrollIndicator), findsNothing);
+    final end = controller.position.maxScrollExtent;
+    controller.jumpTo(end);
+    await tester.pump();
+    final gesture = await tester.startGesture(const Offset(150, 480));
+    await gesture.moveBy(const Offset(0, -50));
+    await gesture.moveBy(const Offset(0, -80));
+    await tester.pump();
+    expect(controller.offset, greaterThan(end));
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(controller.offset, closeTo(end, .1));
+  });
+
+  testWidgets(
+      'Motion preferences, horizontal paging and desktop input retain platform behavior',
+      (tester) async {
+    ScrollPhysics physics() =>
+        tester.state<ScrollableState>(find.byType(Scrollable)).position.physics;
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    Widget list({Axis axis = Axis.vertical}) => ListView(
+        key: ValueKey(axis),
+        controller: controller,
+        scrollDirection: axis,
+        children: const [SizedBox(width: 1200, height: 1200)]);
+    await tester.pumpWidget(app(list(), bounce: false));
+    expect(physics(), isA<ClampingScrollPhysics>());
+    await tester.pumpWidget(app(list(), reduce: true));
+    expect(physics(), isA<ClampingScrollPhysics>());
+    await tester.pumpWidget(app(list()));
+    expect(physics(), isA<BouncingScrollPhysics>());
+    await tester.pumpWidget(app(list(axis: Axis.horizontal)));
+    expect(physics(), isA<ClampingScrollPhysics>());
+    await tester.pumpWidget(app(list(), platform: TargetPlatform.windows));
+    await tester.pumpAndSettle();
+    expect(physics(), isA<ClampingScrollPhysics>());
+    expect(find.byType(Scrollbar), findsOneWidget);
+    expect(const AppScrollBehavior().dragDevices,
+        contains(PointerDeviceKind.mouse));
+    await tester.pumpWidget(app(list(), platform: TargetPlatform.iOS));
+    await tester.pumpAndSettle();
+    expect(physics(), isA<BouncingScrollPhysics>());
+  });
+
+  testWidgets('EasyRefresh still owns the refresh and load gestures',
+      (tester) async {
+    var refreshes = 0, loads = 0;
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(app(EasyRefresh(
+        header: const MaterialHeader(),
+        footer: const MaterialFooter(clamping: false),
+        onRefresh: () async {
+          refreshes++;
+        },
+        onLoad: () async {
+          loads++;
+        },
+        child: ListView(
+            controller: controller,
+            children: const [SizedBox(height: 1800)]))));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(ListView), const Offset(0, 450));
+    await tester.pumpAndSettle();
+    expect(refreshes, 1);
+    controller.jumpTo(controller.position.maxScrollExtent);
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(ListView), const Offset(0, -450));
+    await tester.pumpAndSettle();
+    expect(loads, 1);
+    expect(find.byType(GlowingOverscrollIndicator), findsNothing);
+  });
+}

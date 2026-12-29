@@ -1,11 +1,11 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:material_ui/material_ui.dart' as modern;
 import 'package:flutter/services.dart';
 import 'package:zai_x/app/app_style.dart';
+import 'package:zai_x/app/app_scroll_behavior.dart';
 import 'package:zai_x/app/i18n.dart';
 import 'package:zai_x/models/db/comic_download_info.dart';
 import 'package:zai_x/models/db/download_status.dart';
@@ -130,18 +130,12 @@ Future initServices() async {
   Get.put(NovelDownloadService()).init();
 }
 
-class AppScrollBehavior extends MaterialScrollBehavior {
-  @override
-  Set<PointerDeviceKind> get dragDevices => PointerDeviceKind.values.toSet();
-}
-
 class DMZJApp extends StatelessWidget {
   const DMZJApp({super.key});
   @override
   Widget build(BuildContext context) {
     return GetMaterialApp(
       title: '再漫画X'.i18n,
-      scrollBehavior: AppScrollBehavior(),
       theme: AppStyle.lightTheme,
       darkTheme: AppStyle.darkTheme,
       themeMode:
@@ -176,7 +170,11 @@ class DMZJApp extends StatelessWidget {
                 ? MediaQuery.of(context)
                 : MediaQuery.of(context)
                     .copyWith(textScaler: const TextScaler.linear(1.0)),
-            child: child!,
+            child: ScrollConfiguration(
+              behavior: AppScrollBehavior(
+                  bounce: !AppSettingsService.instance.eInkMode.value),
+              child: child!,
+            ),
           ),
         ),
       ),

@@ -44,7 +44,10 @@
 | 间距和形状 | 4 为基本单位，常用 8、12、16、24。封面圆角 10，面板 16，筛选和选中态遵循 Material 组件形状。阴影仅用于浮层等需要分层的区域 | 复用已有间距常量，逐步收敛重复值 |
 | 状态 | 区分未读、追平、完结、错误和选中。颜色配合文字或图标。普通文本对比度目标至少 4.5∶1，触控目标至少 48×48 逻辑像素 | 业务状态用 ThemeExtension，通用按钮、菜单、输入框先用组件主题 |
 | 操作 | 鼠标悬停、键盘焦点、按下、禁用、加载都有可辨状态。保留 Remix 图标，避免同一动作在不同页混用图形 | [reader_icon_button.dart](../lib/widgets/reader_icon_button.dart)、通用操作组件 |
+| 滚动边界 | Android 普通纵向列表、网格和抽屉滚到两端后随手指小幅移动，松手自然回弹。关闭边缘发光和拉伸，避免叠加两种反馈。墨水屏或系统减少动画时停在边界。iOS 和桌面保留平台滚动习惯 | 继承 [AppScrollBehavior](../lib/app/app_scroll_behavior.dart)。下拉刷新和加载更多由 EasyRefresh 管理，横向切页、图片预览和阅读器保留各自的手势 |
 | 动效 | 普通控件 120–200 ms，阅读器双击保留 320 ms。电子墨水屏和系统减少动画设置下禁用非必要过渡 | 主题及现有阅读器动效开关 |
+
+**滚动回归**　在设置页用长列表和不足一屏的短列表检查顶部与底部，确认回弹后能立即点击。复查书架下拉刷新、分页加载、横向页签、阅读器翻页及桌面鼠标拖动。新页面尽量继承默认行为，局部覆盖 ScrollConfiguration 时检查是否重新引入发光。运行 `flutter test test/app_scroll_behavior_test.dart test/material_preferences_test.dart`。
 
 **布局以实际容器宽度计算**。保留 [IndexPage](../lib/modules/index/index_page.dart) 的 840 导航断点和 [AdaptiveWorkspace](../lib/widgets/adaptive_workspace.dart) 的 1000 内容区分栏断点。打开详情后以剩余列宽重排。360 宽标准字号保持书架 3 列；2560 宽扣除侧栏后保持约 13 列、封面宽约 177。更新和排行继续使用横向图文条目，推荐区按栏目组合。三种内容密度独立调节。
 

@@ -1,3 +1,4 @@
+import 'package:zai_x/app/app_scroll_behavior.dart';
 import 'dart:async';
 import 'activity_preview.dart';
 import 'package:zai_x/app/material_region.dart';
@@ -26,6 +27,7 @@ void main() {
     var pending = Completer<bool>();
     var sends = 0;
     await tester.pumpWidget(MaterialApp(
+        scrollBehavior: const AppScrollBehavior(),
         localizationsDelegates: const [
           modern.GlobalMaterialLocalizations.delegate
         ],
@@ -111,6 +113,7 @@ void main() {
       Future<void> capture(String name) => capturePreview(tester, name, width);
       Future<void> show(String name, Widget child) async {
         await tester.pumpWidget(MaterialApp(
+            scrollBehavior: const AppScrollBehavior(),
             localizationsDelegates: const [
               modern.GlobalMaterialLocalizations.delegate
             ],

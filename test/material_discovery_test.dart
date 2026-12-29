@@ -1,3 +1,4 @@
+import 'package:zai_x/app/app_scroll_behavior.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' as modern;
@@ -8,6 +9,7 @@ import 'package:zai_x/widgets/search_suggestion_view.dart';
 import 'package:zai_x/widgets/tab_appbar.dart';
 
 Widget _app(Widget home) => MaterialApp(
+      scrollBehavior: const AppScrollBehavior(),
       localizationsDelegates: const [
         modern.GlobalMaterialLocalizations.delegate
       ],
@@ -20,6 +22,7 @@ void main() {
     for (final wide in [false, true]) {
       var expanded = false;
       await tester.pumpWidget(MaterialApp(
+        scrollBehavior: const AppScrollBehavior(),
         theme: wide ? ThemeData.dark() : ThemeData.light(),
         localizationsDelegates: const [
           modern.GlobalMaterialLocalizations.delegate

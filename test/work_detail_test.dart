@@ -1,3 +1,4 @@
+import 'package:zai_x/app/app_scroll_behavior.dart';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -110,6 +111,7 @@ void main() {
       if (_preview) await _preparePreview(tester, width);
       Future<void> show(Widget child) async {
         await tester.pumpWidget(MaterialApp(
+            scrollBehavior: const AppScrollBehavior(),
             localizationsDelegates: const [
               modern.GlobalMaterialLocalizations.delegate
             ],
