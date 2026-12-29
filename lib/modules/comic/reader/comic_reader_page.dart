@@ -17,6 +17,7 @@ import 'package:zai_x/widgets/chapter_swipe_boundary.dart';
 import 'package:zai_x/widgets/local_image.dart';
 import 'package:zai_x/widgets/net_image.dart';
 import 'package:zai_x/widgets/reader_controls.dart';
+import 'package:zai_x/widgets/reader_view_points.dart';
 import 'package:zai_x/widgets/reader_settings.dart';
 import 'package:zai_x/widgets/status/app_error_widget.dart';
 import 'package:zai_x/widgets/status/app_loadding_widget.dart';
@@ -146,7 +147,7 @@ class ComicReaderPage extends GetView<ComicReaderController> {
                   },
                   favorite: source?.favorite.value,
                   toggleFavorite: source?.toggleFavorite,
-                  comments: showComments ? controller.showComment : null,
+                  comments: showComments ? _showComments : null,
                   commentCount: showComments ? controller.viewPoints.length : 0,
                   progress: Obx(_progress),
                 );
@@ -441,79 +442,15 @@ class ComicReaderPage extends GetView<ComicReaderController> {
     );
   }
 
-  Widget buildViewPoints({bool shrinkWrap = false}) {
-    return Obx(
-      () => ListView(
-        shrinkWrap: shrinkWrap,
-        physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
-        padding: EdgeInsets.zero,
-        children: [
-          ListTile(
-            title: Text("吐槽(${controller.viewPoints.length})".i18n),
-          ),
-          Padding(
-            padding: AppStyle.edgeInsetsH12,
-            child: Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: controller.viewPoints
-                  .take(10)
-                  .map(
-                    (e) => OutlinedButton(
-                      style: OutlinedButton.styleFrom(
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
-                        ),
-                      ),
-                      onPressed: () {
-                        // controller.likeViewPoint(e);
-                      },
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            e.content.i18n,
-                            style: const TextStyle(
-                                fontSize: 14, color: Colors.white),
-                          ),
-                          // const Icon(
-                          //   Remix.thumb_up_line,
-                          //   size: 16,
-                          // ),
-                          // AppStyle.hGap4,
-                          // Obx(
-                          //   () => Text(
-                          //     "${e.num.value}",
-                          //     style: const TextStyle(
-                          //       fontSize: 14,
-                          //     ),
-                          //   ),
-                          // ),
-                        ],
-                      ),
-                    ),
-                  )
-                  .toList(),
-            ),
-          ),
-          Container(
-            alignment: Alignment.center,
-            width: 100,
-            margin: AppStyle.edgeInsetsA12,
-            child: OutlinedButton(
-              onPressed: () {
-                controller.showComment();
-              },
-              child: Text("查看更多".i18n),
-            ),
-          ),
-          AppStyle.vGap12,
-        ],
-      ),
-    );
+  void _showComments() {
+    if (!controller.supportsComments) return;
+    if (controller.showControls.value) controller.setShowControls();
+    showReaderViewPoints(Get.context!, controller);
   }
+
+  Widget buildViewPoints({bool shrinkWrap = false}) =>
+      ReaderViewPointPreview(controller,
+          onOpen: _showComments, shrinkWrap: shrinkWrap);
 
   Widget buildConnectivity() {
     var connectivityType = controller.connectivityType.value;

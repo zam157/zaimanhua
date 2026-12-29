@@ -87,6 +87,9 @@
 - 第二批改造[阅读设置面板](../lib/widgets/reader_settings.dart)。漫画区分单作品和通用设置，小说提供即时排版预览。与全局设置共用[方向、排版和字体管理控件](../lib/widgets/reading_options.dart)。宽屏分栏，窄屏或大字模式单列滚动。
 - 运行 `flutter test --dart-define=ACTIVITY_PREVIEW=true test/reader_settings_test.dart`，检查 `build/comic-settings-390.png` 和 `build/novel-settings-390.png`。真机补测亮度跟随系统、导入字体和全屏切换。
 
+- 第三批覆盖[章末吐槽预览与抽屉](../lib/widgets/reader_view_points.dart)。章末显示前十条，抽屉保留列表和标签两种布局。只有发布成功才自动关闭，发送失败时保留输入。刷新期间保留同章内容，切章时忽略旧请求。
+- 运行 `flutter test --dart-define=ACTIVITY_PREVIEW=true test/reader_view_points_test.dart` 生成 `build/viewpoint-end-390.png` 和 `build/viewpoints-390.png`。实机复核登录后发送、输入法遮挡和关闭后返回原页。阅读器换话仍依赖 `custom_header.dart`，不要用普通列表的刷新组件替换换话手势。
+
 ## 4. 分阶段交付
 
 | 阶段 | 交付范围 | 进入下一阶段的条件 |

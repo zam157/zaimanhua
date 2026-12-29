@@ -3,13 +3,11 @@ import 'dart:io';
 
 import 'package:battery_plus/battery_plus.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
-import 'package:zai_x/widgets/app_refresh.dart';
 import 'package:extended_image/extended_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:zai_x/app/app_constant.dart';
 import 'package:zai_x/app/app_error.dart';
-import 'package:zai_x/app/app_style.dart';
 import 'package:zai_x/app/event_bus.dart';
 import 'package:zai_x/app/utils.dart';
 import 'package:zai_x/services/app_settings_service.dart';
@@ -539,20 +537,35 @@ class ComicReaderController extends BaseController with WidgetsBindingObserver {
     prefetchNextChapter();
   }
 
-  /// 加载吐槽、观点
+  final viewPointsLoading = false.obs;
+  final viewPointsFailed = false.obs;
+  int _viewPointRequest = 0;
+  int? _viewPointChapter;
+
   Future<void> loadViewPoints() async {
     if (!supportsComments) return;
+    final chapterId = chapters[chapterIndex.value].chapterId;
+    final requestId = ++_viewPointRequest;
+    bool current() =>
+        !isClosed &&
+        requestId == _viewPointRequest &&
+        chapterId == chapters[chapterIndex.value].chapterId;
+    if (_viewPointChapter != chapterId) viewPoints.clear();
+    _viewPointChapter = chapterId;
+    viewPointsLoading.value = true;
+    viewPointsFailed.value = false;
     try {
-      viewPoints.clear();
-      var result = await request.viewPoints(
-        comicId: comicId,
-        chapterId: chapters[chapterIndex.value].chapterId,
-      );
+      final result =
+          await request.viewPoints(comicId: comicId, chapterId: chapterId);
+      if (!current()) return;
       result.sort((a, b) => b.num.value.compareTo(a.num.value));
       viewPoints.value = result;
     } catch (e) {
-      //SmartDialog.showToast("读取吐槽失败");
+      if (!current()) return;
+      viewPointsFailed.value = true;
       Log.logPrint(e.toString());
+    } finally {
+      if (current()) viewPointsLoading.value = false;
     }
   }
 
@@ -775,154 +788,6 @@ class ComicReaderController extends BaseController with WidgetsBindingObserver {
         : preloadPageController.jumpToPage(page);
   }
 
-  /// 查看吐槽
-  void showComment() {
-    if (!supportsComments) return;
-    setShowControls();
-    TextEditingController tucaoController = TextEditingController();
-    showModalBottomSheet(
-      context: Get.context!,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(12),
-          topRight: Radius.circular(12),
-        ),
-      ),
-      constraints: const BoxConstraints(
-        maxWidth: 500,
-      ),
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: AppStyle.darkTheme.scaffoldBackgroundColor,
-      builder: (context) => Theme(
-        data: AppStyle.darkTheme,
-        child: Column(
-          children: [
-            ListTile(
-              title: Text("吐槽(${viewPoints.length})".i18n),
-              trailing: IconButton(
-                onPressed: Get.back,
-                icon: const Icon(Icons.close),
-              ),
-              contentPadding: AppStyle.edgeInsetsL12,
-            ),
-            Divider(
-              height: 1.0,
-              color: Colors.grey.withValues(alpha: .2),
-            ),
-            Expanded(
-              child: AppRefresh(
-                onRefresh: loadViewPoints,
-                child: Obx(
-                  () => settings.comicReaderOldViewPoint.value
-                      ? SingleChildScrollView(
-                          child: Padding(
-                            padding: AppStyle.edgeInsetsA12,
-                            child: Wrap(
-                              spacing: 8,
-                              runSpacing: 8,
-                              children: viewPoints.map<Widget>((item) {
-                                return InkWell(
-                                  onTap: () {
-                                    // likeViewPoint(item);
-                                  },
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                      vertical: 4,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: Colors.blue,
-                                      borderRadius: AppStyle.radius8,
-                                    ),
-                                    child: Text(
-                                      item.content.i18n,
-                                      style:
-                                          const TextStyle(color: Colors.white),
-                                    ),
-                                  ),
-                                );
-                              }).toList(),
-                            ),
-                          ),
-                        )
-                      : ListView.separated(
-                          padding: EdgeInsets.zero,
-                          itemCount: viewPoints.length,
-                          separatorBuilder: (_, i) => Divider(
-                            indent: 12,
-                            endIndent: 12,
-                            height: 1.0,
-                            color: Colors.grey.withValues(alpha: .2),
-                          ),
-                          itemBuilder: (_, i) {
-                            var item = viewPoints[i];
-                            return Padding(
-                              padding: AppStyle.edgeInsetsA12
-                                  .copyWith(top: 8, bottom: 8),
-                              child: Row(
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      item.content.i18n,
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 15,
-                                      ),
-                                    ),
-                                  ),
-                                  AppStyle.hGap12,
-                                  // TextButton.icon(
-                                  //   style: TextButton.styleFrom(
-                                  //     tapTargetSize:
-                                  //         MaterialTapTargetSize.shrinkWrap,
-                                  //   ),
-                                  //   onPressed: () {
-                                  //     likeViewPoint(item);
-                                  //   },
-                                  //   icon: const Icon(
-                                  //     Remix.thumb_up_line,
-                                  //     size: 16,
-                                  //   ),
-                                  //   label: Obx(() => Text("${item.num.value}")),
-                                  // ),
-                                ],
-                              ),
-                            );
-                          },
-                        ),
-                ),
-              ),
-            ),
-            Container(
-              padding: AppStyle.edgeInsetsA8.copyWith(
-                bottom: 8 + AppStyle.bottomBarHeight,
-              ),
-              child: TextField(
-                controller: tucaoController,
-                onSubmitted: (e) {
-                  sendViewPoint(e);
-                },
-                decoration: InputDecoration(
-                  hintText: "发表吐槽".i18n,
-                  contentPadding: AppStyle.edgeInsetsH12,
-                  border: const OutlineInputBorder(),
-                  suffixIcon: TextButton(
-                    onPressed: () {
-                      sendViewPoint(tucaoController.text);
-                    },
-                    child: Text("发布".i18n),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-      routeSettings: const RouteSettings(name: "/modalBottomSheet"),
-    );
-  }
-
   void setDirection(int value) {
     if (isLongComic || value == direction.value) return;
     initialIndex = currentIndex.value;
@@ -1120,41 +985,33 @@ class ComicReaderController extends BaseController with WidgetsBindingObserver {
     );
   }
 
-  void likeViewPoint(ComicViewPointModel item) async {
-    if (!supportsComments) return;
+  Future<bool> sendViewPoint(String content) async {
+    if (!supportsComments || content.trim().isEmpty) return false;
+    final chapterId = chapters[chapterIndex.value].chapterId;
+    final page = currentIndex.value + 1;
     try {
-      await request.likeViewPoint(comicId: comicId, id: item.id);
-
-      item.num.value += 1;
-    } catch (e) {
-      SmartDialog.showToast(e.toString());
-    }
-  }
-
-  void sendViewPoint(String content) async {
-    if (!supportsComments) return;
-    if (!await UserService.instance.login()) {
-      SmartDialog.showToast("请先登录".i18n);
-      return;
-    }
-    if (content.isEmpty) {
-      SmartDialog.showToast("内容不能为空".i18n);
-      return;
-    }
-    Get.back();
-    try {
-      SmartDialog.showLoading();
-      await request.sendViewPoint(
+      if (!await UserService.instance.login()) {
+        SmartDialog.showToast("请先登录".i18n);
+        return false;
+      }
+      if (isClosed || chapters[chapterIndex.value].chapterId != chapterId) {
+        return false;
+      }
+      final sent = await request.sendViewPoint(
         comicId: comicId,
-        chapterId: chapters[chapterIndex.value].chapterId,
+        chapterId: chapterId,
         content: content,
-        page: currentIndex.value + 1,
+        page: page,
       );
-      loadViewPoints();
+      if (sent &&
+          !isClosed &&
+          chapters[chapterIndex.value].chapterId == chapterId) {
+        unawaited(loadViewPoints());
+      }
+      return sent;
     } catch (e) {
       SmartDialog.showToast(e.toString());
-    } finally {
-      SmartDialog.dismiss(status: SmartStatus.loading);
+      return false;
     }
   }
 

@@ -292,7 +292,7 @@ class SettingsPage extends StatelessWidget {
               onChanged: (e) {
                 controller.settings.setComicReaderOldViewPoint(e);
               },
-              title: Text("旧版吐槽".i18n),
+              title: Text("用标签展示吐槽".i18n),
             ),
           ]),
           _group('漫画搜索'.i18n, Icons.search, [
