@@ -155,39 +155,6 @@ class AppSettingsService extends GetxController {
     }
   }
 
-  void changeLanguage() {
-    Get.dialog(
-      SimpleDialog(
-        title: Text("界面语言".i18n),
-        children: [
-          RadioGroup<int>(
-            groupValue: appLanguage.value,
-            onChanged: (e) {
-              Get.back();
-              setLanguage(e ?? 0);
-            },
-            child: Column(
-              children: [
-                RadioListTile<int>(
-                  title: Text("跟随系统".i18n),
-                  value: 0,
-                ),
-                RadioListTile<int>(
-                  title: Text("简体中文".i18n),
-                  value: 1,
-                ),
-                RadioListTile<int>(
-                  title: Text("繁体中文".i18n),
-                  value: 2,
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   void setLanguage(int i) {
     if (appLanguage.value == i) {
       return;

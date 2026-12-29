@@ -1,24 +1,29 @@
 import 'package:flutter/material.dart';
-import 'package:zai_x/app/log.dart';
 import 'package:zai_x/requests/user_request.dart';
 import 'package:zai_x/services/user_service.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:zai_x/app/i18n.dart';
 
-class UserLoginController extends GetxController {
+class UserLoginController {
   final TextEditingController userNameController = TextEditingController();
   final TextEditingController passwordController = TextEditingController();
   final UserRequest userRequest = UserRequest();
   var loadding = false.obs;
-  void login() async {
+  void dispose() {
+    userNameController.dispose();
+    passwordController.dispose();
+  }
+
+  Future<bool> login() async {
+    if (loadding.value) return false;
     if (userNameController.text.isEmpty) {
       SmartDialog.showToast("请输入用户名".i18n);
-      return;
+      return false;
     }
     if (passwordController.text.isEmpty) {
       SmartDialog.showToast("请输入密码".i18n);
-      return;
+      return false;
     }
     try {
       loadding.value = true;
@@ -28,11 +33,10 @@ class UserLoginController extends GetxController {
       );
       UserService.instance.setAuthInfo(data);
 
-      loadding.value = false;
-      Get.back(result: true);
+      return true;
     } catch (e) {
       SmartDialog.showToast(e.toString());
-      Log.logPrint(e);
+      return false;
     } finally {
       loadding.value = false;
     }

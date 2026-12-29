@@ -1,5 +1,4 @@
 import 'package:extended_image/extended_image.dart';
-import 'package:flutter/material.dart';
 import 'package:zai_x/app/dialog_utils.dart';
 import 'package:zai_x/services/app_settings_service.dart';
 import 'package:zai_x/services/local_storage_service.dart';
@@ -106,60 +105,6 @@ class SettingsController extends GetxController {
     getNovelCachedSize();
   }
 
-  void setDownloadComicTask() {
-    Get.dialog(
-      SimpleDialog(
-        title: Text("漫画最大任务数".i18n),
-        children: [
-          RadioGroup<int>(
-            groupValue: settings.downloadComicTaskCount.value,
-            onChanged: (e) {
-              Get.back();
-              settings.setDownloadComicTaskCount(e ?? 0);
-            },
-            child: Column(
-              children: [0, 1, 2, 3, 4, 5]
-                  .map(
-                    (e) => RadioListTile<int>(
-                      title: Text(e == 0 ? "无限制".i18n : "$e个".i18n),
-                      value: e,
-                    ),
-                  )
-                  .toList(),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void setDownloadNovelTask() {
-    Get.dialog(
-      SimpleDialog(
-        title: Text("小说最大任务数".i18n),
-        children: [
-          RadioGroup<int>(
-            groupValue: settings.downloadNovelTaskCount.value,
-            onChanged: (e) {
-              Get.back();
-              settings.setDownloadNovelTaskCount(e ?? 0);
-            },
-            child: Column(
-              children: [0, 1, 2, 3, 4, 5]
-                  .map(
-                    (e) => RadioListTile<int>(
-                      title: Text(e == 0 ? "无限制".i18n : "$e个".i18n),
-                      value: e,
-                    ),
-                  )
-                  .toList(),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   Future<void> pickNovelReaderFont() async {
     try {
       final path = await NovelFontService.instance.pickAndInstallFont(
@@ -171,52 +116,6 @@ class SettingsController extends GetxController {
     } catch (e) {
       SmartDialog.showToast(e.toString());
     }
-  }
-
-  void showNovelReaderFontDialog() {
-    Get.dialog(
-      Obx(
-        () => SimpleDialog(
-          title: Text("选择字体".i18n),
-          children: [
-            RadioListTile<String>(
-              title: Text("系统默认".i18n),
-              value: '',
-              groupValue: settings.novelReaderFontPath.value,
-              onChanged: (value) async {
-                Get.back();
-                await settings.setNovelReaderFontPath(value ?? '');
-              },
-            ),
-            ...settings.novelReaderFontPaths.map(
-              (path) => RadioListTile<String>(
-                title: Text(NovelFontService.instance.getFontName(path)),
-                controlAffinity: ListTileControlAffinity.leading,
-                secondary: IconButton(
-                  tooltip: "删除字体".i18n,
-                  icon: const Icon(Icons.delete_outline),
-                  onPressed: () => deleteNovelReaderFont(path),
-                ),
-                value: path,
-                groupValue: settings.novelReaderFontPath.value,
-                onChanged: (value) async {
-                  Get.back();
-                  await settings.setNovelReaderFontPath(value ?? '');
-                },
-              ),
-            ),
-            ListTile(
-              leading: const Icon(Icons.add),
-              title: Text("导入字体".i18n),
-              onTap: () async {
-                Get.back();
-                await pickNovelReaderFont();
-              },
-            ),
-          ],
-        ),
-      ),
-    );
   }
 
   Future<void> deleteNovelReaderFont(String path) async {

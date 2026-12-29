@@ -111,7 +111,7 @@ class UserService extends GetxService {
     if (logined.value) {
       return true;
     }
-    var result = await Get.dialog(UserLoginDialog());
+    var result = await Get.dialog(const UserLoginDialog());
 
     return (result != null && result == true);
   }
