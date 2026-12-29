@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:zai_x/widgets/status/app_loadding_widget.dart';
 
 class LocalImage extends StatefulWidget {
   final String path;
@@ -67,7 +68,7 @@ class _LocalImageState extends State<LocalImage> {
           if (frame == null) {
             return SizedBox(
               height: widget.placeholderHeight,
-              child: const Center(child: CircularProgressIndicator()),
+              child: const AppLoaddingWidget(),
             );
           }
 

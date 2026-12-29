@@ -15,6 +15,30 @@ class _DelayedPage extends BasePageController<int> {
 }
 
 void main() {
+  testWidgets('Reader uses a determinate ring only for known image sizes',
+      (tester) async {
+    Future<void> show(int? total) => tester.pumpWidget(MaterialApp(
+          theme: ThemeData.dark(),
+          home: ImageLoadProgress(ImageChunkEvent(
+              cumulativeBytesLoaded: 37, expectedTotalBytes: total)),
+        ));
+
+    for (final total in [null, 0]) {
+      await show(total);
+      expect(find.byType(modern.LoadingIndicator), findsOneWidget);
+      expect(find.text('0%'), findsNothing);
+    }
+    await show(100);
+    expect(find.byType(modern.LoadingIndicator), findsNothing);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    final ring = find.byType(modern.CircularProgressIndicator);
+    expect(tester.widget<modern.CircularProgressIndicator>(ring).value, .37);
+    expect(find.text('37%'), findsOneWidget);
+    await show(30);
+    expect(tester.widget<modern.CircularProgressIndicator>(ring).value, 1);
+    expect(find.text('100%'), findsOneWidget);
+  });
+
   testWidgets(
       'Initial load shows one centered indicator and then an empty action',
       (tester) async {

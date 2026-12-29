@@ -1,7 +1,7 @@
 import 'package:extended_image/extended_image.dart';
 import 'package:flutter/material.dart';
-import 'package:zai_x/app/app_style.dart';
 import 'package:zai_x/services/app_settings_service.dart';
+import 'package:zai_x/widgets/status/app_loadding_widget.dart';
 
 class NetImage extends StatefulWidget {
   final String picUrl;
@@ -135,30 +135,11 @@ class _NetImageState extends State<NetImage>
                 e.extendedImageLoadState == LoadState.completed ? null : e;
             if (e.extendedImageLoadState == LoadState.loading) {
               animationController.reset();
-              final double? progress =
-                  e.loadingProgress?.expectedTotalBytes != null
-                      ? e.loadingProgress!.cumulativeBytesLoaded /
-                          e.loadingProgress!.expectedTotalBytes!
-                      : null;
               if (widget.progress) {
-                final indicator = Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      CircularProgressIndicator(
-                        value: progress,
-                      ),
-                      AppStyle.vGap4,
-                      Text(
-                        '${((progress ?? 0.0) * 100).toInt()}%',
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(fontSize: 12),
-                      ),
-                    ],
-                  ),
-                );
                 return SizedBox(
-                    height: widget.placeholderHeight, child: indicator);
+                  height: widget.placeholderHeight,
+                  child: ImageLoadProgress(e.loadingProgress),
+                );
               }
               return Container(
                 height: widget.placeholderHeight,
