@@ -78,6 +78,17 @@ void main() {
     expect(sources.requests.single.uri.toString().split('?').first,
         '${githubProxyPrefix}https://api.github.com/repos/zam157/zaimanhua/releases/latest');
     expect(version.downloadUrl, apk);
+    expect(version.releaseUrl, _release['html_url']);
+  });
+
+  test('the release page preserves the exact tag and stays on the fork', () {
+    for (final tag in ['2.2.0', 'v2.2.0']) {
+      final version = CommonRequest.parseRelease(
+          {..._release, 'html_url': 'https://example.org/', 'tag_name': tag},
+          android: false, windows: true);
+      expect(version.releaseUrl,
+          'https://github.com/zam157/zaimanhua/releases/tag/$tag');
+    }
   });
 
   test('desktop checks the fork and selects its Windows ZIP', () async {

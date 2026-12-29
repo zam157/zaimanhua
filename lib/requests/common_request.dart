@@ -89,6 +89,8 @@ class CommonRequest {
       }
     }
     return VersionModel(
+      releaseUrl:
+          Uri.https('github.com', '/$kRepo/releases/tag/$tag').toString(),
       version: version,
       versionNum: _parseVersionNum(version),
       versionDesc: (json["body"] ?? "").toString().trim(),

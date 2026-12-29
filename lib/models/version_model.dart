@@ -13,6 +13,7 @@ class VersionModel {
     required this.versionNum,
     required this.versionDesc,
     required this.downloadUrl,
+    this.releaseUrl = '',
     this.sha256 = '',
     this.size = 0,
   });
@@ -21,6 +22,7 @@ class VersionModel {
         version: asT<String>(json['version'])!,
         versionNum: asT<int>(json['version_num'])!,
         versionDesc: asT<String>(json['version_desc'])!,
+        releaseUrl: asT<String>(json['release_url']) ?? '',
         downloadUrl: asT<String>(json['download_url'])!,
       );
 
@@ -28,6 +30,7 @@ class VersionModel {
   int versionNum;
   String versionDesc;
   String downloadUrl;
+  final String releaseUrl;
 
   /// 安装档的 SHA-256（GitHub Release 资产的 digest），没有则为空字串
   String sha256;
@@ -45,6 +48,7 @@ class VersionModel {
         'version_num': versionNum,
         'version_desc': versionDesc,
         'download_url': downloadUrl,
+        'release_url': releaseUrl,
         'sha256': sha256,
         'size': size,
       };

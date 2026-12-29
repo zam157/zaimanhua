@@ -20,7 +20,6 @@ import 'package:path/path.dart' as p;
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 import 'package:zai_x/app/i18n.dart';
-import 'package:zai_x/services/app_update_service.dart';
 
 class Utils {
   static late PackageInfo packageInfo;
@@ -247,8 +246,19 @@ class Utils {
       var versionInfo = await request.checkUpdate();
       if (hasStableUpdate(packageInfo.version, versionInfo.version)) {
         if (await DialogUtils.showAlertDialog(versionInfo.versionDesc,
-            title: "发现新版本 ${versionInfo.version}".i18n, confirm: "更新".i18n)) {
-          AppUpdateService.download(versionInfo);
+            title: "发现新版本 ${versionInfo.version}".i18n,
+            confirm: "前往 GitHub 下载".i18n)) {
+          final url = versionInfo.releaseUrl;
+          try {
+            if (await launchUrlString(url,
+                mode: LaunchMode.externalApplication)) {
+              return;
+            }
+          } catch (e) {
+            Log.logPrint(e);
+          }
+          await DialogUtils.showMessageDialog(url,
+              title: '无法打开浏览器，请复制链接'.i18n, selectable: true);
         }
       } else {
         if (showMsg) {
