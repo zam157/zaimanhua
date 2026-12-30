@@ -1,61 +1,54 @@
 # ZAI-X (再漫画X)
 
-[English](README.en.md) · [简体中文 / Full reference](README.md) · [繁體中文](README.zh-TW.md) · [Download](https://github.com/zam157/zaimanhua/releases/latest) · [Report an issue](https://github.com/funkeyyou/zaimanhua/issues)
+[简体中文](README.md) · [繁體中文](README.zh-TW.md) · [English](README.en.md) · [Latest release](https://github.com/zam157/zaimanhua/releases/latest) · [Report an issue](https://github.com/zam157/zaimanhua/issues) · [Privacy](docs/PRIVACY.md)
 
-**An unofficial third-party client for Zaimanhua (再漫画, zaimanhua.com) on Android, iOS and Windows.**
+ZAI-X is an unofficial Flutter client for [Zaimanhua](https://www.zaimanhua.com) on **Android ARM64** and **Windows x64**. Read comics, light novels and news, or download chapters to read offline.
 
-Read manga, light novels and news from Zaimanhua, with AI-assisted search, access to hidden titles, dual-page reading on foldables and tablets, and automatic daily check-in. The app interface is in Chinese (Simplified or Traditional).
+Open the bookshelf from the top right of the home screen to filter subscriptions by unread updates. To pick up where you left off, open History. The comic reader supports double-tap zoom, horizontal paging and continuous vertical scrolling. Wider screens support two-page spreads and lists that adjust their column count to the window.
 
-| Home | Library: recent reads and unread updates | Me: checked in on launch |
+## Screenshots
+
+| Home | Bookshelf | Comic details |
 | :---: | :---: | :---: |
-| <img src="docs/images/home.jpg" alt="Manga home page with the featured carousel, the user's library row and recommendations" width="240"> | <img src="docs/images/bookshelf.jpg" alt="Library showing recent reads with the last chapter and page, and subscriptions marked with unread updates" width="240"> | <img src="docs/images/profile.jpg" alt="Me page showing today's daily check-in as done; the avatar and nickname are pixelated" width="240"> |
+| <img src="docs/images/home.png" alt="Recommendations, bookshelf shortcut and bottom navigation" width="260"> | <img src="docs/images/bookshelf.png" alt="Recent chapters, page numbers and unread updates" width="260"> | <img src="docs/images/comic-detail.png" alt="Resume at chapter 18, page 3 or choose another chapter" width="260"> |
 
-| AI search: picks after reading descriptions | Hidden titles: full chapter list |
-| :---: | :---: |
-| <img src="docs/images/ai-search.jpg" alt="AI search: for “titles like Frieren: Beyond Journey's End”, the AI read 45 descriptions and picked 11 titles, each with a reason" width="240"> | <img src="docs/images/comic-detail.jpg" alt="Detail page of the hidden title Made in Abyss, showing its description and full list of 79 chapters" width="240"> |
+![The wide layout in dark mode places the bookshelf beside recommended comics](docs/images/widescreen.png)
 
-*The screenshots show the Android app in Simplified Chinese. The avatar and nickname on the Me page are pixelated.*
+*These screenshots show the current Flutter interface in Simplified Chinese, rendered with sample data and bundled artwork. The phone views use the light theme and the wide view uses the dark theme.*
 
-## What it does
+## FAQ
 
-- **AI search**: describe what you want in one sentence, such as “fantasy adventure with a strong female lead”. The AI turns it into genre filters and representative titles, gathers candidates from categories, the official search and a local index, reads their descriptions, and returns matches with a short reason. “Find more” continues with candidates it has not read yet.
-- **Hidden and delisted titles**: titles missing from the official search come from a bundled local index that updates daily. Hidden titles open with their details, full chapter list and comments.
-- **Reader**: dual-page spreads on foldables and tablets, next-chapter preloading, adjustable tap zones, keyboard page turns on Windows, per-title reading settings and an E-ink mode.
-- **Library**: sort by update time, filter titles with unread updates, get new-chapter notifications on Android, and sync reading progress with your Zaimanhua account.
-- **Check-in on launch**: once you are signed in, opening the app checks in for the day if you have not already, claims finished task rewards and shows the result in a notification. If the app stays in the background, reopen it to check in. The Me page shows today's status and lets you check in manually.
-- **Account**: task center, profile editing and a user level page. AI can take the Lv4→Lv5 quiz for you: it looks up the titles the questions mention, answers all 50 questions in a minute or two, and can wait for your review before submitting. Passing is not guaranteed; each device gets 5 attempts per day.
-- **Updates** open the matching GitHub release page for manual download.
+### What if a comic is missing from search results?
 
-## Requirements
+The app supplements official results with a [local comic index](docs/comic-index.md). If you know the comic ID, enter it in the search box and confirm the prompt. Some chapters require a signed-in account or a specific account level.
 
-Android 7.0 or later, iOS/iPadOS 15 or later, or Windows 10/11 (64-bit). Most content is readable without an account; subscriptions, progress sync, check-in and some chapters need a Zaimanhua account, which you sign in to inside the app.
+### Do I need an account?
 
-This is an unofficial community project, not affiliated with Zaimanhua or DMZJ (动漫之家).
+You can browse most comics, light novels and news without signing in. Subscriptions, progress sync and daily check-in require a Zaimanhua account. The app attempts a daily check-in when you open it while signed in.
 
-## Install
+### How do I turn pages or go back?
 
-These links always point to the [latest release](https://github.com/zam157/zaimanhua/releases/latest). If GitHub is slow, the gh-proxy links go through a third-party mirror; compare the file with the SHA-256 shown on the release page.
+On Android devices that support predictive back, swipe from the edge to preview closing the controls or returning to the previous page. Cancel the gesture to stay where you are. On Windows, use the arrow keys or `Page Up` / `Page Down` to turn pages and `Esc` or `Alt + ←` to go back. In text fields, `Backspace` still deletes text.
 
-- **Android**: [ZAI-X-android.apk](https://github.com/zam157/zaimanhua/releases/latest/download/ZAI-X-android.apk) (mirror: [gh-proxy](https://gh-proxy.com/https://github.com/zam157/zaimanhua/releases/latest/download/ZAI-X-android.apk)). Allow installing apps from unknown sources the first time.
-- **Windows**: [ZAI-X-windows-x64.zip](https://github.com/zam157/zaimanhua/releases/latest/download/ZAI-X-windows-x64.zip) (mirror: [gh-proxy](https://gh-proxy.com/https://github.com/zam157/zaimanhua/releases/latest/download/ZAI-X-windows-x64.zip)). Extract it to a writable folder such as `D:\Apps\ZAI-X` and run `ZAI-X.exe`. No installer or administrator rights are needed.
-- **iOS / iPadOS**: install [TestFlight](https://apps.apple.com/app/testflight/id899247664) from the App Store, then open the [ZAI-X TestFlight public link](https://testflight.apple.com/join/x3N2EgWr) on the same device and tap Accept, then Install. No jailbreak or signing needed. The public link has a tester limit; if it says the beta is full, try again in a few days. Each TestFlight build lasts 90 days, and TestFlight notifies you about new builds. Each release also includes an unsigned `ZAI-X-ios-unsigned.ipa` that you can sign with your own Apple ID using AltStore, SideStore or Sideloadly.
+## Development
 
-## Updates
+Use Flutter 3.47.2 to match the [release workflow](.github/workflows/build_release.yml). On Windows, use an ASCII-only project path. Run these commands from the repository root.
 
-Open **我的 → 检查更新** (Me → Check for updates) and follow the link to the GitHub release. On Android, download and open the APK to update the existing installation. On Windows, close the app and extract the ZIP over the existing folder. Your library, history, settings and downloads remain in AppData.
+```sh
+flutter pub get
+flutter analyze --no-fatal-infos
+flutter test
+flutter run
+```
 
-## AI features and privacy
-
-AI search sends only your description and the candidates' public information (title, author, genres, status, popularity and description). AI quiz answering sends only the questions, their options and the site's public information about the titles they mention. Neither sends your account or reading history. Release builds include the AI service: each device gets 50 AI searches per day, “Find more” counts as one, and repeating the same description within 30 minutes is not counted again.
-
-## Build from source
-
-- Use Flutter 3.47.2. On Windows, build from an ASCII-only path (a directory junction works), because non-ASCII paths break native builds.
-- AI search needs an OpenAI-compatible `/chat/completions` endpoint. Put `{"baseUrl": "https://example.com/v1", "apiKey": "...", "model": "..."}` in a JSON file outside the repository, run `dart run tools/ai/make_ai_defines.dart --in config.json --out ai_defines.json`, then build with `--dart-define-from-file=ai_defines.json`. CI reads the same JSON from the `ZAI_AI_CONFIG` secret. Without it, the AI toggle is hidden.
-- See the [full Chinese reference](README.md#开发) and the [roadmap](docs/ROADMAP.md) for details.
+See the [maintenance guide](docs/MAINTAINERS.md) for module entry points and regression tests. Follow the [UI guidelines](docs/UI_REDESIGN.md) and run `python tools/i18n/gen_dict.py` after changing Chinese UI text. The [release guide](docs/RELEASE.md) covers packaging and signing.
 
 ## Credits and license
 
-Based on [xiaoyaocz/flutter_dmzj](https://github.com/xiaoyaocz/flutter_dmzj), a third-party DMZJ (动漫之家) client, and [Fusn126/ZAI_X](https://github.com/Fusn126/ZAI_X), which moved it to the Zaimanhua API. Licensed under [GPL-3.0](LICENSE). Following the original project's statement, it must not be used for commercial purposes.
+[zam157/zaimanhua](https://github.com/zam157/zaimanhua) is a direct fork of [funkeyyou/zaimanhua](https://github.com/funkeyyou/zaimanhua). Thanks to the upstream maintainers and contributors. This fork introduces a Material 3 redesign, improves reader gestures, wide layouts and keyboard navigation, and publishes its own Android and Windows builds.
 
-All titles and images belong to their authors and Zaimanhua. If this project infringes your rights, please open an [issue](https://github.com/funkeyyou/zaimanhua/issues).
+The project originated with [xiaoyaocz/flutter_dmzj](https://github.com/xiaoyaocz/flutter_dmzj). [Fusn126/ZAI_X](https://github.com/Fusn126/ZAI_X) adapted it to the Zaimanhua API. This fork retains the original author credits and [GNU GPL v3 license](LICENSE).
+
+## Disclaimer
+
+This project is independent of Zaimanhua and DMZJ. The upstream project states that it is intended for learning and exchange only and prohibits commercial use. Works and images belong to their respective rights holders. Please report copyright concerns through [this fork’s issue tracker](https://github.com/zam157/zaimanhua/issues).
