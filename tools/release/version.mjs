@@ -94,7 +94,7 @@ function main() {
       '## 安装与回退',
       'Beta 与正式版共用本地数据。请先备份重要数据，回退不会撤销试用期间的设置或云端同步。',
       '- Android ARM64 下载下方 APK 覆盖安装。回退时直接安装 [' + base + ' 正式版 APK](' + url + '/ZAI-X-android.apk)，无需卸载。两版使用相同签名和版本码 ' + code + '。如系统拒绝安装，请保留数据并反馈。',
-      '- Windows x64 完全退出程序，将 ZIP 解压到新目录启动。回退时退出 Beta，运行原目录中的正式版，或重新解压 [' + base + ' 正式版 ZIP](' + url + '/ZAI-X-windows-x64.zip)。',
+      '- Windows x64 退出程序，运行下方的 Setup.exe。回退时退出 Beta，前往 [' + base + ' 正式版](https://github.com/zam157/zaimanhua/releases/tag/' + base + ') 重新安装。如果该版仅提供 ZIP，先卸载 Beta，再解压运行正式版。',
       '应用内检查更新只跟踪正式版，后续 Beta 请从 GitHub Releases 手动下载。',
     ].join('\n\n') + '\n');
   }

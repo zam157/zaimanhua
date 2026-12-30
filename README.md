@@ -42,7 +42,7 @@ Android 7.0 及以上的手机、平板或折叠屏，iOS 15 及以上的 iPhone
 | 平台 | GitHub 直接下载 | 经 gh-proxy 加速 |
 | --- | --- | --- |
 | Android | [ZAI-X-android.apk](https://github.com/zam157/zaimanhua/releases/latest/download/ZAI-X-android.apk) | [ZAI-X-android.apk](https://gh-proxy.com/https://github.com/zam157/zaimanhua/releases/latest/download/ZAI-X-android.apk) |
-| Windows | [ZAI-X-windows-x64.zip](https://github.com/zam157/zaimanhua/releases/latest/download/ZAI-X-windows-x64.zip) | [ZAI-X-windows-x64.zip](https://gh-proxy.com/https://github.com/zam157/zaimanhua/releases/latest/download/ZAI-X-windows-x64.zip) |
+| Windows x64 | [最新版下载页](https://github.com/zam157/zaimanhua/releases/latest) | [v2.8.0 ZIP](https://gh-proxy.com/https://github.com/zam157/zaimanhua/releases/download/v2.8.0/ZAI-X-windows-x64.zip) |
 | iOS / iPadOS | [加入 TestFlight 测试](https://testflight.apple.com/join/x3N2EgWr) | — |
 
 GitHub 下载太慢时可以改用 gh-proxy（第三方加速服务）；下载后可对照 Release 页面列出的 SHA-256 校验文件。
@@ -66,14 +66,16 @@ iOS 版通过 Apple 官方的 TestFlight 发布，不需要越狱，也不需要
 
 ### Windows
 
-把 ZIP 解压到可写入的文件夹（例如 `D:\Apps\ZAI-X`），运行 `ZAI-X.exe`。免安装，也不需要管理员权限。
+在发布页下载 `ZAI-X-windows-x64-Setup.exe`，退出旧版后双击安装。默认安装到当前用户的 `%LocalAppData%\Programs\ZAI-X`，无需管理员权限。可选创建桌面快捷方式，也可以从开始菜单打开。安装包暂未做 Windows 代码签名，请从本仓库下载并核对 `SHA256SUMS`。
+
+v2.8.0 及更早的版本提供 [ZIP 压缩包](https://github.com/zam157/zaimanhua/releases/download/v2.8.0/ZAI-X-windows-x64.zip)，解压后运行 `ZAI-X.exe`。首次使用安装版时保留旧目录，确认数据无误后再自行清理。
 
 ## 更新
 
 在“我的 → 检查更新”确认新版后，前往对应的 GitHub 发布页下载。
 
 - **Android** 下载并打开 APK，按系统提示覆盖安装。
-- **Windows** 关闭 App，把新版 ZIP 解压到原文件夹并覆盖旧文件。
+- **Windows** 退出 App，运行新版安装程序即可覆盖升级。可在 Windows 设置的“已安装的应用”中卸载，默认保留用户数据。
 
 Windows 版的书架、记录、设置与下载内容保存在用户目录（AppData），更新或移动 App 文件夹都不会丢失。
 

@@ -43,9 +43,25 @@ iOS 构建暂时停用。当前测试和正式发布均不依赖 macOS 运行器
 | `minor` | 2.5.0+24101 | 兼容新功能 |
 | `major` | 3.0.0+24101 | 不兼容变更 |
 
-正式模式按所选级别自动修改各任务中的 `pubspec.yaml`，无需提前改版本。通过分析、测试和Android、Windows 构建后，发布任务将版本提交和标签一起推回默认分支，再创建 Release。更新日志取上个稳定标签以来的非合并提交标题，首次以本地正式包对应的 `5e13449` 为基线。下载后可用 `SHA256SUMS` 对照APK 和 ZIP。下次本地开发前执行 `git pull --ff-only` 同步版本提交。
+正式模式按所选级别自动修改各任务中的 `pubspec.yaml`，无需提前改版本。通过分析、测试和Android、Windows 构建后，发布任务将版本提交和标签一起推回默认分支，再创建 Release。更新日志取上个稳定标签以来的非合并提交标题，首次以本地正式包对应的 `5e13449` 为基线。下载后可用 `SHA256SUMS` 对照 APK 和 Windows 安装程序。下次本地开发前执行 `git pull --ff-only` 同步版本提交。
 
 如果分支规则禁止 Actions 直接推送，先通过 PR 在 `pubspec.yaml` 完成一次升版，合并后给默认分支最新提交推送匹配的稳定标签（如 `v2.4.2`）。标签路径只校验和发布，不会再次升版。不要同时使用两条路径。GitHub Actions 需要能够写入标签和 Release。
+
+## Windows x64 安装程序
+
+在已配置 Flutter Windows 桌面工具链的机器上，从仓库根目录使用 PowerShell 7 运行以下命令。
+
+```powershell
+flutter build windows --release
+./tools/release/build-windows-installer.ps1
+./tools/release/test-windows-installer.ps1
+```
+
+构建脚本在 `build/installer` 中下载并校验固定版本的 Inno Setup 便携编译器，读取 `pubspec.yaml` 并核对程序版本。产物为 `build/installer/ZAI-X-windows-x64-Setup.exe`。仅测试安装逻辑时，两条脚本都可传 `-Payload <已核验的同版本程序目录>`，目录中应直接包含 `ZAI-X.exe`、DLL 和 data。正式发布由 Actions 从源码编译。当前安装程序未做 Windows 代码签名。
+
+测试脚本需要先退出客户端，使用没有已安装版本或同名开始菜单快捷方式的 Windows 账号。脚本在独立目录安装、修改一份测试资源、再覆盖安装，逐文件比较 SHA-256，检查开始菜单快捷方式、版本和卸载结果。不会启动客户端。正式测试另需人工确认 ZIP 版用户的登录、书架和下载内容正常。
+
+保持 [安装脚本](../windows/packaging/setup.iss) 中 AppId 固定。AppMutex 应与 `lib/app/single_instance.dart` 和插件后缀一致。保留 Windows 资源的 CompanyName 和 ProductName，避免改变用户数据目录。
 
 ## Material 3 Beta 预发布
 
@@ -54,7 +70,7 @@ iOS 构建暂时停用。当前测试和正式发布均不依赖 macOS 运行器
 工作流只在构建环境中修改版本。以正式版 `2.6.0+24102` 为例，Beta 使用 `2.7.0-beta.1+24102`，沿用正式包名、签名和版本码。GitHub Release 必须标记为预发布，`releases/latest` 仍指向正式版。下次正式发布按正常规则升版，例如 `2.7.0+24103`。
 
 - Android 用户通过 GitHub 下载并覆盖安装，回退时重新安装对应正式版 APK，保留应用数据。系统拒绝时不要先卸载。
-- Windows 用户完全退出程序，再从新目录运行解压好的版本。回退时退出 Beta，运行原正式版或重新解压正式版 ZIP。
+- Windows 用户退出程序后运行安装包。回退时退出 Beta，重新运行目标正式版安装包。如果目标版本只提供 ZIP，先卸载 Beta，再解压运行旧版。
 - 两个平台都共用正式版数据。提前备份重要数据，回退程序不会还原试用期间的本地修改或云端同步。
 
 ## 失败处理
