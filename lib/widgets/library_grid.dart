@@ -1,3 +1,4 @@
+import 'package:zai_x/routes/predictive_back.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/app/controller/base_controller.dart';
@@ -97,51 +98,56 @@ class EditableLibrary<T> extends StatelessWidget {
             if (!editing.value) return const SizedBox.shrink();
             final count =
                 controller.list.where((item) => checked(item).value).length;
-            return Material(
-                color: colors.surfaceContainer,
-                child: SafeArea(
-                    top: false,
-                    child: Padding(
-                      padding: const EdgeInsets.all(10),
-                      child: Wrap(
-                          alignment: WrapAlignment.center,
-                          spacing: 8,
-                          children: [
-                            TextButton(
-                                onPressed: cancel, child: Text('取消'.i18n)),
-                            FilledButton.tonalIcon(
-                                icon: const Icon(Icons.heart_broken_outlined),
-                                label: Text('$removeLabel ($count)'),
-                                onPressed: count == 0
-                                    ? null
-                                    : () async {
-                                        final confirmed = await showDialog<
-                                                bool>(
-                                            context: context,
-                                            builder: (ctx) => AlertDialog(
-                                                    title: Text(
-                                                        '$removeLabel ($count)'),
-                                                    actions: [
-                                                      TextButton(
-                                                          onPressed: () =>
-                                                              Navigator.pop(
-                                                                  ctx, false),
-                                                          child:
-                                                              Text('取消'.i18n)),
-                                                      FilledButton(
-                                                          onPressed: () =>
-                                                              Navigator.pop(
-                                                                  ctx, true),
-                                                          child:
-                                                              Text('确定'.i18n)),
-                                                    ]));
-                                        if (context.mounted &&
-                                            confirmed == true) {
-                                          remove();
-                                        }
-                                      }),
-                          ]),
-                    )));
+            return PredictiveBackScope(
+                onBack: cancel,
+                child: Material(
+                    color: colors.surfaceContainer,
+                    child: SafeArea(
+                        top: false,
+                        child: Padding(
+                          padding: const EdgeInsets.all(10),
+                          child: Wrap(
+                              alignment: WrapAlignment.center,
+                              spacing: 8,
+                              children: [
+                                TextButton(
+                                    onPressed: cancel, child: Text('取消'.i18n)),
+                                FilledButton.tonalIcon(
+                                    icon:
+                                        const Icon(Icons.heart_broken_outlined),
+                                    label: Text('$removeLabel ($count)'),
+                                    onPressed: count == 0
+                                        ? null
+                                        : () async {
+                                            final confirmed = await showDialog<
+                                                    bool>(
+                                                context: context,
+                                                builder: (ctx) => AlertDialog(
+                                                        title: Text(
+                                                            '$removeLabel ($count)'),
+                                                        actions: [
+                                                          TextButton(
+                                                              onPressed: () =>
+                                                                  Navigator.pop(
+                                                                      ctx,
+                                                                      false),
+                                                              child: Text(
+                                                                  '取消'.i18n)),
+                                                          FilledButton(
+                                                              onPressed: () =>
+                                                                  Navigator.pop(
+                                                                      ctx,
+                                                                      true),
+                                                              child: Text(
+                                                                  '确定'.i18n)),
+                                                        ]));
+                                            if (context.mounted &&
+                                                confirmed == true) {
+                                              remove();
+                                            }
+                                          }),
+                              ]),
+                        ))));
           })
         ]);
       }));

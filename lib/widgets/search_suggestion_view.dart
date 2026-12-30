@@ -1,3 +1,4 @@
+import 'package:zai_x/routes/predictive_back.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/app/i18n.dart';
 import 'package:zai_x/services/search_history_service.dart';
@@ -15,6 +16,7 @@ class SearchSuggestionView extends StatelessWidget {
     required this.onClearHistory,
     required this.onOpen,
     this.aiMode = false,
+    this.dismissMatches,
     this.examples = const [],
     super.key,
   });
@@ -28,6 +30,7 @@ class SearchSuggestionView extends StatelessWidget {
 
   /// AI 模式：显示示例描述与 AI 搜索历史
   final bool aiMode;
+  final VoidCallback? dismissMatches;
 
   /// AI 模式的示例描述（简体原文，显示时转换）
   final List<String> examples;
@@ -37,7 +40,7 @@ class SearchSuggestionView extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final related = aiMode || suggestions.isNotEmpty;
-    final matches = Material(
+    final content = Material(
         color: aiMode ? colors.tertiaryContainer : colors.surfaceContainer,
         borderRadius: BorderRadius.circular(24),
         clipBehavior: Clip.antiAlias,
@@ -74,6 +77,19 @@ class SearchSuggestionView extends StatelessWidget {
                   onTap: () => onOpen(item.id)),
           const SizedBox(height: 8),
         ]));
+    final matches = dismissMatches == null
+        ? content
+        : PredictiveBackScope(
+            enabled: suggestions.isNotEmpty,
+            onBack: dismissMatches!,
+            builder: (context, progress, child) => ClipRect(
+                child: Align(
+              alignment: Alignment.topCenter,
+              heightFactor: 1 - progress,
+              child: Opacity(opacity: 1 - progress, child: child),
+            )),
+            child: content,
+          );
     final recent =
         Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [

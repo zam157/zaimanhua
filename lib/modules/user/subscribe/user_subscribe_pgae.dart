@@ -1,3 +1,4 @@
+import 'package:zai_x/routes/predictive_back.dart';
 import 'package:flutter/material.dart';
 import 'package:zai_x/widgets/tab_appbar.dart';
 import 'package:zai_x/modules/user/subscribe/comic/comic_subscribe_view.dart';
@@ -27,8 +28,14 @@ class UserSubscribePage extends StatelessWidget {
       body: TabBarView(
         controller: controller.tabController,
         children: [
-          ComicSubscribeView(controllerTag: comicControllerTag),
-          NovelSubscribeView(),
+          BackTab(
+              controller: controller.tabController,
+              index: 0,
+              child: ComicSubscribeView(controllerTag: comicControllerTag)),
+          BackTab(
+              controller: controller.tabController,
+              index: 1,
+              child: NovelSubscribeView()),
         ],
       ),
     );

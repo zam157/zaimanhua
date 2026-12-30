@@ -1,3 +1,4 @@
+import 'package:zai_x/routes/predictive_back.dart';
 import 'package:flutter/material.dart';
 import 'package:zai_x/models/novel/search_model.dart';
 import 'package:zai_x/modules/novel/search/novel_search_controller.dart';
@@ -23,7 +24,7 @@ class NovelSearchPage extends StatelessWidget {
             hint: controller.ai.enabled.value
                 ? "用一句话描述想看的轻小说".i18n
                 : "搜索轻小说".i18n,
-            onBack: () => AppNavigator.closePage(),
+            onBack: () => Navigator.of(context).maybePop(),
             onSubmit: controller.submit,
             onChanged: controller.onKeywordChanged,
           )),
@@ -64,18 +65,25 @@ class NovelSearchPage extends StatelessWidget {
               () => Offstage(
                 offstage: !controller.showHotWord.value &&
                     controller.suggestions.isEmpty,
-                child: Container(
-                  color: Get.theme.scaffoldBackgroundColor,
-                  child: SearchSuggestionView(
-                    history: controller.searchHistory.toList(),
-                    suggestions: controller.suggestions.toList(),
-                    onSearch: controller.searchKeyword,
-                    onRemoveHistory: controller.removeHistory,
-                    onClearHistory: controller.clearHistory,
-                    onOpen: AppNavigator.toNovelDetail,
-                    aiMode: controller.ai.enabled.value,
-                    examples: AiSearchExamples.novel,
-                  ),
+                child: PredictiveBackScope(
+                  enabled: !controller.showHotWord.value &&
+                      controller.suggestions.isNotEmpty,
+                  onBack: controller.dismissSuggestions,
+                  child: Container(
+                      color: Get.theme.scaffoldBackgroundColor,
+                      child: SearchSuggestionView(
+                        dismissMatches: controller.showHotWord.value
+                            ? controller.dismissSuggestions
+                            : null,
+                        history: controller.searchHistory.toList(),
+                        suggestions: controller.suggestions.toList(),
+                        onSearch: controller.searchKeyword,
+                        onRemoveHistory: controller.removeHistory,
+                        onClearHistory: controller.clearHistory,
+                        onOpen: AppNavigator.toNovelDetail,
+                        aiMode: controller.ai.enabled.value,
+                        examples: AiSearchExamples.novel,
+                      )),
                 ),
               ),
             ),

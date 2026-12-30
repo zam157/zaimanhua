@@ -1,3 +1,6 @@
+import 'package:zai_x/services/search_history_service.dart';
+import 'package:zai_x/widgets/search_suggestion_view.dart';
+import 'package:zai_x/widgets/reader_controls.dart';
 import 'package:flutter/services.dart';
 import 'package:zai_x/routes/predictive_back.dart';
 import 'package:zai_x/routes/keyboard_back.dart';
@@ -237,6 +240,208 @@ void main() {
     expect(index.showContent.value, isFalse);
     expect(AppNavigator.subNavigatorKey!.currentState!.userGestureInProgress,
         isFalse);
+  });
+
+  testWidgets('reader controls track back separately from the reader',
+      (tester) async {
+    await mount(tester);
+    final visible = true.obs;
+    Get.to(() => Scaffold(
+        body: Obx(() => ReaderControls(
+              visible: visible.value,
+              hide: () => visible.value = false,
+              brightness: Brightness.light,
+              book: 'book',
+              title: 'chapter',
+              reduceMotion: false,
+              onBack: Get.back,
+              previous: () {},
+              next: () {},
+              directory: () {},
+              settings: () {},
+              progress: const SizedBox(height: 40),
+            ))));
+    await tester.pumpAndSettle();
+    final header = find.byType(modern.AppBar);
+    final y = tester.getTopLeft(header).dy;
+    await gesture(tester, 'startBackGesture');
+    await gesture(tester, 'updateBackGestureProgress', .5);
+    expect(tester.getTopLeft(header).dy,
+        closeTo(y - tester.getSize(header).height / 2, 1));
+    expect(tester.getTopLeft(header).dx, 0);
+    await gesture(tester, 'cancelBackGesture');
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(header).dy, y);
+    expect(visible.value, isTrue);
+    await gesture(tester, 'startBackGesture');
+    await gesture(tester, 'updateBackGestureProgress', .7);
+    await gesture(tester, 'commitBackGesture');
+    await tester.pumpAndSettle();
+    expect(visible.value, isFalse);
+    expect(find.byType(ReaderControls), findsOneWidget);
+    visible.value = true;
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(visible.value, isFalse);
+    expect(find.byType(ReaderControls), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(ReaderControls), findsNothing);
+  });
+
+  testWidgets('sheets and dialogs take priority over editing and can cancel',
+      (tester) async {
+    await mount(tester);
+    final editing = true.obs;
+    Get.to(() => Scaffold(
+        body: Obx(() => PredictiveBackScope(
+              enabled: editing.value,
+              onBack: () => editing.value = false,
+              child: const Text('editor'),
+            ))));
+    await tester.pumpAndSettle();
+    final context = tester.element(find.text('editor'));
+    showModalBottomSheet<void>(
+        context: context,
+        builder: (_) => const SizedBox(height: 280, child: Text('sheet')));
+    await tester.pumpAndSettle();
+    final sheet = find.text('sheet');
+    final y = tester.getTopLeft(sheet).dy;
+    await gesture(tester, 'startBackGesture');
+    await gesture(tester, 'updateBackGestureProgress', .7);
+    expect(tester.getTopLeft(sheet).dy, greaterThan(y));
+    await gesture(tester, 'cancelBackGesture');
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(sheet).dy, y);
+    await gesture(tester, 'startBackGesture');
+    await gesture(tester, 'updateBackGestureProgress', .8);
+    await gesture(tester, 'commitBackGesture');
+    await tester.pumpAndSettle();
+    expect(sheet, findsNothing);
+    expect(editing.value, isTrue);
+    await gesture(tester, 'startBackGesture');
+    await gesture(tester, 'updateBackGestureProgress', .6);
+    modern.showDialog<void>(
+        context: context,
+        builder: (_) => const modern.AlertDialog(title: Text('alert')));
+    await tester.pumpAndSettle();
+    await gesture(tester, 'commitBackGesture');
+    await tester.pumpAndSettle();
+    expect(editing.value, isTrue);
+    expect(find.text('alert'), findsOneWidget);
+    final alert = ModalRoute.of(tester.element(find.text('alert')))!;
+    await gesture(tester, 'startBackGesture');
+    await gesture(tester, 'updateBackGestureProgress', .4);
+    expect(alert.animation!.value, closeTo(.6, .001));
+    await gesture(tester, 'commitBackGesture');
+    await tester.pumpAndSettle();
+    expect(find.text('alert'), findsNothing);
+    expect(editing.value, isTrue);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(editing.value, isFalse);
+    expect(find.text('editor'), findsOneWidget);
+  });
+
+  testWidgets('only the selected tab handles back, even in a nested route',
+      (tester) async {
+    await mount(tester);
+    final tabs = TabController(length: 2, vsync: tester);
+    final handled = <int>[];
+    AppNavigator.subNavigatorKey!.currentState!.push(GetPageRoute(
+      settings: const RouteSettings(name: '/tabs'),
+      page: () => Scaffold(
+          body: Stack(children: [
+        for (var i = 0; i < 2; i++)
+          BackTab(
+              controller: tabs,
+              index: i,
+              child: PredictiveBackScope(
+                onBack: () => handled.add(i),
+                child: Text('tab $i'),
+              )),
+      ])),
+    ));
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(handled, [0]);
+    await gesture(tester, 'startBackGesture');
+    await gesture(tester, 'updateBackGestureProgress', .4);
+    tabs.index = 1;
+    await tester.pumpAndSettle();
+    await gesture(tester, 'commitBackGesture');
+    expect(handled, [0]);
+    await gesture(tester, 'startBackGesture');
+    await gesture(tester, 'commitBackGesture');
+    await tester.pumpAndSettle();
+    expect(handled, [0, 1]);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(handled, [0, 1, 1]);
+    tabs.dispose();
+  });
+
+  testWidgets('material filter menus close without popping the underlying page',
+      (tester) async {
+    await mount(tester);
+    AppNavigator.toContentPage(RoutePath.kTestSubRoute);
+    await tester.pumpAndSettle();
+    final context = tester.element(find.byType(TestSubRoutePage));
+    final result = modern.showMenu<int>(
+      context: context,
+      position: const RelativeRect.fromLTRB(8, 90, 8, 100),
+      items: const [modern.PopupMenuItem(value: 1, child: Text('filter'))],
+    );
+    await tester.pumpAndSettle();
+    final menu = ModalRoute.of(tester.element(find.text('filter')))!;
+    await gesture(tester, 'startBackGesture');
+    await gesture(tester, 'updateBackGestureProgress', .8);
+    expect(menu.animation!.value, lessThan(1));
+    await gesture(tester, 'cancelBackGesture');
+    await tester.pumpAndSettle();
+    expect(menu.animation!.value, 1);
+    await gesture(tester, 'startBackGesture');
+    await gesture(tester, 'commitBackGesture');
+    await tester.pumpAndSettle();
+    expect(find.text('filter'), findsNothing);
+    expect(await result, isNull);
+    expect(find.byType(TestSubRoutePage), findsOneWidget);
+  });
+
+  testWidgets(
+      'suggestion preview keeps history and clears matches only on commit',
+      (tester) async {
+    await mount(tester);
+    final matches =
+        [LocalSearchSuggestion(id: 1, title: 'match', from: 'local')].obs;
+    Get.to(() => Scaffold(
+        body: MaterialRegion(
+            child: Obx(() => SearchSuggestionView(
+                  history: const ['recent'],
+                  suggestions: matches.toList(),
+                  dismissMatches: matches.clear,
+                  onSearch: (_) {},
+                  onClearHistory: () {},
+                  onRemoveHistory: (_) {},
+                  onOpen: (_) {},
+                )))));
+    await tester.pumpAndSettle();
+    final history = find.text('recent');
+    final y = tester.getTopLeft(history).dy;
+    await gesture(tester, 'startBackGesture');
+    await gesture(tester, 'updateBackGestureProgress', .5);
+    expect(tester.getTopLeft(history).dy, lessThan(y));
+    await gesture(tester, 'cancelBackGesture');
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(history).dy, y);
+    expect(matches, hasLength(1));
+    await gesture(tester, 'startBackGesture');
+    await gesture(tester, 'commitBackGesture');
+    await tester.pumpAndSettle();
+    expect(matches, isEmpty);
+    expect(history, findsOneWidget);
   });
 
   testWidgets('e-ink opens without sliding', (tester) async {

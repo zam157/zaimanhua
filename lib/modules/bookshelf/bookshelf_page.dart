@@ -1,3 +1,4 @@
+import 'package:zai_x/routes/predictive_back.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:zai_x/app/i18n.dart';
@@ -52,10 +53,16 @@ class BookshelfPage extends StatelessWidget {
             ? TabBarView(
                 controller: controller.tabController,
                 children: [
-                  ComicSubscribeView(
-                      controllerTag: controllerTag,
-                      topPadding: AppStyle.tabContentGap),
-                  NovelSubscribeView(controllerTag: controllerTag),
+                  BackTab(
+                      controller: controller.tabController,
+                      index: 0,
+                      child: ComicSubscribeView(
+                          controllerTag: controllerTag,
+                          topPadding: AppStyle.tabContentGap)),
+                  BackTab(
+                      controller: controller.tabController,
+                      index: 1,
+                      child: NovelSubscribeView(controllerTag: controllerTag)),
                 ],
               )
             : ListView(

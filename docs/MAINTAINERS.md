@@ -43,6 +43,8 @@ flutter run -d <设备ID>
 
 ### 路由与状态
 
+- 页面内临时操作栏、选择模式和搜索建议用 [PredictiveBackScope](../lib/routes/predictive_back_scope.dart)。仅在控件可见且需要拦截时启用，同一路由最后启用的控件优先。手势进度只更新视觉效果，在 `onBack` 中提交状态；取消时保留选择和输入。常驻的标签页用 `BackTab` 限定生效范围。弹窗、底部抽屉和菜单沿用各自的路由动画，无需再包一层。回归时检查手势取消、完成、弹窗覆盖、切换标签和 Esc 返回。
+
 - [键盘返回](../lib/routes/keyboard_back.dart) 处理 Esc、Backspace、Alt + ← 和专用后退键。先让聚焦控件处理按键，再对最上层路由调用 `maybePop`，首页不触发双击退出。输入框中保留删除和光标移动，Esc 先取消焦点。修改时运行 `flutter test test/content_transition_test.dart`，并检查漫画和小说阅读器的翻页键。
 
 - [预测性返回](../lib/routes/predictive_back.dart) 在 Android 上选择主路由或内容子路由接收系统手势。变更时运行 [转场测试](../test/content_transition_test.dart)，覆盖手势取消、提交、阅读器和底下的详情页。Android 14 及以上设备可验证连续进度。

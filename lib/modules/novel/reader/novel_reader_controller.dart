@@ -479,6 +479,12 @@ class NovelReaderController extends BaseController {
   }
 
   /// 设置显示/隐藏控制按钮
+  void hideControls() {
+    if (!showControls.value) return;
+    if (settings.novelReaderFullScreen.value) setFull();
+    showControls.value = false;
+  }
+
   void setShowControls() {
     if (settings.novelReaderFullScreen.value) {
       if (showControls.value) {
@@ -487,8 +493,9 @@ class NovelReaderController extends BaseController {
         setFullEdge();
       }
     }
+    final target = !showControls.value;
     Future.delayed(const Duration(milliseconds: 100), () {
-      showControls.value = !showControls.value;
+      if (!isClosed) showControls.value = target;
     });
   }
 

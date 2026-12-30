@@ -1,3 +1,4 @@
+import 'package:zai_x/routes/predictive_back.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:remixicon/remixicon.dart';
@@ -16,6 +17,7 @@ class ReaderControls extends StatelessWidget {
     required this.brightness,
     required this.progress,
     required this.onBack,
+    required this.hide,
     required this.previous,
     required this.next,
     required this.directory,
@@ -30,7 +32,7 @@ class ReaderControls extends StatelessWidget {
   final String title, book;
   final Brightness brightness;
   final Widget progress;
-  final VoidCallback onBack, previous, next, directory, settings;
+  final VoidCallback onBack, hide, previous, next, directory, settings;
   final VoidCallback? toggleFavorite, comments;
   final bool? favorite;
   final int commentCount;
@@ -41,30 +43,34 @@ class ReaderControls extends StatelessWidget {
     final duration = reduceMotion || MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
         : Durations.short4;
-    Widget bar(bool top, Widget child) => Align(
+    Widget bar(bool top, Widget child, double back) => Align(
           alignment: top ? Alignment.topCenter : Alignment.bottomCenter,
           child: AnimatedSlide(
-            offset: visible ? Offset.zero : Offset(0, top ? -1 : 1),
-            duration: duration,
+            offset: Offset(0, (top ? -1.0 : 1.0) * (visible ? back : 1.0)),
+            duration: back > 0 ? Duration.zero : duration,
             curve: Curves.easeOutCubic,
             child: MaterialRegion(
                 transparent: true, brightness: brightness, child: child),
           ),
         );
-    return ExcludeSemantics(
-      excluding: !visible,
-      child: ExcludeFocus(
-        excluding: !visible,
-        child: IgnorePointer(
-          ignoring: !visible,
-          child: Stack(children: [
-            bar(true, Builder(builder: (context) => _header(context, compact))),
-            bar(false,
-                Builder(builder: (context) => _footer(context, compact))),
-          ]),
-        ),
-      ),
-    );
+    final header = Builder(builder: (context) => _header(context, compact));
+    return PredictiveBackScope(
+        enabled: visible,
+        onBack: hide,
+        child: Builder(builder: (context) => _footer(context, compact)),
+        builder: (_, back, footer) => ExcludeSemantics(
+              excluding: !visible,
+              child: ExcludeFocus(
+                excluding: !visible,
+                child: IgnorePointer(
+                  ignoring: !visible,
+                  child: Stack(children: [
+                    bar(true, header, back),
+                    bar(false, footer, back),
+                  ]),
+                ),
+              ),
+            ));
   }
 
   Widget _header(BuildContext context, bool compact) {

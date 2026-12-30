@@ -5,6 +5,8 @@ import 'package:get/get.dart';
 import 'package:zai_x/routes/app_navigator.dart';
 import 'package:zai_x/modules/index/index_controller.dart';
 
+part 'predictive_back_scope.dart';
+
 /// A single gesture must never drive both the reader and the detail behind it.
 class BackRouteObserver extends NavigatorObserver {
   Route<dynamic>? top;
@@ -27,7 +29,8 @@ class PredictiveBack extends StatefulWidget {
 
 class _PredictiveBackState extends State<PredictiveBack>
     with WidgetsBindingObserver {
-  PageRoute<dynamic>? _active;
+  ModalRoute<dynamic>? _active;
+  _PredictiveBackScopeState? _control;
   Route<dynamic>? get _content => Get.isRegistered<IndexController>()
       ? Get.find<IndexController>().contentRoute
       : null;
@@ -62,8 +65,20 @@ class _PredictiveBackState extends State<PredictiveBack>
     final nested = root.isFirst;
     if (nested && AppNavigator.justClosedMainRoute) return false;
     final route = nested ? _content : root;
-    if (route is! GetPageRoute ||
+    if (route is! ModalRoute ||
         !route.isCurrent ||
+        route.navigator!.userGestureInProgress) {
+      return false;
+    }
+    final control = _PredictiveBackScopeState.top(route);
+    if (control != null) {
+      _control = control;
+      _active = route;
+      control.drag(event.progress);
+      return true;
+    }
+    if ((route is! GetPageRoute &&
+            !(route is PopupRoute && route.barrierDismissible)) ||
         !route.popGestureEnabled) {
       return false;
     }
@@ -74,6 +89,10 @@ class _PredictiveBackState extends State<PredictiveBack>
 
   @override
   void handleUpdateBackGestureProgress(PredictiveBackEvent event) {
+    if (_control != null) {
+      _control!.drag(event.progress);
+      return;
+    }
     _active?.handleUpdateBackGestureProgress(progress: _value(event));
   }
 
@@ -81,6 +100,12 @@ class _PredictiveBackState extends State<PredictiveBack>
   void handleCancelBackGesture() {
     final route = _active;
     _active = null;
+    final control = _control;
+    _control = null;
+    if (control != null) {
+      control.cancel();
+      return;
+    }
     route?.handleCancelBackGesture();
   }
 
@@ -89,12 +114,23 @@ class _PredictiveBackState extends State<PredictiveBack>
     final route = _active;
     _active = null;
     if (route == null) return;
+    final control = _control;
+    _control = null;
+    final current = route.isCurrent &&
+        !SmartDialog.checkExist() &&
+        (widget.root.top?.isFirst == true ? _content : widget.root.top) ==
+            route;
+    if (control != null) {
+      if (current && _PredictiveBackScopeState.top(route) == control) {
+        control.commit();
+      } else {
+        control.cancel();
+      }
+      return;
+    }
     final navigator = route.navigator;
     if (navigator == null) return;
-    if (!route.isCurrent ||
-        route.popDisposition == RoutePopDisposition.doNotPop ||
-        SmartDialog.checkExist() ||
-        (route == _content && widget.root.top?.isFirst != true)) {
+    if (!current || route.popDisposition == RoutePopDisposition.doNotPop) {
       route.handleCancelBackGesture();
       return;
     }

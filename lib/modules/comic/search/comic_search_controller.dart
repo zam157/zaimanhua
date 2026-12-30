@@ -98,13 +98,19 @@ class ComicSearchController extends BasePageController<SearchComicItem> {
     showHotWord.value = true;
   }
 
+  void dismissSuggestions() {
+    searchController.text = showHotWord.value ? '' : _keyword;
+    suggestions.clear();
+  }
+
   void searchKeyword(String text) {
     searchController.text = text;
     submit();
   }
 
   Future<void> removeHistory(String text) async {
-    await SearchHistoryService.remove(AppConstant.kTypeComic, text, ai: _aiMode);
+    await SearchHistoryService.remove(AppConstant.kTypeComic, text,
+        ai: _aiMode);
     loadHistory();
   }
 

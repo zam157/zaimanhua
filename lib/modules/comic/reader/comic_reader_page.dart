@@ -141,6 +141,7 @@ class ComicReaderPage extends GetView<ComicReaderController> {
                   reduceMotion: controller.settings.eInkMode.value,
                   title: controller.chapters[index].chapterTitle.i18n,
                   onBack: Get.back,
+                  hide: controller.hideControls,
                   previous: controller.forwardChapter,
                   next: controller.nextChapter,
                   directory: controller.showMenu,

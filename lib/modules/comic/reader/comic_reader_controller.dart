@@ -570,6 +570,12 @@ class ComicReaderController extends BaseController with WidgetsBindingObserver {
   }
 
   /// 设置显示/隐藏控制按钮
+  void hideControls() {
+    if (!showControls.value) return;
+    if (settings.comicReaderFullScreen.value) setFull();
+    showControls.value = false;
+  }
+
   void setShowControls() {
     if (settings.comicReaderFullScreen.value) {
       if (showControls.value) {
@@ -578,8 +584,9 @@ class ComicReaderController extends BaseController with WidgetsBindingObserver {
         setFullEdge();
       }
     }
+    final target = !showControls.value;
     Future.delayed(const Duration(milliseconds: 100), () {
-      showControls.value = !showControls.value;
+      if (!isClosed) showControls.value = target;
     });
   }
 

@@ -1,3 +1,4 @@
+import 'package:zai_x/routes/predictive_back.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/app/app_style.dart';
 import 'package:zai_x/app/material_region.dart';
@@ -105,37 +106,40 @@ class ComicSubscribeView extends StatelessWidget {
             final count =
                 controller.list.where((item) => item.isChecked.value).length;
             final colors = theme.colorScheme;
-            return Material(
-              color: colors.surfaceContainerHigh,
-              borderRadius:
-                  const BorderRadius.vertical(top: Radius.circular(24)),
-              child: SafeArea(
-                  top: false,
-                  child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 6),
-                      child: Row(children: [
-                        Expanded(
-                            child: Semantics(
-                                liveRegion: true,
-                                child: Text('已选 $count 部'.i18n,
-                                    style: theme.textTheme.titleMedium))),
-                        IconButton(
-                            tooltip: '添加收藏'.i18n,
-                            onPressed:
-                                count == 0 ? null : controller.addFavorite,
-                            icon: const Icon(Icons.star_outline_rounded)),
-                        IconButton(
-                            tooltip: '取消订阅'.i18n,
-                            onPressed: count == 0 ? null : controller.cancelSub,
-                            icon: Icon(Icons.heart_broken_outlined,
-                                color: count == 0 ? null : colors.error)),
-                        const SizedBox(width: 8),
-                        FilledButton.tonal(
-                            onPressed: controller.cancelEdit,
-                            child: Text('完成'.i18n)),
-                      ]))),
-            );
+            return PredictiveBackScope(
+                onBack: controller.cancelEdit,
+                child: Material(
+                  color: colors.surfaceContainerHigh,
+                  borderRadius:
+                      const BorderRadius.vertical(top: Radius.circular(24)),
+                  child: SafeArea(
+                      top: false,
+                      child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 16, vertical: 6),
+                          child: Row(children: [
+                            Expanded(
+                                child: Semantics(
+                                    liveRegion: true,
+                                    child: Text('已选 $count 部'.i18n,
+                                        style: theme.textTheme.titleMedium))),
+                            IconButton(
+                                tooltip: '添加收藏'.i18n,
+                                onPressed:
+                                    count == 0 ? null : controller.addFavorite,
+                                icon: const Icon(Icons.star_outline_rounded)),
+                            IconButton(
+                                tooltip: '取消订阅'.i18n,
+                                onPressed:
+                                    count == 0 ? null : controller.cancelSub,
+                                icon: Icon(Icons.heart_broken_outlined,
+                                    color: count == 0 ? null : colors.error)),
+                            const SizedBox(width: 8),
+                            FilledButton.tonal(
+                                onPressed: controller.cancelEdit,
+                                child: Text('完成'.i18n)),
+                          ]))),
+                ));
           }),
         ],
       ),

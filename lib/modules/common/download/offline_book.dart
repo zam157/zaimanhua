@@ -1,3 +1,4 @@
+import 'package:zai_x/routes/predictive_back.dart';
 import 'package:flutter/material.dart' as host;
 import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/app/i18n.dart';
@@ -101,22 +102,25 @@ class OfflineActions extends StatelessWidget {
             OutlinedButton(onPressed: add, child: Text('追加'.i18n)),
             FilledButton(onPressed: read, child: Text('阅读'.i18n))
           ];
-    return LayoutBuilder(builder: (context, box) {
-      final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
-      final split = actions.length == 4 && box.maxWidth < 340 * scale;
-      return Wrap(
-          alignment: WrapAlignment.center,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 6,
-          runSpacing: 6,
-          children: [
-            for (final action in actions)
-              if (split)
-                SizedBox(width: (box.maxWidth - 6) / 2, child: action)
-              else
-                action
-          ]);
-    });
+    return PredictiveBackScope(
+        enabled: editing,
+        onBack: close,
+        child: LayoutBuilder(builder: (context, box) {
+          final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+          final split = actions.length == 4 && box.maxWidth < 340 * scale;
+          return Wrap(
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final action in actions)
+                  if (split)
+                    SizedBox(width: (box.maxWidth - 6) / 2, child: action)
+                  else
+                    action
+              ]);
+        }));
   }
 }
 

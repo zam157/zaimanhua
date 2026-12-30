@@ -149,6 +149,7 @@ class NovelReaderPage extends GetView<NovelReaderController> {
                     reduceMotion: controller.settings.eInkMode.value,
                     title: controller.chapters[index].chapterName.i18n,
                     onBack: Get.back,
+                    hide: controller.hideControls,
                     previous: controller.forwardChapter,
                     next: controller.nextChapter,
                     directory: controller.showMenu,

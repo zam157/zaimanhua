@@ -83,6 +83,7 @@ void main() {
                         brightness: Theme.of(context).brightness,
                         title: '第 18 章',
                         onBack: () {},
+                        hide: () {},
                         previous: () => previous++,
                         next: () {},
                         settings: () {},

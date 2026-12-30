@@ -69,13 +69,19 @@ class NovelSearchController extends BasePageController<NovelSearchModel> {
     showHotWord.value = true;
   }
 
+  void dismissSuggestions() {
+    searchController.text = showHotWord.value ? '' : _keyword;
+    suggestions.clear();
+  }
+
   void searchKeyword(String text) {
     searchController.text = text;
     submit();
   }
 
   Future<void> removeHistory(String text) async {
-    await SearchHistoryService.remove(AppConstant.kTypeNovel, text, ai: _aiMode);
+    await SearchHistoryService.remove(AppConstant.kTypeNovel, text,
+        ai: _aiMode);
     loadHistory();
   }
 
