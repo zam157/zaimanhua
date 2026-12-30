@@ -72,13 +72,10 @@ class OfflineRows extends StatelessWidget {
         return ListView.builder(
             padding: const EdgeInsets.fromLTRB(10, 6, 10, 16),
             itemCount: (count + columns - 1) ~/ columns,
-            itemBuilder: (context, row) =>
-                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  for (int i = row * columns; i < (row + 1) * columns; i++)
-                    Expanded(
-                        child: i < count
-                            ? itemBuilder(context, i)
-                            : const SizedBox.shrink())
-                ]));
+            itemBuilder: (context, row) => BookCardRow(
+                columns: columns,
+                start: row * columns,
+                count: count,
+                itemBuilder: itemBuilder));
       });
 }

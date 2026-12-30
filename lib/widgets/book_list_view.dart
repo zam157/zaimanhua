@@ -69,22 +69,53 @@ class BookListView extends StatelessWidget {
                 height: 1,
                 color: Colors.grey.withValues(alpha: .2),
               ),
-          itemBuilder: (context, row) => Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (var col = 0; col < columns; col++)
-                Expanded(
-                  child: buildCell(context, row * columns + col),
-                ),
-            ],
+          itemBuilder: (context, row) => BookCardRow(
+            columns: columns,
+            start: row * columns,
+            count: controller.list.length,
+            itemBuilder: itemBuilder,
           ),
         );
       });
     });
   }
+}
 
-  Widget buildCell(BuildContext context, int index) =>
-      index >= controller.list.length
-          ? const SizedBox.shrink()
-          : itemBuilder(context, index);
+/// Measure the visible row only. Table lays out each card at its column
+/// width, then stretches it to the tallest sibling, including its tap target.
+class BookCardRow extends StatelessWidget {
+  const BookCardRow(
+      {super.key,
+      required this.columns,
+      required this.start,
+      required this.count,
+      required this.itemBuilder,
+      this.spacing = 0});
+  final int columns, start, count;
+  final IndexedWidgetBuilder itemBuilder;
+  final double spacing;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget cell(int index) =>
+        index < count ? itemBuilder(context, index) : const SizedBox.shrink();
+    if (columns == 1) return cell(start);
+    return Table(
+      defaultVerticalAlignment: TableCellVerticalAlignment.intrinsicHeight,
+      columnWidths: spacing == 0
+          ? null
+          : {
+              for (var i = 1; i < columns; i++)
+                2 * i - 1: FixedColumnWidth(spacing),
+            },
+      children: [
+        TableRow(children: [
+          for (var i = 0; i < columns; i++) ...[
+            if (i > 0 && spacing > 0) const SizedBox.shrink(),
+            cell(start + i),
+          ],
+        ]),
+      ],
+    );
+  }
 }

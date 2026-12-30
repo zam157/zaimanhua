@@ -131,10 +131,15 @@ class ComicSearchPage extends StatelessWidget {
           ),
           LayoutBuilder(builder: (context, box) {
             final columns = BookListView.columnsFor(context, box.maxWidth);
-            return Wrap(runSpacing: 4, children: [
-              for (final hit in shown)
-                SizedBox(
-                    width: box.maxWidth / columns, child: _buildLocalItem(hit)),
+            return Column(children: [
+              for (var i = 0; i < shown.length; i += columns) ...[
+                if (i > 0) const SizedBox(height: 4),
+                BookCardRow(
+                    columns: columns,
+                    start: i,
+                    count: shown.length,
+                    itemBuilder: (_, index) => _buildLocalItem(shown[index])),
+              ],
             ]);
           }),
           if (expanded && hits.length > kExpandedLimit)

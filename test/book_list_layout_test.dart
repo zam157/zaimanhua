@@ -8,6 +8,7 @@ import 'package:zai_x/app/app_style.dart';
 import 'package:flutter/material.dart';
 import 'package:material_ui/material_ui.dart' as modern;
 import 'package:zai_x/widgets/discovery_search.dart';
+import 'package:zai_x/widgets/discovery_list.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:zai_x/services/local_storage_service.dart';
@@ -35,6 +36,8 @@ class _User extends UserService {
   }
 }
 
+String _title(int id) => id == 2 ? '长标题需要换行才能完整展示的漫画作品第二卷' : '作品$id';
+
 class _ComicLatest extends ComicLatestController {
   @override
   Future<List<ComicUpdateItemModel>> getData(int page, int pageSize) async {
@@ -42,7 +45,12 @@ class _ComicLatest extends ComicLatestController {
     return List.generate(19, (i) {
       final id = (page - 1) * 19 + i + 1;
       return ComicUpdateItemModel(
-          comicId: id, title: '作品$id', authors: '超长的作者名' * 10);
+          comicId: id,
+          types: "冒险",
+          lastUpdateChapterName: "第2话",
+          lastUpdatetime: 1700000000,
+          title: _title(id),
+          authors: '超长的作者名' * 10);
     });
   }
 }
@@ -93,7 +101,8 @@ class _ComicRank extends ComicRankController {
           types: '冒险 / 奇幻',
           lastUpdateChapterName: '第${i + 10}话',
           comicId: id,
-          title: '作品$id',
+          lastUpdatetime: 1700000000,
+          title: _title(id),
           authors: '超长的作者名' * 10);
     });
   }
@@ -105,7 +114,13 @@ class _NovelLatest extends NovelLatestController {
     if (page > 3) return [];
     return List.generate(19, (i) {
       final id = (page - 1) * 19 + i + 1;
-      return NovelLatestModel(id: id, title: '作品$id', authors: '超长的作者名' * 10);
+      return NovelLatestModel(
+          id: id,
+          types: "冒险",
+          lastName: "第2话",
+          status: "连载中",
+          title: _title(id),
+          authors: '超长的作者名' * 10);
     });
   }
 }
@@ -118,13 +133,46 @@ class _NovelRank extends NovelRankController {
     if (page > 3) return [];
     return List.generate(19, (i) {
       final id = (page - 1) * 19 + i + 1;
-      return NovelRankModel.fromJson(
-          {'id': id, 'title': '作品$id', 'authors': '超长的作者名' * 10});
+      return NovelRankModel.fromJson({
+        'id': id,
+        'title': _title(id),
+        'types': '冒险',
+        'last_update_chapter_name': '第2话',
+        'status': '连载中',
+        'authors': '超长的作者名' * 10
+      });
     });
   }
 }
 
 void main() {
+  testWidgets('partial rows keep column widths and stretch shorter cards',
+      (tester) async {
+    await tester.pumpWidget(Directionality(
+      textDirection: TextDirection.ltr,
+      child: Align(
+        alignment: Alignment.topLeft,
+        child: SizedBox(
+          width: 624,
+          child: BookCardRow(
+            columns: 3,
+            spacing: 12,
+            start: 3,
+            count: 5,
+            itemBuilder: (_, i) =>
+                SizedBox(key: ValueKey(i), height: i == 3 ? 64 : 100),
+          ),
+        ),
+      ),
+    ));
+    final first = tester.getRect(find.byKey(const ValueKey(3)));
+    final second = tester.getRect(find.byKey(const ValueKey(4)));
+    expect(first.size, const Size(200, 100));
+    expect(second.size, first.size);
+    expect(second.left - first.right, 12);
+    expect(find.byKey(const ValueKey(5)), findsNothing);
+  });
+
   testWidgets(
       'Search preserves its header and result order across column changes',
       (tester) async {
@@ -147,7 +195,7 @@ void main() {
                 firstRefresh: false,
                 header: const Text('本地索引'),
                 itemBuilder: (_, i) => SearchResultTile(
-                    title: '作品$i',
+                    title: _title(i),
                     cover: '',
                     author: '作者',
                     tags: '冒险',
@@ -158,6 +206,11 @@ void main() {
       final first = tester.getTopLeft(find.text('作品0'));
       expect(first.dy, greaterThan(tester.getTopLeft(find.text('本地索引')).dy));
       expect(tester.getTopLeft(find.text('作品1')).dy == first.dy, width >= 800);
+      if (width >= 800) {
+        final tiles = find.byType(SearchResultTile);
+        expect(tester.getSize(tiles.at(0)).height,
+            tester.getSize(tiles.at(2)).height);
+      }
       await tester.tap(find.text('作品1'));
       expect(selected, 1);
     }
@@ -215,10 +268,12 @@ void main() {
         (840, 1.8, 1),
         (360, 1.0, 1),
         (1200, 1.0, 3),
+        (1832, 1.8, 3),
         (2476, 1.0, 6)
       ]) {
         tester.view.physicalSize = Size(width.toDouble(), 1200);
         await tester.pumpWidget(MaterialApp(
+            theme: width == 2476 ? ThemeData.dark() : ThemeData.light(),
             localizationsDelegates: const [
               modern.GlobalMaterialLocalizations.delegate
             ],
@@ -234,7 +289,7 @@ void main() {
         if (_preview &&
             name == 'ComicRank' &&
             scale == 1 &&
-            (width == 360 || width == 1200)) {
+            (width == 360 || width == 1200 || width == 2476)) {
           final boundary = tester.renderObject<RenderRepaintBoundary>(
               find.byKey(const ValueKey('discovery')));
           await tester.runAsync(() async {
@@ -253,7 +308,24 @@ void main() {
             greaterThan(0),
             reason:
                 'width=$width count=${controller.list.length} page=${controller.currentPage}');
-        Offset pos(int i) => tester.getTopLeft(find.text('作品$i'));
+        Offset pos(int i) => tester.getTopLeft(find.text(_title(i)));
+        if (columns > 1) {
+          final cards = find.byType(DiscoveryBook);
+          final first = tester.getRect(cards.first);
+          for (var i = 1; i < columns * 2; i++) {
+            final rect = tester.getRect(cards.at(i));
+            expect(rect.height, closeTo(first.height, .01),
+                reason: '$name at $width and scale $scale, card $i');
+            if (i < columns) expect(rect.bottom, first.bottom);
+          }
+          if (name == 'ComicLatest') {
+            final captions = find.textContaining('更新于');
+            expect(tester.getTopLeft(captions.first).dy,
+                tester.getTopLeft(captions.at(1)).dy);
+          }
+          expect(tester.getRect(cards.at(columns)).top - first.bottom,
+              closeTo(12, .01));
+        }
         expect(pos(columns).dy, pos(1).dy);
         expect(pos(columns + 1).dy, greaterThan(pos(1).dy));
         expect(pos(columns + 1).dx, pos(1).dx);
@@ -267,7 +339,7 @@ void main() {
           await tester.pumpAndSettle();
           expect(Get.find<ComicRankController>().byTime.value, 1);
         }
-        if (width == 1832) {
+        if (width == 1832 && scale == 1) {
           expect(controller.list.length, greaterThan(19));
           expect(pos(20).dy, pos(19).dy);
           await tester.tap(find.byIcon(Icons.favorite_border).at(2));

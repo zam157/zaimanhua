@@ -1,3 +1,4 @@
+import 'package:zai_x/widgets/book_list_view.dart';
 import 'package:zai_x/app/material_region.dart';
 import 'package:zai_x/widgets/status/app_empty_widget.dart';
 import 'package:material_ui/material_ui.dart';
@@ -95,12 +96,18 @@ class AiSearchResultView extends StatelessWidget {
                                     title: '没有找到符合描述的作品'.i18n,
                                     description: '换个说法，或少一点条件再试试'.i18n)
                               else
-                                Wrap(spacing: 12, runSpacing: 12, children: [
-                                  for (final item in items)
-                                    SizedBox(
-                                        width: (c.maxWidth - 20) / columns - 12,
-                                        child: _buildItem(context, item))
-                                ]),
+                                for (var i = 0;
+                                    i < items.length;
+                                    i += columns) ...[
+                                  if (i > 0) const SizedBox(height: 12),
+                                  BookCardRow(
+                                      columns: columns,
+                                      start: i,
+                                      count: items.length,
+                                      spacing: 12,
+                                      itemBuilder: (context, index) =>
+                                          _buildItem(context, items[index])),
+                                ],
                               _buildFooter(context, items.isNotEmpty)
                             ]);
                       })))));

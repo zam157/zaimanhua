@@ -1,3 +1,4 @@
+import 'package:zai_x/widgets/book_list_view.dart';
 import 'package:flutter/material.dart' as host;
 import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/app/material_region.dart';
@@ -66,13 +67,11 @@ class ComicAuthorDetailPage extends StatelessWidget {
                                 label: Text('全部订阅'.i18n)),
                           ]));
                 }
-                return Row(children: [
-                  for (int col = 0; col < columns; col++)
-                    Expanded(child: Builder(builder: (context) {
-                      final i = (index - 1) * columns + col;
-                      if (i >= author.data.length) {
-                        return const SizedBox.shrink();
-                      }
+                return BookCardRow(
+                    columns: columns,
+                    start: (index - 1) * columns,
+                    count: author.data.length,
+                    itemBuilder: (context, i) {
                       final item = author.data[i];
                       return Card.filled(
                           clipBehavior: Clip.antiAlias,
@@ -118,8 +117,7 @@ class ComicAuthorDetailPage extends StatelessWidget {
                                                   AppConstant.kTypeComic));
                                     }),
                                   ]))));
-                    }))
-                ]);
+                    });
               });
         });
       })));

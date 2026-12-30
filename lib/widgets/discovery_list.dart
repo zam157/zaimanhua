@@ -11,6 +11,11 @@ import 'package:zai_x/widgets/book_list_view.dart';
 import 'package:zai_x/widgets/keep_alive_wrapper.dart';
 import 'package:zai_x/widgets/net_image.dart';
 
+const _coverHeight = 120.0;
+const _cardPadding = EdgeInsets.fromLTRB(12, 12, 6, 12);
+const _metaGap = 3.0;
+const _chapterGap = 8.0;
+
 class DiscoveryList extends StatelessWidget {
   const DiscoveryList(
       {super.key,
@@ -21,10 +26,39 @@ class DiscoveryList extends StatelessWidget {
   final IndexedWidgetBuilder itemBuilder;
   final Widget? filters;
 
+  // Use the same text budget for every wide row, including rows with only
+  // short titles. Measure once per list layout, never clamp accessible text.
+  static double _cardMinHeight(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final scaler = MediaQuery.textScalerOf(context);
+    double height(TextStyle? style, {int lines = 1}) {
+      final painter = TextPainter(
+        text: TextSpan(text: lines == 2 ? '书\n书' : '书', style: style),
+        textDirection: Directionality.of(context),
+        textScaler: scaler,
+      )..layout();
+      final value = painter.height;
+      painter.dispose();
+      return value;
+    }
+
+    // Two title lines, author, tags, chapter, update time and inner spacing.
+    final content = height(text.titleMedium, lines: 2) +
+        3 * height(text.bodySmall) +
+        height(text.labelLarge) +
+        2 * _metaGap +
+        _chapterGap;
+    return _cardPadding.vertical +
+        (content < _coverHeight ? _coverHeight : content);
+  }
+
   @override
   Widget build(BuildContext context) => KeepAliveWrapper(
           child: MaterialRegion(child: LayoutBuilder(builder: (context, box) {
         final inset = AppStyle.pageInset(box.maxWidth);
+        final minHeight = BookListView.columnsFor(context, box.maxWidth) > 1
+            ? _cardMinHeight(context)
+            : 0.0;
         return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -43,7 +77,9 @@ class DiscoveryList extends StatelessWidget {
                       rowSeparator: const SizedBox(height: 12),
                       itemBuilder: (context, i) => Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 6),
-                          child: itemBuilder(context, i)))),
+                          child: ConstrainedBox(
+                              constraints: BoxConstraints(minHeight: minHeight),
+                              child: itemBuilder(context, i))))),
             ]);
       })));
 }
@@ -113,103 +149,119 @@ class DiscoveryBook extends StatelessWidget {
     final top = rank != null && rank! <= 3;
     final meta =
         theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant);
+
+    final artwork = Stack(children: [
+      SizedBox(
+          width: 90,
+          height: _coverHeight,
+          child: ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: NetImage(cover, thumbnail: true))),
+      if (rank != null)
+        Positioned(
+            top: 0,
+            left: 0,
+            child: Container(
+                decoration: BoxDecoration(
+                    color: top ? colors.primary : colors.inverseSurface,
+                    borderRadius: const BorderRadius.only(
+                        topLeft: Radius.circular(14),
+                        bottomRight: Radius.circular(14))),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                child: Text('#$rank',
+                    style: theme.textTheme.labelLarge?.copyWith(
+                        color: top
+                            ? colors.onPrimary
+                            : colors.onInverseSurface)))),
+    ]);
+    final subscribe = Obx(() {
+      final user = UserService.instance;
+      final subscribed =
+          (novel ? user.subscribedNovelIds : user.subscribedComicIds)
+              .contains(id);
+      final type = novel ? AppConstant.kTypeNovel : AppConstant.kTypeComic;
+      return IconButton(
+          tooltip: (subscribed ? '取消订阅' : '订阅').i18n,
+          icon: Icon(subscribed ? Icons.favorite : Icons.favorite_border,
+              color: subscribed ? colors.primary : colors.onSurfaceVariant),
+          onPressed: () {
+            if (subscribed) {
+              user.cancelSubscribe([id], type);
+            } else {
+              user.addSubscribe([id], type);
+            }
+          });
+    });
+    final summary = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title.i18n,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.titleMedium),
+        for (final text in [author, tags])
+          if (text.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: _metaGap),
+              child: Text(text.i18n,
+                  maxLines: 1, overflow: TextOverflow.ellipsis, style: meta),
+            ),
+      ],
+    );
+    final latest = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (chapter.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: _chapterGap),
+            child: Text(chapter.i18n,
+                style:
+                    theme.textTheme.labelLarge?.copyWith(color: colors.primary),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis),
+          ),
+        if (caption.isNotEmpty)
+          Text(caption.i18n,
+              maxLines: 1, overflow: TextOverflow.ellipsis, style: meta),
+      ],
+    );
     return Card.filled(
-        color: top ? colors.secondaryContainer : colors.surfaceContainerLow,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        clipBehavior: Clip.antiAlias,
-        margin: EdgeInsets.zero,
-        child: InkWell(
-            onTap: onOpen,
-            child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 12, 6, 12),
-                child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Stack(children: [
-                        SizedBox(
-                            width: 90,
-                            height: 120,
-                            child: ClipRRect(
-                                borderRadius: BorderRadius.circular(14),
-                                child: NetImage(cover, thumbnail: true))),
-                        if (rank != null)
-                          Positioned(
-                              top: 0,
-                              left: 0,
-                              child: Container(
-                                  decoration: BoxDecoration(
-                                      color: top
-                                          ? colors.primary
-                                          : colors.inverseSurface,
-                                      borderRadius: const BorderRadius.only(
-                                          topLeft: Radius.circular(14),
-                                          bottomRight: Radius.circular(14))),
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 10, vertical: 4),
-                                  child: Text('#$rank',
-                                      style: theme.textTheme.labelLarge
-                                          ?.copyWith(
-                                              color: top
-                                                  ? colors.onPrimary
-                                                  : colors.onInverseSurface)))),
-                      ]),
-                      const SizedBox(width: 12),
-                      Expanded(
-                          child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                            Text(title.i18n,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.titleMedium),
-                            for (final text in [author, tags])
-                              if (text.isNotEmpty)
-                                Padding(
-                                    padding: const EdgeInsets.only(top: 3),
-                                    child: Text(text.i18n,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: meta)),
-                            if (chapter.isNotEmpty)
-                              Padding(
-                                  padding: const EdgeInsets.only(top: 8),
-                                  child: Text(chapter.i18n,
-                                      style: theme.textTheme.labelLarge
-                                          ?.copyWith(color: colors.primary),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis)),
-                            if (caption.isNotEmpty)
-                              Text(caption.i18n,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: meta),
-                          ])),
-                      Obx(() {
-                        final user = UserService.instance;
-                        final subscribed = (novel
-                                ? user.subscribedNovelIds
-                                : user.subscribedComicIds)
-                            .contains(id);
-                        final type = novel
-                            ? AppConstant.kTypeNovel
-                            : AppConstant.kTypeComic;
-                        return IconButton(
-                            tooltip: (subscribed ? '取消订阅' : '订阅').i18n,
-                            icon: Icon(
-                                subscribed
-                                    ? Icons.favorite
-                                    : Icons.favorite_border,
-                                color: subscribed
-                                    ? colors.primary
-                                    : colors.onSurfaceVariant),
-                            onPressed: () {
-                              if (subscribed) {
-                                user.cancelSubscribe([id], type);
-                              } else {
-                                user.addSubscribe([id], type);
-                              }
-                            });
-                      }),
-                    ]))));
+      color: top ? colors.secondaryContainer : colors.surfaceContainerLow,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      clipBehavior: Clip.antiAlias,
+      margin: EdgeInsets.zero,
+      child: InkWell(
+        onTap: onOpen,
+        child: Padding(
+          padding: _cardPadding,
+          child: LayoutBuilder(
+            builder: (context, bounds) => Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                artwork,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: bounds.minHeight),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        summary,
+                        if (chapter.isNotEmpty || caption.isNotEmpty) latest
+                      ],
+                    ),
+                  ),
+                ),
+                subscribe,
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
