@@ -1,9 +1,66 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:zai_x/modules/index/index_controller.dart';
 import 'package:zai_x/routes/predictive_back.dart';
+
+/// Bind side buttons to the reader's route, independent of keyboard focus.
+/// An open dialog or a page pushed above it must never turn the page behind it.
+class ReaderMouseButtons extends StatefulWidget {
+  const ReaderMouseButtons(
+      {super.key, required this.turnPage, required this.child});
+
+  final ValueChanged<LogicalKeyboardKey> turnPage;
+  final Widget child;
+  static final _readers = Expando<_ReaderMouseButtonsState>();
+
+  @override
+  State<ReaderMouseButtons> createState() => _ReaderMouseButtonsState();
+}
+
+class _ReaderMouseButtonsState extends State<ReaderMouseButtons> {
+  ModalRoute<dynamic>? _route;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (route == _route) return;
+    if (_route != null) ReaderMouseButtons._readers[_route!] = null;
+    _route = route;
+    if (route != null) ReaderMouseButtons._readers[route] = this;
+  }
+
+  @override
+  void dispose() {
+    if (_route != null) ReaderMouseButtons._readers[_route!] = null;
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
+// Modal barriers accept any mouse button. Claim side presses before the
+// barrier can also dismiss a dialog on pointer up.
+class _SideButtonRecognizer extends EagerGestureRecognizer {
+  _SideButtonRecognizer()
+      : super(
+          supportedDevices: const {PointerDeviceKind.mouse},
+          allowedButtonsFilter: (buttons) =>
+              buttons == kBackMouseButton || buttons == kForwardMouseButton,
+        );
+
+  late ValueChanged<int> onPress;
+
+  @override
+  void addAllowedPointer(PointerDownEvent event) {
+    super.addAllowedPointer(event);
+    onPress(event.buttons);
+  }
+}
 
 /// Let focused controls handle their keys before falling back to navigation.
 class KeyboardBack extends StatelessWidget {
@@ -43,6 +100,10 @@ class KeyboardBack extends StatelessWidget {
     if (event is! KeyDownEvent || SmartDialog.checkExist()) {
       return KeyEventResult.handled;
     }
+    return _navigate();
+  }
+
+  KeyEventResult _navigate({int? mouseButton}) {
     final main = root.top;
     if (main == null || !main.isCurrent) return KeyEventResult.ignored;
     final route = main.isFirst && Get.isRegistered<IndexController>()
@@ -56,9 +117,20 @@ class KeyboardBack extends StatelessWidget {
       return KeyEventResult.handled;
     }
     final navigator = route.navigator;
-    if (navigator != null && !navigator.userGestureInProgress) {
-      navigator.maybePop();
+    if (navigator == null || navigator.userGestureInProgress) {
+      return KeyEventResult.handled;
     }
+    if (mouseButton != null) {
+      final reader = ReaderMouseButtons._readers[route];
+      if (reader != null) {
+        reader.widget.turnPage(mouseButton == kBackMouseButton
+            ? LogicalKeyboardKey.pageUp
+            : LogicalKeyboardKey.pageDown);
+        return KeyEventResult.handled;
+      }
+      if (mouseButton == kForwardMouseButton) return KeyEventResult.ignored;
+    }
+    navigator.maybePop();
     return KeyEventResult.handled;
   }
 
@@ -66,6 +138,19 @@ class KeyboardBack extends StatelessWidget {
   Widget build(BuildContext context) => Focus(
         canRequestFocus: false,
         onKeyEvent: _handleKey,
-        child: child,
+        child: RawGestureDetector(
+          gestures: {
+            _SideButtonRecognizer:
+                GestureRecognizerFactoryWithHandlers<_SideButtonRecognizer>(
+              _SideButtonRecognizer.new,
+              (recognizer) {
+                recognizer.onPress = (button) {
+                  if (!SmartDialog.checkExist()) _navigate(mouseButton: button);
+                };
+              },
+            ),
+          },
+          child: child,
+        ),
       );
 }

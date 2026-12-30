@@ -9,6 +9,7 @@ import 'package:zai_x/app/app_constant.dart';
 import 'package:zai_x/app/app_style.dart';
 import 'package:zai_x/app/app_scroll_behavior.dart';
 import 'package:zai_x/app/log.dart';
+import 'package:zai_x/routes/keyboard_back.dart';
 import 'package:zai_x/modules/comic/reader/comic_reader_controller.dart';
 import 'package:zai_x/modules/comic/reader/comic_reader_viewport.dart';
 import 'package:zai_x/modules/comic/reader/comic_strip_viewport.dart';
@@ -45,6 +46,17 @@ class ComicReaderPage extends GetView<ComicReaderController> {
 
   @override
   Widget build(BuildContext context) {
+    return ReaderMouseButtons(
+      turnPage: (key) {
+        if (!controller.pageLoadding.value && !controller.pageError.value) {
+          controller.keyDown(key);
+        }
+      },
+      child: _buildReader(context),
+    );
+  }
+
+  Widget _buildReader(BuildContext context) {
     return Focus(
       // 用 Focus 而不是 KeyboardListener：翻页键要在这里吃掉，
       // 否则会继续传给 Flutter 预设的滚动动作，把可滚动区域推到越界，

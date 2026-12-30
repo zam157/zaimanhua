@@ -38,6 +38,10 @@ class _ChapterSwipeBoundaryState extends State<ChapterSwipeBoundary> {
   Widget build(BuildContext context) {
     return Listener(
       onPointerDown: (event) {
+        if (event.kind == PointerDeviceKind.mouse &&
+            event.buttons != kPrimaryMouseButton) {
+          return;
+        }
         _pointers.add(event.pointer);
         if (_pointers.length != 1 || !widget.enabled) {
           _start = null;
@@ -53,11 +57,11 @@ class _ChapterSwipeBoundaryState extends State<ChapterSwipeBoundary> {
         _velocity?.addPosition(event.timeStamp, event.position);
       },
       onPointerCancel: (event) {
-        _pointers.remove(event.pointer);
+        if (!_pointers.remove(event.pointer)) return;
         _start = null;
       },
       onPointerUp: (event) {
-        _pointers.remove(event.pointer);
+        if (!_pointers.remove(event.pointer)) return;
         final start = _start;
         _start = null;
         if (start == null || !widget.enabled) return;

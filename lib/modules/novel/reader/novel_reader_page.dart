@@ -10,6 +10,7 @@ import 'package:zai_x/app/app_style.dart';
 import 'package:zai_x/app/app_scroll_behavior.dart';
 import 'package:zai_x/app/dialog_utils.dart';
 import 'package:zai_x/app/log.dart';
+import 'package:zai_x/routes/keyboard_back.dart';
 import 'package:zai_x/modules/novel/reader/novel_horizontal_reader.dart';
 
 import 'package:zai_x/modules/novel/reader/novel_reader_controller.dart';
@@ -40,6 +41,17 @@ class NovelReaderPage extends GetView<NovelReaderController> {
 
   @override
   Widget build(BuildContext context) {
+    return ReaderMouseButtons(
+      turnPage: (key) {
+        if (!controller.pageLoadding.value && !controller.pageError.value) {
+          controller.keyDown(key);
+        }
+      },
+      child: _buildReader(context),
+    );
+  }
+
+  Widget _buildReader(BuildContext context) {
     return Focus(
       // 翻页键在这里吃掉，避免继续传给预设滚动动作
       onKeyEvent: (node, e) {

@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:zai_x/services/search_history_service.dart';
 import 'package:zai_x/widgets/search_suggestion_view.dart';
 import 'package:zai_x/widgets/reader_controls.dart';
@@ -177,6 +178,53 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
     await tester.pumpAndSettle();
     expect(find.text('protected'), findsOneWidget);
+  });
+
+  testWidgets(
+      'mouse side buttons page only in the active reader and back out of ordinary routes',
+      (tester) async {
+    final index = await mount(tester);
+    await tester.binding.setSurfaceSize(const Size(1440, 900));
+    Future<void> click(int buttons) async {
+      await tester.tapAt(const Offset(150, 350),
+          kind: PointerDeviceKind.mouse, buttons: buttons);
+      await tester.pumpAndSettle();
+    }
+
+    AppNavigator.toContentPage(RoutePath.kTestSubRoute);
+    await tester.pumpAndSettle();
+    final detail = find.byType(TestSubRoutePage);
+    await click(kForwardMouseButton);
+    expect(detail, findsOneWidget);
+    final turns = <LogicalKeyboardKey>[];
+    Get.to(() => ReaderMouseButtons(
+        turnPage: turns.add, child: const Scaffold(body: Text('reader'))));
+    await tester.pumpAndSettle();
+    await click(kPrimaryMouseButton);
+    await click(kSecondaryMouseButton);
+    await click(kPrimaryMouseButton | kBackMouseButton);
+    expect(turns, isEmpty);
+    await click(kBackMouseButton);
+    await click(kForwardMouseButton);
+    expect(turns, [LogicalKeyboardKey.pageUp, LogicalKeyboardKey.pageDown]);
+    showDialog<void>(
+        context: tester.element(find.text('reader')),
+        builder: (_) => const AlertDialog(title: Text('popup')));
+    await tester.pumpAndSettle();
+    await click(kForwardMouseButton);
+    expect(find.text('popup'), findsOneWidget);
+    await click(kBackMouseButton);
+    expect(find.text('popup'), findsNothing);
+    expect(find.text('reader'), findsOneWidget);
+    expect(turns, hasLength(2));
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(detail, findsOneWidget);
+    await click(kBackMouseButton);
+    expect(detail, findsNothing);
+    await click(kBackMouseButton);
+    expect(index.doubleClickExit, isFalse);
+    expect(find.byType(IndexPage), findsOneWidget);
   });
 
   testWidgets('a new push during exit keeps the content visible',

@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zai_x/widgets/chapter_swipe_boundary.dart';
@@ -48,6 +49,10 @@ void main() {
     await first.moveBy(const Offset(-250, 0));
     await second.up();
     await first.up();
+    final side = await tester.startGesture(const Offset(400, 300),
+        kind: PointerDeviceKind.mouse, buttons: kForwardMouseButton);
+    await side.moveBy(const Offset(-250, 0));
+    await side.up();
     expect(turns, 0);
   });
 
