@@ -229,6 +229,26 @@ void main() {
 
     await render(360, 800);
     await _capture(tester, 'phone');
+
+    Future<void> checkManageLayout() async {
+      final filter = find.text('状态');
+      final firstCard = find.byKey(const ValueKey(0));
+      final filterPosition = tester.getTopLeft(filter);
+      final cardPosition = tester.getTopLeft(firstCard);
+      await tester.tap(find.text('管理'));
+      await tester.pumpAndSettle();
+      expect(shelf.editMode.value, isTrue);
+      expect(find.text('管理').hitTestable(), findsNothing);
+      expect(tester.getTopLeft(filter), filterPosition);
+      expect(tester.getTopLeft(firstCard), cardPosition);
+      await tester.tap(find.text('完成'));
+      await tester.pumpAndSettle();
+      expect(shelf.editMode.value, isFalse);
+      expect(tester.getTopLeft(filter), filterPosition);
+      expect(tester.getTopLeft(firstCard), cardPosition);
+    }
+
+    await checkManageLayout();
     SmartDialog.show(builder: (_) => const Center(child: Text('书架弹窗')));
     await tester.pumpAndSettle();
     expect(find.text('书架弹窗'), findsOneWidget);
@@ -263,6 +283,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(shelf.editMode.value, isFalse);
     await render(2560, 1392, dark: true);
+    await checkManageLayout();
     await _capture(tester, 'desktop');
     await _capture(tester, 'wide');
     expect(modern.Theme.of(tester.element(find.text('管理'))).brightness,

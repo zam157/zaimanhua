@@ -239,17 +239,22 @@ class ComicSubscribeView extends StatelessWidget {
                                   child: filters))
                         ] else
                           const Spacer(),
-                        if (!controller.editMode.value)
-                          if (box.maxWidth < 260 * scale)
-                            IconButton(
-                                tooltip: '管理'.i18n,
-                                onPressed: manage,
-                                icon: const Icon(Icons.edit_outlined))
-                          else
-                            TextButton.icon(
-                                onPressed: manage,
-                                icon: const Icon(Icons.edit_outlined, size: 18),
-                                label: Text('管理'.i18n)),
+                        Visibility(
+                          visible: !controller.editMode.value,
+                          maintainSize: true,
+                          maintainAnimation: true,
+                          maintainState: true,
+                          child: box.maxWidth < 260 * scale
+                              ? IconButton(
+                                  tooltip: '管理'.i18n,
+                                  onPressed: manage,
+                                  icon: const Icon(Icons.edit_outlined))
+                              : TextButton.icon(
+                                  onPressed: manage,
+                                  icon:
+                                      const Icon(Icons.edit_outlined, size: 18),
+                                  label: Text('管理'.i18n)),
+                        ),
                       ]),
                       if (compact) filters,
                       if (controller.savedAt.value != null ||
