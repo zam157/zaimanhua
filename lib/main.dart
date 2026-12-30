@@ -26,6 +26,7 @@ import 'package:zai_x/services/db_service.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:zai_x/routes/app_pages.dart';
+import 'package:zai_x/routes/keyboard_back.dart';
 import 'package:zai_x/routes/predictive_back.dart';
 import 'package:zai_x/services/local_storage_service.dart';
 import 'package:zai_x/services/user_service.dart';
@@ -180,9 +181,11 @@ class DMZJApp extends StatelessWidget {
               behavior: AppScrollBehavior(
                   bounce: !AppSettingsService.instance.eInkMode.value),
               child: MaterialUiTheme(
-                  child: Platform.isAndroid
-                      ? PredictiveBack(root: _rootObserver, child: child!)
-                      : child!),
+                  child: KeyboardBack(
+                      root: _rootObserver,
+                      child: Platform.isAndroid
+                          ? PredictiveBack(root: _rootObserver, child: child!)
+                          : child!)),
             ),
           ),
         ),

@@ -43,6 +43,8 @@ flutter run -d <设备ID>
 
 ### 路由与状态
 
+- [键盘返回](../lib/routes/keyboard_back.dart) 处理 Esc、Backspace、Alt + ← 和专用后退键。先让聚焦控件处理按键，再对最上层路由调用 `maybePop`，首页不触发双击退出。输入框中保留删除和光标移动，Esc 先取消焦点。修改时运行 `flutter test test/content_transition_test.dart`，并检查漫画和小说阅读器的翻页键。
+
 - [预测性返回](../lib/routes/predictive_back.dart) 在 Android 上选择主路由或内容子路由接收系统手势。变更时运行 [转场测试](../test/content_transition_test.dart)，覆盖手势取消、提交、阅读器和底下的详情页。Android 14 及以上设备可验证连续进度。
 - 浏览记录是一级导航的页面编号 3，书架从漫画、轻小说首页进入内容栈。书架中的浏览记录和一级浏览记录独立管理标签与滚动位置。回归见 [阅读布局](../test/reading_hub_layout_test.dart)。
 

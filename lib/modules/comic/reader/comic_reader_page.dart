@@ -50,6 +50,10 @@ class ComicReaderPage extends GetView<ComicReaderController> {
       // 否则会继续传给 Flutter 预设的滚动动作，把可滚动区域推到越界，
       // 触发外层 EasyRefresh 的上一话/下一话。
       onKeyEvent: (node, e) {
+        if (e.logicalKey == LogicalKeyboardKey.arrowLeft &&
+            HardwareKeyboard.instance.isAltPressed) {
+          return KeyEventResult.ignored;
+        }
         if (e is KeyUpEvent) {
           controller.keyDown(e.logicalKey);
           Log.d(e.toString());

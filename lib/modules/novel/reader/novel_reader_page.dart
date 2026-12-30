@@ -43,6 +43,10 @@ class NovelReaderPage extends GetView<NovelReaderController> {
     return Focus(
       // 翻页键在这里吃掉，避免继续传给预设滚动动作
       onKeyEvent: (node, e) {
+        if (e.logicalKey == LogicalKeyboardKey.arrowLeft &&
+            HardwareKeyboard.instance.isAltPressed) {
+          return KeyEventResult.ignored;
+        }
         if (e is KeyUpEvent) {
           controller.keyDown(e.logicalKey);
           Log.d(e.toString());

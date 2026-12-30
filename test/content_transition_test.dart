@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:zai_x/routes/predictive_back.dart';
+import 'package:zai_x/routes/keyboard_back.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -48,8 +49,10 @@ void main() {
       localizationsDelegates: const [
         modern.GlobalMaterialLocalizations.delegate
       ],
-      builder: (_, child) =>
-          PredictiveBack(root: root, child: MaterialUiTheme(child: child!)),
+      builder: (_, child) => KeyboardBack(
+          root: root,
+          child: PredictiveBack(
+              root: root, child: MaterialUiTheme(child: child!))),
       home: const IndexPage(),
     ));
     await tester.pumpAndSettle();
@@ -86,6 +89,91 @@ void main() {
     expect(index.showContent.value, isFalse);
     expect(tester.getRect(bar), original);
     expect(detail, findsNothing);
+  });
+
+  testWidgets('back keys dismiss one layer at a time, stopping at home',
+      (tester) async {
+    final index = await mount(tester);
+    await tester.binding.setSurfaceSize(const Size(1440, 900));
+    AppNavigator.toContentPage(RoutePath.kTestSubRoute);
+    await tester.pumpAndSettle();
+    Get.to(() => const Scaffold(body: Text('reader')));
+    await tester.pumpAndSettle();
+    showDialog<void>(
+        context: tester.element(find.text('reader')),
+        builder: (_) => const AlertDialog(title: Text('popup')));
+    await tester.pumpAndSettle();
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    await tester.sendKeyRepeatEvent(LogicalKeyboardKey.escape);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.text('popup'), findsNothing);
+    expect(find.text('reader'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.browserBack,
+        platform: 'windows', physicalKey: PhysicalKeyboardKey.browserBack);
+    await tester.pumpAndSettle();
+    expect(find.text('reader'), findsNothing);
+    expect(find.byType(TestSubRoutePage), findsOneWidget);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.altLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.altLeft);
+    await tester.pumpAndSettle();
+    expect(index.showContent.value, isFalse);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+    await tester.pumpAndSettle();
+    expect(index.doubleClickExit, isFalse);
+    expect(find.byType(IndexPage), findsOneWidget);
+  });
+
+  testWidgets('Backspace edits text and Escape unfocuses before returning',
+      (tester) async {
+    await mount(tester);
+    AppNavigator.toContentPage(RoutePath.kTestSubRoute);
+    await tester.pumpAndSettle();
+    Get.to(() => const Scaffold(body: TextField(autofocus: true)));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'abc');
+    await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+    await tester.pump();
+    expect(find.text('ab'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(
+        tester
+            .widget<EditableText>(find.byType(EditableText))
+            .focusNode
+            .hasFocus,
+        isFalse);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.byType(TextField), findsNothing);
+    await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+    await tester.pumpAndSettle();
+    expect(find.byType(TestSubRoutePage), findsNothing);
+  });
+
+  testWidgets('keyboard back respects locked dialogs and page pop guards',
+      (tester) async {
+    await mount(tester);
+    Get.to(() => const PopScope(
+        canPop: false, child: Scaffold(body: Text('protected'))));
+    await tester.pumpAndSettle();
+    showDialog<void>(
+      context: tester.element(find.text('protected')),
+      barrierDismissible: false,
+      builder: (_) => const AlertDialog(title: Text('locked')),
+    );
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.text('locked'), findsOneWidget);
+    Navigator.pop(tester.element(find.text('locked')));
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+    await tester.pumpAndSettle();
+    expect(find.text('protected'), findsOneWidget);
   });
 
   testWidgets('a new push during exit keeps the content visible',
