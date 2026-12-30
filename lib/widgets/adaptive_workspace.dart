@@ -33,7 +33,10 @@ class AdaptiveWorkspace extends StatelessWidget {
                 excluding: showDetail && !split,
                 child: TickerMode(
                   enabled: !showDetail || split,
-                  child: primary,
+                  child: IgnorePointer(
+                    ignoring: showDetail && !split,
+                    child: primary,
+                  ),
                 ),
               ),
             ),
@@ -44,7 +47,8 @@ class AdaptiveWorkspace extends StatelessWidget {
               offstage: !showDetail,
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: Theme.of(context).scaffoldBackgroundColor,
+                  color:
+                      split ? Theme.of(context).scaffoldBackgroundColor : null,
                   border: split
                       ? Border(
                           left:

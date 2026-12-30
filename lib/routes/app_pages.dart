@@ -102,22 +102,30 @@ class AppPages {
 
   /// 定义子路由
   static Route<dynamic>? generateSubRoute(RouteSettings settings) {
+    // GetX 默认先套 easeOutQuad，Cupertino 再加速一次，前半段位移过快。
+    // 只让 Cupertino 控制曲线，保留它的侧滑返回手势。
+    GetPageRoute content({required Widget Function() page}) => GetPageRoute(
+          settings: settings,
+          page: page,
+          curve: Curves.linear,
+          transitionDuration: Get.defaultTransition == Transition.noTransition
+              ? Duration.zero
+              : const Duration(milliseconds: 360),
+        );
+
     switch (settings.name) {
       case "/":
+        // 透明根页让转场中尚未被详情覆盖的区域继续显示首页。
         return GetPageRoute(
           settings: settings,
-          page: () => const EmptyPage(),
+          transition: Transition.noTransition,
+          page: () => const SizedBox.shrink(),
         );
       case RoutePath.kTestSubRoute:
-        return GetPageRoute(
-          settings: settings,
-          transition: Transition.native,
-          page: () => const TestSubRoutePage(),
-        );
+        return content(page: () => const TestSubRoutePage());
       case RoutePath.kNewsDetail:
         var parameter = settings.arguments as Map;
-        return GetPageRoute(
-          settings: settings,
+        return content(
           page: () => NewsDetailPage(
             title: parameter["title"],
             newsUrl: parameter["newsUrl"],
@@ -126,24 +134,21 @@ class AppPages {
         );
       case RoutePath.kComment:
         var parameter = settings.arguments as Map;
-        return GetPageRoute(
-          settings: settings,
+        return content(
           page: () => CommentPage(
             objId: parameter["objId"],
             type: parameter["type"],
           ),
         );
       case RoutePath.kWebView:
-        return GetPageRoute(
-          settings: settings,
+        return content(
           page: () => WebViewPage(
             url: settings.arguments.toString(),
           ),
         );
       case RoutePath.kComicCategoryDetail:
         final categoryArg = settings.arguments;
-        return GetPageRoute(
-          settings: settings,
+        return content(
           page: () => CategoryDetailPage(
             categoryArg is Map
                 ? (categoryArg["id"] as int)
@@ -154,167 +159,142 @@ class AppPages {
         );
       case RoutePath.kSpecialDetail:
         final specialArg = settings.arguments;
-        return GetPageRoute(
-          settings: settings,
+        return content(
           page: () => SpecialDetailPage(
             specialArg is Map ? specialArg["id"] as int : specialArg as int,
             fromList: specialArg is Map && specialArg["fromList"] == true,
           ),
         );
       case RoutePath.kSpecialList:
-        return GetPageRoute(
-          settings: settings,
+        return content(
           page: () => SpecialListPage(),
         );
       case RoutePath.kComicAuthorDetail:
-        return GetPageRoute(
-          settings: settings,
+        return content(
           page: () => ComicAuthorDetailPage(
             settings.arguments as int,
           ),
         );
       case RoutePath.kComicDetail:
-        return GetPageRoute(
-          settings: settings,
+        return content(
           page: () => ComicDetailPage(
             settings.arguments as int,
           ),
         );
       case RoutePath.kComicSearch:
-        return GetPageRoute(
-          settings: settings,
+        return content(
           page: () => ComicSearchPage(
             keyword: settings.arguments.toString(),
           ),
         );
       case RoutePath.kNovelSearch:
-        return GetPageRoute(
-          settings: settings,
+        return content(
           page: () => NovelSearchPage(
             keyword: settings.arguments.toString(),
           ),
         );
       case RoutePath.kNovelCategoryDetail:
-        return GetPageRoute(
-          settings: settings,
+        return content(
           page: () => NovelCategoryDetailPage(
             settings.arguments as int,
           ),
         );
       case RoutePath.kUserSubscribe:
-        return GetPageRoute(
-          settings: settings,
+        return content(
           page: () => UserSubscribePage(
             type: settings.arguments as int,
           ),
         );
       case RoutePath.kUserHistory:
-        return GetPageRoute(
-          settings: settings,
+        return content(
           page: () => UserHistoryPage(
             type: settings.arguments as int,
           ),
         );
       case RoutePath.kLocalHistory:
-        return GetPageRoute(
-          settings: settings,
+        return content(
           page: () => LocalHistoryPage(
             type: settings.arguments as int,
           ),
         );
       case RoutePath.kSettings:
-        return GetPageRoute(
-          settings: settings,
+        return content(
           page: () => SettingsPage(
             index: settings.arguments as int,
           ),
         );
       case RoutePath.kReadingStats:
-        return GetPageRoute(
-          settings: settings,
+        return content(
           page: () => const ReadingStatsPage(),
         );
       case RoutePath.kTaskCenter:
-        return GetPageRoute(
-          settings: settings,
+        return content(
           page: () => TaskCenterPage(),
         );
       case RoutePath.kUserLevel:
-        return GetPageRoute(
-          settings: settings,
+        return content(
           page: () => UserLevelPage(),
         );
       case RoutePath.kProfileEdit:
-        return GetPageRoute(
-          settings: settings,
+        return content(
           page: () => ProfileEditPage(),
         );
       case RoutePath.kNovelDetail:
-        return GetPageRoute(
-          settings: settings,
+        return content(
           page: () => NovelDetailPage(
             settings.arguments as int,
           ),
         );
       case RoutePath.kComicDownloadSelect:
-        return GetPageRoute(
-          settings: settings,
+        return content(
           page: () => ComicSelectChapterPage(
             settings.arguments as int,
           ),
         );
       case RoutePath.kComicDownload:
-        return GetPageRoute(
-          settings: settings,
+        return content(
           page: () => ComicDownloadPage(
             settings.arguments as int,
           ),
         );
       case RoutePath.kComicDownloadDetail:
-        return GetPageRoute(
-          settings: settings,
+        return content(
           page: () => ComicDownloadedDetailPage(
             settings.arguments as ComicDownloadedItem,
           ),
         );
       case RoutePath.kNovelDownloadSelect:
-        return GetPageRoute(
-          settings: settings,
+        return content(
           page: () => NovelSelectChapterPage(
             settings.arguments as int,
           ),
         );
       case RoutePath.kNovelDownload:
-        return GetPageRoute(
-          settings: settings,
+        return content(
           page: () => NovelDownloadPage(
             settings.arguments as int,
           ),
         );
       case RoutePath.kNovelDownloadDetail:
-        return GetPageRoute(
-          settings: settings,
+        return content(
           page: () => NovelDownloadedDetailPage(
             settings.arguments as NovelDownloadedItem,
           ),
         );
       case RoutePath.kUserComment:
-        return GetPageRoute(
-          settings: settings,
+        return content(
           page: () => UserCommentPage(
             settings.arguments as int,
           ),
         );
       case RoutePath.kUserCenter:
-        return GetPageRoute(
-          settings: settings,
+        return content(
           page: () => UserCenterPage(
             settings.arguments as int,
           ),
         );
       case RoutePath.kLocalFavorite:
-        return GetPageRoute(
-          settings: settings,
+        return content(
           page: () => LocalFavoritePage(),
         );
       default:

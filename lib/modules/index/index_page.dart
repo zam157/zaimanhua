@@ -26,15 +26,16 @@ class IndexPage extends GetView<IndexController> {
                 ),
                 Expanded(
                   child: AdaptiveWorkspace(
-                    primary: indexStack,
+                    primary: Scaffold(
+                      body: indexStack,
+                      bottomNavigationBar: wide ? null : _navigation(wide),
+                    ),
                     detail: content,
                     showDetail: controller.showContent.value,
                   ),
                 ),
               ],
             ),
-            bottomNavigationBar:
-                wide || controller.showContent.value ? null : _navigation(wide),
           ));
     });
   }
@@ -91,16 +92,6 @@ class IndexPage extends GetView<IndexController> {
           controller.setDoubleExitFlag();
         }
       },
-      // onWillPop: () async {
-      //   if (Navigator.canPop(Get.context!)) {
-      //     return true;
-      //   }
-      //   if (AppNavigator.subNavigatorKey!.currentState!.canPop()) {
-      //     AppNavigator.subNavigatorKey!.currentState!.pop();
-      //     return false;
-      //   }
-      //   return true;
-      // },
       child: ClipRect(
         child: Navigator(
           key: AppNavigator.subNavigatorKey,
@@ -136,6 +127,18 @@ class SubNavigatorObserver extends NavigatorObserver {
 
     var routeName = previousRoute?.settings.name ?? "";
     AppNavigator.currentContentRouteName = routeName;
-    Get.find<IndexController>().showContent.value = routeName != '/';
+    if (routeName != '/') return;
+    final controller = Get.find<IndexController>();
+    // didPop 在退场开始时触发。等 Overlay 移除后再隐藏整个子导航，
+    // 若期间又打开了新页面，旧回调不能将新页面隐藏。
+    if (route is TransitionRoute) {
+      route.completed.then((_) {
+        if (!controller.isClosed && previousRoute?.isCurrent == true) {
+          controller.showContent.value = false;
+        }
+      });
+    } else {
+      controller.showContent.value = false;
+    }
   }
 }

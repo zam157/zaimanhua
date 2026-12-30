@@ -25,7 +25,7 @@ class AppNavigator {
   static const int kSubNavigatorID = 1;
 
   /// 子路由Key
-  static final GlobalKey<NavigatorState>? subNavigatorKey =
+  static GlobalKey<NavigatorState>? get subNavigatorKey =>
       Get.nestedKey(kSubNavigatorID);
 
   /// 子路由的Context
