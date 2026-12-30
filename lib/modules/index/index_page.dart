@@ -80,7 +80,7 @@ class IndexPage extends GetView<IndexController> {
             Get.back();
             return;
           } else if (AppNavigator.subNavigatorKey!.currentState!.canPop()) {
-            AppNavigator.subNavigatorKey!.currentState!.pop();
+            AppNavigator.subNavigatorKey!.currentState!.maybePop();
             return;
           }
 
@@ -111,6 +111,11 @@ class IndexPage extends GetView<IndexController> {
 
 /// 子路由监听
 class SubNavigatorObserver extends NavigatorObserver {
+  @override
+  void didChangeTop(Route<dynamic> topRoute, Route<dynamic>? previousTopRoute) {
+    Get.find<IndexController>().contentRoute = topRoute;
+  }
+
   @override
   void didPush(Route route, Route? previousRoute) {
     super.didPush(route, previousRoute);

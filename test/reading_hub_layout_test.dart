@@ -4,6 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:hive/hive.dart';
+import 'package:material_ui/material_ui.dart' as modern;
+import 'package:zai_x/app/material_region.dart';
+import 'package:zai_x/models/db/novel_history.dart';
+import 'package:zai_x/modules/user/local_history/local_history_page.dart';
+import 'package:zai_x/services/user_service.dart';
+import 'package:zai_x/services/local_storage_service.dart';
+import 'package:zai_x/widgets/tab_appbar.dart';
 import 'package:zai_x/models/db/comic_history.dart';
 import 'package:zai_x/modules/bookshelf/recent_comics.dart';
 import 'package:zai_x/services/db_service.dart';
@@ -100,6 +107,58 @@ void main() {
       await db.comicHistoryBox.close();
       await directory.delete(recursive: true);
     });
+  });
+
+  testWidgets(
+      'primary history updates live and a nested history has independent tabs',
+      (tester) async {
+    Get.put(LocalStorageService());
+    Get.put(UserService());
+    final db = Get.put(DBService());
+    late Directory temp;
+    await tester.runAsync(() async {
+      temp = await Directory.systemTemp.createTemp('zaix-history-');
+      if (!Hive.isAdapterRegistered(1)) {
+        Hive.registerAdapter(ComicHistoryAdapter());
+      }
+      db.comicHistoryBox =
+          await Hive.openBox<ComicHistory>('comic', path: temp.path);
+      db.novelHistoryBox =
+          await Hive.openBox<NovelHistory>('novel', path: temp.path);
+      await db.putComicHistory(history(1));
+    });
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox());
+      Get.reset();
+      await tester.runAsync(() async {
+        await db.comicHistoryBox.close();
+        await db.novelHistoryBox.close();
+        await temp.delete(recursive: true);
+      });
+    });
+    await tester.pumpWidget(GetMaterialApp(
+      localizationsDelegates: const [
+        modern.GlobalMaterialLocalizations.delegate
+      ],
+      builder: (_, child) => MaterialUiTheme(child: child!),
+      home: const LocalHistoryPage(primary: true),
+    ));
+    await tester.pumpAndSettle();
+    expect(
+        tester
+            .widget<TabAppBar>(find.byType(TabAppBar))
+            .automaticallyImplyLeading,
+        isFalse);
+    expect(find.textContaining('第5页'), findsOneWidget);
+    Get.to(() => const LocalHistoryPage(type: 1));
+    await tester.pumpAndSettle();
+    expect(
+        tester.widget<TabAppBar>(find.byType(TabAppBar)).controller!.index, 1);
+    Get.back();
+    await tester.pumpAndSettle();
+    await tester.runAsync(() async => db.putComicHistory(history(1, page: 23)));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('第23页'), findsOneWidget);
   });
 
   testWidgets(

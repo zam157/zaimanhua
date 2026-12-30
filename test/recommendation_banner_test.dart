@@ -51,9 +51,22 @@ void main() {
                     autoplay: true,
                     onSelected: (_) {})))));
     await tester.pump();
+    double opacity(int i) {
+      final label = find.text(urls[i]).first;
+      return tester
+          .widget<AnimatedOpacity>(find
+              .ancestor(of: label, matching: find.byType(AnimatedOpacity))
+              .first)
+          .opacity;
+    }
+
     expect(find.byIcon(Icons.image), findsWidgets);
+    await tester.pump(const Duration(milliseconds: 480));
+    await tester.pump();
+    expect(opacity(0), 1);
     await tester.pump(const Duration(seconds: 5));
     await tester.pump(const Duration(milliseconds: 80));
+    expect(opacity(0), 0);
     pending.complete(
         ImageInfo(image: (await tester.runAsync(() => createTestImage()))!));
     await tester.pump();
@@ -64,8 +77,11 @@ void main() {
         expect(keys,
             contains(await image.image.obtainKey(ImageConfiguration.empty)));
       }
+      if (i == 8) expect(opacity(1), 0);
       expect(find.byIcon(Icons.image), findsNothing);
     }
+    await tester.pumpAndSettle();
+    expect(opacity(1), 1);
     await tester.pumpWidget(const SizedBox());
     for (final key in keys) {
       imageCache.evict(key);

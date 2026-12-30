@@ -109,7 +109,7 @@ void main() {
       await tester.tap(find.text('排行'));
       await tester.pumpAndSettle();
       expect(DefaultTabController.of(tester.element(tabRow)).index, 3);
-      await tester.tap(find.text('书架'));
+      await tester.tap(find.text('浏览记录'));
       expect(destination, 3);
       await tester.tap(find.byIcon(Icons.search));
       expect(searched, isTrue);

@@ -14,10 +14,11 @@ import 'package:material_ui/material_ui.dart' as modern;
 /// 阅读与订阅的统一入口。
 class BookshelfPage extends StatelessWidget {
   final UserSubscribeController controller;
-  BookshelfPage({super.key})
+  final String controllerTag = UniqueKey().toString();
+  BookshelfPage({int type = 0, super.key})
       : controller = Get.put(
-          UserSubscribeController(0),
-          tag: 'bookshelf',
+          UserSubscribeController(type),
+          tag: UniqueKey().toString(),
         );
 
   @override
@@ -25,6 +26,7 @@ class BookshelfPage extends StatelessWidget {
     return Scaffold(
       appBar: TabAppBar(
         title: '书架'.i18n,
+        automaticallyImplyLeading: true,
         controller: controller.tabController,
         tabs: ['漫画'.i18n, '小说'.i18n],
         actions: [
@@ -51,9 +53,9 @@ class BookshelfPage extends StatelessWidget {
                 controller: controller.tabController,
                 children: [
                   ComicSubscribeView(
-                      controllerTag: 'bookshelf-comics',
+                      controllerTag: controllerTag,
                       topPadding: AppStyle.tabContentGap),
-                  NovelSubscribeView(),
+                  NovelSubscribeView(controllerTag: controllerTag),
                 ],
               )
             : ListView(

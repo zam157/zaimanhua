@@ -26,6 +26,7 @@ class _RecommendationBannerState extends State<RecommendationBanner> {
   final _controller = CarouselController();
   Timer? _timer;
   int _index = 0;
+  final _moving = ValueNotifier(false);
 
   @override
   void didChangeDependencies() {
@@ -64,6 +65,7 @@ class _RecommendationBannerState extends State<RecommendationBanner> {
   @override
   void dispose() {
     _timer?.cancel();
+    _moving.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -93,68 +95,124 @@ class _RecommendationBannerState extends State<RecommendationBanner> {
           onPointerDown: (_) => _timer?.cancel(),
           onPointerUp: (_) => _schedule(),
           onPointerCancel: (_) => _schedule(),
-          child: CarouselView.weighted(
-            controller: _controller,
-            flexWeights: weights,
-            itemSnapping: true,
-            infinite: count > 1,
-            padding: const EdgeInsets.symmetric(
-                horizontal: RecommendationBanner.itemInset),
-            shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-            onIndexChanged: (i) => _index = i,
-            onTap: widget.onSelected,
-            children: [
-              for (var i = 0; i < count; i++)
-                _Feature(
-                    image: widget.images[i],
-                    title: widget.titles[i],
-                    width: featureWidth),
-            ],
-          ),
+          child: NotificationListener<ScrollNotification>(
+              onNotification: (event) {
+                if (event.depth == 0 &&
+                    (event is ScrollStartNotification ||
+                        event is ScrollEndNotification)) {
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (mounted) {
+                      _moving.value = _controller.hasClients &&
+                          _controller.position.isScrollingNotifier.value;
+                    }
+                  });
+                }
+                return false;
+              },
+              child: CarouselView.weighted(
+                controller: _controller,
+                flexWeights: weights,
+                itemSnapping: true,
+                infinite: count > 1,
+                padding: const EdgeInsets.symmetric(
+                    horizontal: RecommendationBanner.itemInset),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(24)),
+                onIndexChanged: (i) => _index = i,
+                onTap: widget.onSelected,
+                children: [
+                  for (var i = 0; i < count; i++)
+                    _Feature(
+                        moving: _moving,
+                        animate: widget.autoplay,
+                        image: widget.images[i],
+                        title: widget.titles[i],
+                        width: featureWidth),
+                ],
+              )),
         ),
       );
     }));
   }
 }
 
-class _Feature extends StatelessWidget {
+class _Feature extends StatefulWidget {
   const _Feature(
-      {required this.image, required this.title, required this.width});
+      {required this.moving,
+      required this.animate,
+      required this.image,
+      required this.title,
+      required this.width});
+  final ValueNotifier<bool> moving;
+  final bool animate;
   final String image, title;
   final double width;
+  @override
+  State<_Feature> createState() => _FeatureState();
+}
+
+class _FeatureState extends State<_Feature> {
+  String? _displayed;
+
+  @override
+  void didUpdateWidget(_Feature oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.image != widget.image || oldWidget.width != widget.width) {
+      _displayed = null;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Semantics(
-        label: title,
+        label: widget.title,
         excludeSemantics: true,
         child: Stack(fit: StackFit.expand, children: [
-          NetImage(image, thumbnail: true, thumbnailWidth: width),
+          NetImage(widget.image,
+              key: ValueKey((widget.image, widget.width)),
+              thumbnail: true,
+              thumbnailWidth: widget.width,
+              onDisplayed: () => setState(() => _displayed = widget.image)),
           LayoutBuilder(builder: (context, box) {
             if (box.maxWidth < 150) return const SizedBox.shrink();
-            return DecoratedBox(
-                decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [Colors.transparent, Color(0xE6000000)],
-                        stops: [.3, 1])),
-                child: Align(
-                    alignment: Alignment.bottomLeft,
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Text(title,
-                          maxLines: box.maxHeight < 200 ? 1 : 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: (box.maxWidth > 400
-                                  ? theme.textTheme.headlineSmall
-                                  : theme.textTheme.titleMedium)
-                              ?.copyWith(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w600)),
-                    )));
+            final full = box.maxWidth >=
+                widget.width - 2 * RecommendationBanner.itemInset - 1;
+            return ValueListenableBuilder<bool>(
+                valueListenable: widget.moving,
+                builder: (context, moving, child) {
+                  final show = full && !moving && _displayed == widget.image;
+                  return AnimatedOpacity(
+                    opacity: show ? 1 : 0,
+                    curve: Curves.easeOut,
+                    duration: !widget.animate ||
+                            MediaQuery.disableAnimationsOf(context)
+                        ? Duration.zero
+                        : Duration(milliseconds: show ? 220 : 120),
+                    child: child,
+                  );
+                },
+                child: DecoratedBox(
+                    decoration: const BoxDecoration(
+                        gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [Colors.transparent, Color(0xE6000000)],
+                            stops: [.3, 1])),
+                    child: Align(
+                        alignment: Alignment.bottomLeft,
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Text(widget.title,
+                              maxLines: box.maxHeight < 200 ? 1 : 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: (box.maxWidth > 400
+                                      ? theme.textTheme.headlineSmall
+                                      : theme.textTheme.titleMedium)
+                                  ?.copyWith(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w600)),
+                        ))));
           }),
         ]));
   }

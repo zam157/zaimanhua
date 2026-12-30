@@ -12,6 +12,10 @@
 
 ### 导航、首页与搜索进度
 
+- 一级导航的页面编号 3 为浏览记录。漫画和轻小说顶栏都提供书架入口，打开对应分类。漫画首页“我的书架”保留预览和进入完整书架的操作。
+- 首页轮播只在主卡片展开、滚动结束且图片完全显示后淡入标题。滑动时标题和渐变背景一起淡出。不要将阅读器的图片加载回调延迟到动画结束。
+- Android 预测性返回沿用滑动转场。主路由和内容子路由只允许最上层响应手势，取消后保留原页面。首页继续使用双击退出。
+
 - [AppNavigation](../lib/widgets/app_navigation.dart) 用同一份目的地顺序渲染底栏和侧栏。窗口宽度达到 840 时使用侧栏。点击位置需映射回控制器的页面编号，尤其要覆盖启用画廊后的顺序。
 - 漫画、轻小说、书架和资讯继续使用 [TabAppBar](../lib/widgets/tab_appbar.dart) 和宿主 TabController。它和作品详情通过 [PageAppBar](../lib/widgets/page_app_bar.dart) 统一顶栏样式，搜索和页签由 TabAppBar 管理。漫画和轻小说共用推荐分区、封面卡片和搜索入口。更新、排行共用 [DiscoveryList](../lib/widgets/discovery_list.dart)，始终按数据顺序逐行排列，排名显示在封面上。分类共用 [DiscoveryCategories](../lib/widgets/discovery_categories.dart)，漫画保留本地插画回退。专题合集和资讯列表也已改用填充卡片。
 - 运行 `flutter test --dart-define=DISCOVERY_PREVIEW=true test/book_list_layout_test.dart` 可用本地插画生成 `build/rank-360.png` 和 `build/rank-1200.png`。分类、资讯和专题回归分别见 `discovery_categories_test.dart`、`recommendation_layout_test.dart`、`special_pages_layout_test.dart`。

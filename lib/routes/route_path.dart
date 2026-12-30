@@ -2,6 +2,8 @@ class RoutePath {
   /// 首页
   static const kIndex = "/index";
 
+  static const kBookshelf = '/bookshelf';
+
   static const kTestSubRoute = "/test/sub_route";
 
   /// WebView

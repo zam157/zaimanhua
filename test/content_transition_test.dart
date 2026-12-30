@@ -1,3 +1,5 @@
+import 'package:flutter/services.dart';
+import 'package:zai_x/routes/predictive_back.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -39,12 +41,15 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(390, 800));
     Get.put(LocalStorageService()..settingsBox = _Settings());
     final index = Get.put<IndexController>(_Index());
+    final root = BackRouteObserver();
     await tester.pumpWidget(GetMaterialApp(
+      navigatorObservers: [root],
       defaultTransition: ink ? Transition.noTransition : Transition.cupertino,
       localizationsDelegates: const [
         modern.GlobalMaterialLocalizations.delegate
       ],
-      builder: (_, child) => MaterialUiTheme(child: child!),
+      builder: (_, child) =>
+          PredictiveBack(root: root, child: MaterialUiTheme(child: child!)),
       home: const IndexPage(),
     ));
     await tester.pumpAndSettle();
@@ -72,6 +77,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.getTopLeft(detail).dx, 0);
     await tester.binding.handlePopRoute();
+    await tester.pump(); // Nested maybePop awaits the route disposition.
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 160));
     expect(tester.getTopLeft(detail).dx, inExclusiveRange(0, 390));
@@ -93,6 +99,56 @@ void main() {
     await tester.pumpAndSettle();
     expect(index.showContent.value, isTrue);
     expect(find.byType(TestSubRoutePage), findsOneWidget);
+  });
+
+  Future<void> gesture(WidgetTester tester, String event,
+      [double progress = 0]) async {
+    const channel = SystemChannels.backGesture;
+    await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+      channel.name,
+      channel.codec.encodeMethodCall(MethodCall(event, {
+        'touchOffset': [1.0, 280.0],
+        'swipeEdge': 0,
+        'progress': progress,
+      })),
+      (_) {},
+    );
+    await tester.pump();
+  }
+
+  testWidgets(
+      'system back follows the finger, cancels and commits only the top route',
+      (tester) async {
+    final index = await mount(tester);
+    AppNavigator.toContentPage(RoutePath.kTestSubRoute);
+    await tester.pumpAndSettle();
+    final detail = find.byType(TestSubRoutePage);
+    await gesture(tester, 'startBackGesture');
+    await gesture(tester, 'updateBackGestureProgress', .4);
+    expect(tester.getTopLeft(detail).dx, closeTo(156, 2));
+    await gesture(tester, 'cancelBackGesture');
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(detail).dx, 0);
+    Get.to(() => const Scaffold(body: Text('reader')));
+    await tester.pumpAndSettle();
+    await gesture(tester, 'startBackGesture');
+    await gesture(tester, 'updateBackGestureProgress', .6);
+    expect(tester.getTopLeft(find.text('reader')).dx, greaterThan(0));
+    expect(index.contentRoute!.isCurrent, isTrue);
+    expect(AppNavigator.subNavigatorKey!.currentState!.userGestureInProgress,
+        isFalse);
+    await gesture(tester, 'commitBackGesture');
+    await tester.pumpAndSettle();
+    expect(find.text('reader'), findsNothing);
+    expect(detail, findsOneWidget);
+    await gesture(tester, 'startBackGesture');
+    await gesture(tester, 'updateBackGestureProgress', .65);
+    await gesture(tester, 'commitBackGesture');
+    await tester.pumpAndSettle();
+    expect(detail, findsNothing);
+    expect(index.showContent.value, isFalse);
+    expect(AppNavigator.subNavigatorKey!.currentState!.userGestureInProgress,
+        isFalse);
   });
 
   testWidgets('e-ink opens without sliding', (tester) async {

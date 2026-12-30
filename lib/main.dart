@@ -26,6 +26,7 @@ import 'package:zai_x/services/db_service.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:zai_x/routes/app_pages.dart';
+import 'package:zai_x/routes/predictive_back.dart';
 import 'package:zai_x/services/local_storage_service.dart';
 import 'package:zai_x/services/user_service.dart';
 import 'package:zai_x/widgets/status/app_loadding_widget.dart';
@@ -135,6 +136,8 @@ Future initServices() async {
 
 class DMZJApp extends StatelessWidget {
   const DMZJApp({super.key});
+  static final _rootObserver = BackRouteObserver();
+
   @override
   Widget build(BuildContext context) {
     return GetMaterialApp(
@@ -163,7 +166,7 @@ class DMZJApp extends StatelessWidget {
       supportedLocales: const [Locale("zh", "CN"), Locale("zh", "TW")],
       getPages: AppPages.routes,
       debugShowCheckedModeBanner: false,
-      navigatorObservers: [FlutterSmartDialog.observer],
+      navigatorObservers: [FlutterSmartDialog.observer, _rootObserver],
       builder: FlutterSmartDialog.init(
         loadingBuilder: ((msg) => const AppLoaddingWidget()),
         //字体大小不跟随系统变化
@@ -176,7 +179,10 @@ class DMZJApp extends StatelessWidget {
             child: ScrollConfiguration(
               behavior: AppScrollBehavior(
                   bounce: !AppSettingsService.instance.eInkMode.value),
-              child: MaterialUiTheme(child: child!),
+              child: MaterialUiTheme(
+                  child: Platform.isAndroid
+                      ? PredictiveBack(root: _rootObserver, child: child!)
+                      : child!),
             ),
           ),
         ),

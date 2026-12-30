@@ -105,7 +105,8 @@ void main() {
     Get.put<AppSettingsService>(_Settings());
     Get.put(LocalStorageService());
     Get.put<UserService>(_User()..logined.value = true);
-    Get.put<ComicSubscribeController>(shelf, tag: 'bookshelf-comics');
+    final page = BookshelfPage();
+    Get.put<ComicSubscribeController>(shelf, tag: page.controllerTag);
     late Directory temp;
     final covers = <ui.Image>[];
     await tester.runAsync(() async {
@@ -220,7 +221,7 @@ void main() {
                 textScaler: TextScaler.linear(scale)),
             child: Padding(
                 padding: EdgeInsets.only(left: rail),
-                child: RepaintBoundary(key: _key, child: BookshelfPage()))),
+                child: RepaintBoundary(key: _key, child: page))),
       ));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);

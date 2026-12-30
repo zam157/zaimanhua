@@ -15,12 +15,12 @@ class AppNavigation extends StatelessWidget {
   final int current;
   final ValueChanged<int> onSelected;
 
-  static const _labels = ['漫画', '资讯', '轻小说', '书架', '我的', '画廊'];
+  static const _labels = ['漫画', '资讯', '轻小说', '浏览记录', '我的', '画廊'];
   static const _icons = [
     Remix.book_2_line,
     Remix.article_line,
     Remix.book_open_line,
-    Remix.book_marked_line,
+    Icons.history_outlined,
     Remix.user_smile_line,
     Icons.auto_stories_outlined,
   ];
@@ -28,7 +28,7 @@ class AppNavigation extends StatelessWidget {
     Remix.book_2_fill,
     Remix.article_fill,
     Remix.book_open_fill,
-    Remix.book_marked_fill,
+    Icons.history_rounded,
     Remix.user_smile_fill,
     Icons.auto_stories,
   ];

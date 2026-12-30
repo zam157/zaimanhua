@@ -1,3 +1,5 @@
+import 'package:material_ui/material_ui.dart' as modern;
+import 'package:zai_x/routes/app_navigator.dart';
 import 'package:flutter/material.dart';
 import 'package:zai_x/modules/comic/home/category/comic_category_view.dart';
 import 'package:zai_x/modules/comic/home/comic_home_controller.dart';
@@ -25,6 +27,13 @@ class ComicHomePage extends GetView<ComicHomeController> {
         controller: controller.tabController,
         searchLabel: '搜索漫画'.i18n,
         onSearch: controller.search,
+        actions: [
+          modern.IconButton(
+            tooltip: '书架'.i18n,
+            onPressed: () => AppNavigator.toBookshelf(type: 0),
+            icon: const Icon(Icons.collections_bookmark_outlined),
+          ),
+        ],
       ),
       body: TabBarView(
         controller: controller.tabController,

@@ -16,6 +16,9 @@ class NetImage extends StatefulWidget {
   /// Stable logical width for thumbnails whose layout animates between sizes.
   final double? thumbnailWidth;
   final VoidCallback? onLoaded;
+
+  /// Unlike onLoaded, waits for the image fade to finish.
+  final VoidCallback? onDisplayed;
   final Listenable? retrySignal;
   final String Function()? resolveUrl;
   final Map<String, String> headers;
@@ -29,6 +32,7 @@ class NetImage extends StatefulWidget {
       this.thumbnail = false,
       this.thumbnailWidth,
       this.onLoaded,
+      this.onDisplayed,
       this.retrySignal,
       this.resolveUrl,
       this.headers = const {'Referer': 'http://www.zaimanhua.com/'},
@@ -56,6 +60,16 @@ class _NetImageState extends State<NetImage>
     }
   }
 
+  String? _displayedUrl;
+  void _notifyDisplayed() {
+    final url = widget.picUrl;
+    if (widget.onDisplayed == null || _displayedUrl == url) return;
+    _displayedUrl = url;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _displayedUrl == url) widget.onDisplayed?.call();
+    });
+  }
+
   void _notifyLoaded() {
     final url = widget.picUrl;
     if (widget.onLoaded == null || _notifiedUrl == url) return;
@@ -75,6 +89,8 @@ class _NetImageState extends State<NetImage>
     if (oldWidget.picUrl != widget.picUrl &&
         (widget.retrySignal == null || _pending != null)) {
       _notifiedUrl = null;
+      _displayedUrl = null;
+      animationController.reset();
       _url = widget.picUrl;
     }
   }
@@ -86,7 +102,9 @@ class _NetImageState extends State<NetImage>
     animationController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 400),
-    );
+    )..addStatusListener((status) {
+        if (status == AnimationStatus.completed) _notifyDisplayed();
+      });
     super.initState();
   }
 
@@ -186,6 +204,7 @@ class _NetImageState extends State<NetImage>
               _notifyLoaded();
               if (e.wasSynchronouslyLoaded ||
                   AppSettingsService.instance.eInkMode.value) {
+                _notifyDisplayed();
                 return e.completedWidget;
               }
               animationController.forward();

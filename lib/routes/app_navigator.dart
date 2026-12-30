@@ -182,6 +182,10 @@ class AppNavigator {
     toContentPage(RoutePath.kNovelCategoryDetail, arg: id);
   }
 
+  static void toBookshelf({int type = 0}) {
+    toContentPage(RoutePath.kBookshelf, arg: type);
+  }
+
   /// 打开用户订阅
   /// - [type] 0=漫画,1=小说,2=新闻
   static void toUserSubscribe({int type = 0}) {

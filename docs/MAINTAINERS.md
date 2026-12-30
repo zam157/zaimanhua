@@ -43,6 +43,9 @@ flutter run -d <设备ID>
 
 ### 路由与状态
 
+- [预测性返回](../lib/routes/predictive_back.dart) 在 Android 上选择主路由或内容子路由接收系统手势。变更时运行 [转场测试](../test/content_transition_test.dart)，覆盖手势取消、提交、阅读器和底下的详情页。Android 14 及以上设备可验证连续进度。
+- 浏览记录是一级导航的页面编号 3，书架从漫画、轻小说首页进入内容栈。书架中的浏览记录和一级浏览记录独立管理标签与滚动位置。回归见 [阅读布局](../test/reading_hub_layout_test.dart)。
+
 - [AppPages](../lib/routes/app_pages.dart) 用 `routes` 注册主路由，用 `generateSubRoute` 生成内容子路由。详情、列表等通过 [AppNavigator.toContentPage](../lib/routes/app_navigator.dart) 进入嵌套 Navigator（ID 1），漫画和小说阅读器在主路由全屏打开。
 - 阅读器退出时会检查详情页是否仍在内容栈，并处理部分 Android 设备的重复返回事件。改导航时覆盖正常返回、系统返回和详情页随阅读器一起被弹出的场景。
 - 列表、详情可复用 [BasePageController](../lib/app/controller/base_controller.dart) 的加载和错误状态。跨页面更新先查看 [EventBus](../lib/app/event_bus.dart) 的已有事件，例如章节完成和书架刷新。

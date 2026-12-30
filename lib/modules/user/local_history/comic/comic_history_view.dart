@@ -6,13 +6,11 @@ import 'package:zai_x/routes/app_navigator.dart';
 import 'package:zai_x/widgets/keep_alive_wrapper.dart';
 import 'package:zai_x/widgets/reading_record.dart';
 import 'package:zai_x/widgets/book_list_view.dart';
-import 'package:get/get.dart';
 import 'package:zai_x/app/i18n.dart';
 
 class LocalComicHistoryView extends StatelessWidget {
   final LocalComicHistoryController controller;
-  LocalComicHistoryView({super.key})
-      : controller = Get.put(LocalComicHistoryController());
+  const LocalComicHistoryView({required this.controller, super.key});
 
   @override
   Widget build(BuildContext context) {

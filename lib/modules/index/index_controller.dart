@@ -8,7 +8,7 @@ import 'package:zai_x/app/single_instance.dart';
 import 'package:zai_x/app/event_bus.dart';
 import 'package:zai_x/app/utils.dart';
 import 'package:zai_x/modules/comic/home/comic_home_page.dart';
-import 'package:zai_x/modules/bookshelf/bookshelf_page.dart';
+import 'package:zai_x/modules/user/local_history/local_history_page.dart';
 import 'package:zai_x/modules/news/home/news_home_controller.dart';
 import 'package:zai_x/modules/news/home/news_home_page.dart';
 import 'package:zai_x/modules/novel/home/novel_home_controller.dart';
@@ -33,6 +33,7 @@ class IndexController extends GetxController {
     if (!enabled) pages[5] = const SizedBox();
   }
 
+  Route<dynamic>? contentRoute;
   final showContent = false.obs;
   final GlobalKey indexKey = GlobalKey();
 
@@ -71,7 +72,7 @@ class IndexController extends GetxController {
       Get.put(NovelHomeController());
       pages[i] = NovelHomePage();
     } else if (i == 3 && pages[i] is SizedBox) {
-      pages[i] = BookshelfPage();
+      pages[i] = const LocalHistoryPage(primary: true);
     } else if (i == 5 && pages[i] is SizedBox) {
       pages[i] = HitomiPage(onHide: () => setHitomiEnabled(false));
     }

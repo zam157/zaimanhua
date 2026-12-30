@@ -9,8 +9,8 @@ import 'package:zai_x/widgets/library_grid.dart';
 
 class NovelSubscribeView extends StatelessWidget {
   final NovelSubscribeController controller;
-  NovelSubscribeView({super.key})
-      : controller = Get.put(NovelSubscribeController());
+  NovelSubscribeView({super.key, String? controllerTag})
+      : controller = Get.put(NovelSubscribeController(), tag: controllerTag);
 
   @override
   Widget build(BuildContext context) => KeepAliveWrapper(
