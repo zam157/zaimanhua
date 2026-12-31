@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart' as host;
 import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/app/material_region.dart';
 import 'package:zai_x/widgets/page_app_bar.dart';
@@ -45,7 +44,7 @@ class SpecialDetailPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return host.Scaffold(
+    return Scaffold(
       appBar: PreferredSize(
           preferredSize: const Size.fromHeight(PageAppBar.toolbarHeight),
           child: Obx(() => PageAppBar(

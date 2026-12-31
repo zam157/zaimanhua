@@ -1,8 +1,7 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart' as modern;
 import 'package:zai_x/app/controller/base_controller.dart';
 import 'package:zai_x/app/material_region.dart';
 import 'package:zai_x/widgets/page_grid_view.dart';
@@ -24,29 +23,29 @@ void main() {
         themeAnimationDuration: Duration.zero,
         builder: (_, child) => MaterialUiTheme(child: child!),
         home: const Column(children: [
-          modern.CircularProgressIndicator(value: .5),
-          MaterialRegion(child: modern.LinearProgressIndicator(value: .5)),
+          CircularProgressIndicator(value: .5),
+          MaterialRegion(child: LinearProgressIndicator(value: .5)),
         ]),
       ));
       for (final type in [
-        modern.CircularProgressIndicator,
-        modern.LinearProgressIndicator
+        CircularProgressIndicator,
+        LinearProgressIndicator
       ]) {
         final context = tester.element(find.byType(type));
-        expect(modern.Theme.of(context).brightness, brightness);
+        expect(Theme.of(context).brightness, brightness);
         // ignore: deprecated_member_use
-        expect(modern.ProgressIndicatorTheme.of(context).year2023, isFalse);
+        expect(ProgressIndicatorTheme.of(context).year2023, isFalse);
         // ignore: deprecated_member_use
-        expect(modern.SliderTheme.of(context).year2023, isFalse);
+        expect(SliderTheme.of(context).year2023, isFalse);
         for (final variant in [
-          modern.FilledButtonTheme.variantOf(context),
-          modern.ElevatedButtonTheme.variantOf(context),
-          modern.OutlinedButtonTheme.variantOf(context),
-          modern.TextButtonTheme.variantOf(context),
-          modern.IconButtonTheme.variantOf(context),
-          modern.FloatingActionButtonTheme.variantOf(context),
+          FilledButtonTheme.variantOf(context),
+          ElevatedButtonTheme.variantOf(context),
+          OutlinedButtonTheme.variantOf(context),
+          TextButtonTheme.variantOf(context),
+          IconButtonTheme.variantOf(context),
+          FloatingActionButtonTheme.variantOf(context),
         ]) {
-          expect(variant, modern.StyleVariant.material3Expressive);
+          expect(variant, StyleVariant.material3Expressive);
         }
       }
     }
@@ -62,17 +61,17 @@ void main() {
 
     for (final total in [null, 0]) {
       await show(total);
-      expect(find.byType(modern.LoadingIndicator), findsOneWidget);
+      expect(find.byType(LoadingIndicator), findsOneWidget);
       expect(find.text('0%'), findsNothing);
     }
     await show(100);
-    expect(find.byType(modern.LoadingIndicator), findsNothing);
-    expect(find.byType(CircularProgressIndicator), findsNothing);
-    final ring = find.byType(modern.CircularProgressIndicator);
-    expect(tester.widget<modern.CircularProgressIndicator>(ring).value, .37);
+    expect(find.byType(LoadingIndicator), findsNothing);
+    final ring = find.byType(CircularProgressIndicator);
+    expect(ring, findsOneWidget);
+    expect(tester.widget<CircularProgressIndicator>(ring).value, .37);
     expect(find.text('37%'), findsOneWidget);
     await show(30);
-    expect(tester.widget<modern.CircularProgressIndicator>(ring).value, 1);
+    expect(tester.widget<CircularProgressIndicator>(ring).value, 1);
     expect(find.text('100%'), findsOneWidget);
   });
 
@@ -84,7 +83,7 @@ void main() {
     addTearDown(controller.easyRefreshController.dispose);
     await tester.pumpWidget(MaterialApp(
       localizationsDelegates: const [
-        modern.GlobalMaterialLocalizations.delegate
+        GlobalMaterialLocalizations.delegate
       ],
       home: Scaffold(
           body: PageGridView(
@@ -96,7 +95,7 @@ void main() {
       )),
     ));
     await tester.pump();
-    final indicator = find.byType(modern.LoadingIndicator);
+    final indicator = find.byType(LoadingIndicator);
     expect(indicator, findsOneWidget);
     expect(
         tester.getCenter(indicator), tester.getCenter(find.byType(Scaffold)));
@@ -116,7 +115,7 @@ void main() {
       addTearDown(() => tester.binding.setSurfaceSize(null));
       await tester.pumpWidget(MaterialApp(
         localizationsDelegates: const [
-          modern.GlobalMaterialLocalizations.delegate
+          GlobalMaterialLocalizations.delegate
         ],
         theme: size.width == 320 ? ThemeData.dark() : ThemeData.light(),
         home: Scaffold(
@@ -139,7 +138,7 @@ void main() {
     )));
     await tester.pumpAndSettle();
     expect(find.text('加载中'), findsOneWidget);
-    expect(find.byType(modern.LoadingIndicator), findsNothing);
+    expect(find.byType(LoadingIndicator), findsNothing);
   });
   testWidgets('loaded grids stop the hidden loading animation', (tester) async {
     final controller = BasePageController<int>();

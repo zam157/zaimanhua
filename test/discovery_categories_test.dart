@@ -1,7 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart' as modern;
 import 'package:zai_x/models/comic/category_item_model.dart';
 import 'package:zai_x/models/novel/category_model.dart';
 import 'package:zai_x/modules/comic/home/category/comic_category_controller.dart';
@@ -56,7 +55,7 @@ void main() {
         tester.view.physicalSize = Size(width, 950);
         await tester.pumpWidget(MaterialApp(
             localizationsDelegates: const [
-              modern.GlobalMaterialLocalizations.delegate
+              GlobalMaterialLocalizations.delegate
             ],
             home: Scaffold(
                 body: MediaQuery(

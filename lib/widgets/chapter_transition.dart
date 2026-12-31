@@ -1,6 +1,5 @@
 import 'package:easy_refresh/easy_refresh.dart';
-import 'package:flutter/material.dart';
-import 'package:material_ui/material_ui.dart' as modern;
+import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/app/app_constant.dart';
 import 'package:zai_x/app/i18n.dart';
 import 'package:zai_x/app/material_region.dart';
@@ -131,7 +130,7 @@ class ChapterIndicator extends StatelessWidget {
             scale: reduced ? 1 : .55 + .45 * p,
             child: MaterialRegion(
                 transparent: true,
-                child: modern.LoadingIndicator.contained(
+                child: LoadingIndicator.contained(
                   value: loading && !reduced ? null : p,
                   semanticsLabel: next ? '下一章'.i18n : '上一章'.i18n,
                 )),
@@ -171,7 +170,7 @@ class _ChapterPullState extends State<ChapterPull> {
   Widget build(BuildContext context) {
     final reduced =
         widget.reduceMotion || MediaQuery.disableAnimationsOf(context);
-    final spring = reduced ? null : modern.Springs.expressiveFastSpatial;
+    final spring = reduced ? null : Springs.expressiveFastSpatial;
     return Stack(fit: StackFit.expand, children: [
       EasyRefresh(
         header: ListenerHeader(

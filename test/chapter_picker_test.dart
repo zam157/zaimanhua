@@ -1,7 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart' as modern;
 import 'package:zai_x/app/app_style.dart';
 import 'package:zai_x/models/comic/detail_info.dart';
 import 'package:zai_x/models/novel/novel_detail_model.dart';
@@ -99,7 +98,7 @@ void main() {
         await tester.pumpWidget(MaterialApp(
             theme: width >= 840 ? AppStyle.darkTheme : AppStyle.lightTheme,
             localizationsDelegates: const [
-              modern.GlobalMaterialLocalizations.delegate
+              GlobalMaterialLocalizations.delegate
             ],
             builder: (context, widget) => MediaQuery(
                 data: MediaQuery.of(context).copyWith(
@@ -133,7 +132,7 @@ void main() {
       expect(find.text('下载 (0)'), findsOneWidget);
       final novel = _Novel();
       await show(ChapterPicker(controller: novel, novel: true));
-      await tester.tap(find.byType(modern.Checkbox).first);
+      await tester.tap(find.byType(Checkbox).first);
       await tester.pumpAndSettle();
       expect(find.text('下载 (3)'), findsOneWidget);
       await tester.tap(find.text('第1卷'));

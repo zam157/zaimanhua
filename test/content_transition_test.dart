@@ -5,11 +5,10 @@ import 'package:zai_x/widgets/reader_controls.dart';
 import 'package:flutter/services.dart';
 import 'package:zai_x/routes/predictive_back.dart';
 import 'package:zai_x/routes/keyboard_back.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:hive/hive.dart';
-import 'package:material_ui/material_ui.dart' as modern;
 import 'package:zai_x/app/material_region.dart';
 import 'package:zai_x/modules/common/test_subroute_page.dart';
 import 'package:zai_x/modules/index/index_controller.dart';
@@ -51,7 +50,7 @@ void main() {
       navigatorObservers: [root],
       defaultTransition: ink ? Transition.noTransition : Transition.cupertino,
       localizationsDelegates: const [
-        modern.GlobalMaterialLocalizations.delegate
+        GlobalMaterialLocalizations.delegate
       ],
       builder: (_, child) => KeyboardBack(
           root: root,
@@ -310,7 +309,7 @@ void main() {
               progress: const SizedBox(height: 40),
             ))));
     await tester.pumpAndSettle();
-    final header = find.byType(modern.AppBar);
+    final header = find.byType(AppBar);
     final y = tester.getTopLeft(header).dy;
     await gesture(tester, 'startBackGesture');
     await gesture(tester, 'updateBackGestureProgress', .5);
@@ -370,9 +369,9 @@ void main() {
     expect(editing.value, isTrue);
     await gesture(tester, 'startBackGesture');
     await gesture(tester, 'updateBackGestureProgress', .6);
-    modern.showDialog<void>(
+    showDialog<void>(
         context: context,
-        builder: (_) => const modern.AlertDialog(title: Text('alert')));
+        builder: (_) => const AlertDialog(title: Text('alert')));
     await tester.pumpAndSettle();
     await gesture(tester, 'commitBackGesture');
     await tester.pumpAndSettle();
@@ -437,10 +436,10 @@ void main() {
     AppNavigator.toContentPage(RoutePath.kTestSubRoute);
     await tester.pumpAndSettle();
     final context = tester.element(find.byType(TestSubRoutePage));
-    final result = modern.showMenu<int>(
+    final result = showMenu<int>(
       context: context,
       position: const RelativeRect.fromLTRB(8, 90, 8, 100),
-      items: const [modern.PopupMenuItem(value: 1, child: Text('filter'))],
+      items: const [PopupMenuItem(value: 1, child: Text('filter'))],
     );
     await tester.pumpAndSettle();
     final menu = ModalRoute.of(tester.element(find.text('filter')))!;

@@ -1,10 +1,9 @@
 import 'dart:ui' as ui;
 
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart' as modern;
 import 'package:zai_x/widgets/reader_icon_button.dart';
 
 void main() {
@@ -16,20 +15,20 @@ void main() {
     await mouse.addPointer(location: Offset.zero);
     addTearDown(mouse.removePointer);
     for (final density in [
-      modern.VisualDensity.compact,
-      modern.VisualDensity.standard
+      VisualDensity.compact,
+      VisualDensity.standard
     ]) {
       await tester.pumpWidget(MaterialApp(
         localizationsDelegates: const [
-          modern.GlobalMaterialLocalizations.delegate
+          GlobalMaterialLocalizations.delegate
         ],
         home: Center(
           child: RepaintBoundary(
             key: key,
-            child: modern.Theme(
-                data: modern.ThemeData(
+            child: Theme(
+                data: ThemeData(
                     hoverColor: Colors.white, visualDensity: density),
-                child: modern.Material(
+                child: Material(
                   color: Colors.black,
                   child: SizedBox(
                     width: 100,

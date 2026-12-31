@@ -8,7 +8,7 @@
 
 从仓库根目录执行。发布 CI 使用 Flutter **3.50.4**（Dart 3.14.4）。Android 用 JDK 21 运行 Gradle 9.5.0，AGP 9.3.1 和 Kotlin 2.4.20 的编译目标仍为 JVM 17。发布工作流通过 `flutter pub get --enforce-lockfile` 校验依赖，升级时同步提交 `pubspec.lock` 和各工作流的 Flutter 版本。
 
-AGP 9 暂时保留 `android.builtInKotlin=false` 和 `android.newDsl=false`。迁移前先确认 `image_gallery_saver_plus` 等插件支持内置 Kotlin 和新版 Android DSL。Hive 代码生成器仍约束 analyzer 版本，升级生成工具时需验证旧数据兼容性。
+Android 使用 AGP 9 内置 Kotlin 和新版 DSL，应用模块不再应用 Kotlin Android 插件。新增原生插件后请实际构建 ARM64 Debug 包。移动端相册保存使用 gal，桌面端继续使用文件选择器。
 
 ```powershell
 flutter --version
@@ -92,7 +92,7 @@ flutter run -d <设备ID>
 | --- | --- |
 | 界面文案 | [i18n.dart](../lib/app/i18n.dart) 在运行时简转繁。使用 `opencc-python-reimplemented` 后运行 `python tools/i18n/gen_dict.py` 生成 `lib/app/i18n_dict.g.dart`。合并上游时见 [README 的开发说明](../README.md#开发)。 |
 | 索引搜索字表、漫画分类标签 | `python tools/i18n/gen_t2s.py` 生成 `lib/app/t2s_chars.g.dart`，`python tools/tags/fetch_tags.py` 从官方接口生成 `lib/models/comic/comic_tag_table.g.dart`。标签脚本会访问上游，修改标签规则时再运行。 |
-| Hive adapter | 源文件与生成文件同在 [lib/models/db/](../lib/models/db/)。变更带注解的模型后用 `dart run build_runner build` 生成，检查 `typeId`、字段编号及旧数据的缺省行为。 |
+| Hive adapter | [模型和手写适配器](../lib/models/db/) 同步维护。固定 typeId 和字段编号，新增字段时为旧记录提供缺省值。运行 [旧版数据兼容测试](../test/hive_compatibility_test.dart)，保留旧版样本。 |
 | Protobuf | 协议源在 [assets/proto/](../assets/proto/)，生成物在 [lib/models/proto/](../lib/models/proto/)。生成工具版本见 [路线图](ROADMAP.md)，协议改动需运行 [proto_wire_decode_test.dart](../test/proto_wire_decode_test.dart)。 |
 | 本地漫画索引 | [comic_index 构建工具](../tools/comic_index/build_comic_index.dart) 生成 `assets/comic_index/` 的快照格式。增量、全量命令及文件格式见 [索引说明](comic-index.md)。全量重建会大量请求上游。 |
 | AI 服务 | 仓库外的 JSON 使用 `baseUrl`、`apiKey`、`model`，端点须为 HTTPS，兼容 `/chat/completions`。通过 `dart run tools/ai/make_ai_defines.dart --in <配置.json> --out <ai_defines.json>` 生成构建配置，运行或构建时传 `--dart-define-from-file=<ai_defines.json>`。混淆值可从安装包还原，服务端负责实际用量限制。 |

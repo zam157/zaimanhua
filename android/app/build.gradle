@@ -1,6 +1,5 @@
 plugins {
     id "com.android.application"
-    id "org.jetbrains.kotlin.android"
     id "dev.flutter.flutter-gradle-plugin"
 }
 
@@ -17,7 +16,6 @@ def hasReleaseKeystore =
 
 android {
     namespace "io.github.zam157.zaix"
-    // permission_handler_android 14 需要編譯在 SDK 37（Android 17）上；compileSdk 向後相容
     compileSdk 37
     ndkVersion flutter.ndkVersion
 
@@ -26,10 +24,6 @@ android {
         coreLibraryDesugaringEnabled true
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
-    }
-
-    sourceSets {
-        main.java.srcDirs += 'src/main/kotlin'
     }
 
     defaultConfig {

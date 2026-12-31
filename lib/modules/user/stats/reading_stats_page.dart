@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart' as host;
 import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/app/material_region.dart';
 import 'package:zai_x/widgets/page_app_bar.dart';
@@ -16,7 +15,7 @@ class ReadingStatsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return host.Scaffold(
+    return Scaffold(
         appBar: PageAppBar(
           title: "阅读统计".i18n,
           actions: [

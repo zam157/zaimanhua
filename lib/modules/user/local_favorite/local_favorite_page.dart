@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/modules/user/local_favorite/local_favorite_controller.dart';
 import 'package:zai_x/routes/app_navigator.dart';
 import 'package:get/get.dart';

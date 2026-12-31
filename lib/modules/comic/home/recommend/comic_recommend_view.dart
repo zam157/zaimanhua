@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/app/app_style.dart';
 import 'package:zai_x/models/comic/recommend_model.dart';
 import 'package:zai_x/modules/comic/home/recommend/comic_recommend_controller.dart';

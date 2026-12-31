@@ -1,7 +1,6 @@
 import 'package:zai_x/app/app_scroll_behavior.dart';
 import 'dart:io';
-import 'package:material_ui/material_ui.dart' as modern;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:zai_x/modules/hitomi/hitomi_grid.dart';
@@ -42,7 +41,7 @@ void main() {
     await tester.pumpWidget(MaterialApp(
         scrollBehavior: const AppScrollBehavior(),
         localizationsDelegates: const [
-          modern.GlobalMaterialLocalizations.delegate
+          GlobalMaterialLocalizations.delegate
         ],
         home: HitomiPage(
             source: source,
@@ -81,7 +80,7 @@ void main() {
     await tester.pumpWidget(MaterialApp(
         scrollBehavior: const AppScrollBehavior(),
         localizationsDelegates: const [
-          modern.GlobalMaterialLocalizations.delegate
+          GlobalMaterialLocalizations.delegate
         ],
         home: HitomiPage(
             source: source,

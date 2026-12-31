@@ -1,5 +1,5 @@
 import 'package:zai_x/routes/predictive_back.dart';
-import 'package:flutter/material.dart' as host;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/app/i18n.dart';
 import 'package:zai_x/app/material_region.dart';
@@ -18,7 +18,7 @@ class OfflineBook extends StatelessWidget {
   final Widget actions;
 
   @override
-  Widget build(BuildContext context) => host.Scaffold(
+  Widget build(BuildContext context) => Scaffold(
         appBar: PageAppBar(title: title),
         body: MaterialRegion(
             child: Center(

@@ -1,6 +1,6 @@
 import 'package:easy_refresh/easy_refresh.dart';
 import 'package:zai_x/widgets/app_refresh.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/app/controller/base_controller.dart';
 import 'package:zai_x/widgets/status/app_empty_widget.dart';
 import 'package:zai_x/widgets/status/app_error_widget.dart';

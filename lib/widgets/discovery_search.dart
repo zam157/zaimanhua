@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart' as host;
 import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/app/i18n.dart';
 import 'package:zai_x/app/material_region.dart';
@@ -12,7 +11,7 @@ class DiscoverySearch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return host.Scaffold(
+    return Scaffold(
         body: MaterialRegion(
             child: SafeArea(
                 bottom: false,

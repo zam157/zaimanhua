@@ -1,7 +1,6 @@
 import 'package:zai_x/app/app_scroll_behavior.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart' as modern;
 import 'package:zai_x/widgets/app_navigation.dart';
 import 'package:zai_x/widgets/ai_search_view.dart';
 import 'package:zai_x/widgets/discovery_search.dart';
@@ -11,7 +10,7 @@ import 'package:zai_x/widgets/tab_appbar.dart';
 Widget _app(Widget home) => MaterialApp(
       scrollBehavior: const AppScrollBehavior(),
       localizationsDelegates: const [
-        modern.GlobalMaterialLocalizations.delegate
+        GlobalMaterialLocalizations.delegate
       ],
       home: home,
     );
@@ -25,7 +24,7 @@ void main() {
         scrollBehavior: const AppScrollBehavior(),
         theme: wide ? ThemeData.dark() : ThemeData.light(),
         localizationsDelegates: const [
-          modern.GlobalMaterialLocalizations.delegate
+          GlobalMaterialLocalizations.delegate
         ],
         home: MediaQuery(
           data: MediaQueryData(textScaler: TextScaler.linear(wide ? 1 : 1.8)),
@@ -51,7 +50,7 @@ void main() {
           ),
         ),
       ));
-      final button = find.byType(modern.FilledButton);
+      final button = find.byType(FilledButton);
       expect(tester.getCenter(button).dx,
           tester.getCenter(find.byType(DiscoverySearch)).dx);
       await tester.tap(find.text('展开全部 12 部'));
@@ -93,9 +92,9 @@ void main() {
             ]),
           ))));
       await tester.pumpAndSettle();
-      expect(find.byType(wide ? modern.NavigationRail : modern.NavigationBar),
+      expect(find.byType(wide ? NavigationRail : NavigationBar),
           findsOneWidget);
-      final toolbar = find.byType(modern.AppBar);
+      final toolbar = find.byType(AppBar);
       final tabRow = find.byType(TabBar);
       expect(tester.getCenter(find.byIcon(Icons.search)).dy,
           lessThan(tester.getTopLeft(tabRow).dy));
@@ -219,7 +218,7 @@ void main() {
     await tester.pump();
     expect(submitted, '测试');
     await tester.tap(find.descendant(
-        of: find.byType(modern.SearchBar), matching: find.byIcon(Icons.close)));
+        of: find.byType(SearchBar), matching: find.byIcon(Icons.close)));
     await tester.pump();
     expect(input.text, isEmpty);
     expect(changed, isEmpty);

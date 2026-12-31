@@ -1,5 +1,5 @@
 import 'package:zai_x/widgets/book_list_view.dart';
-import 'package:flutter/material.dart' as host;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/app/material_region.dart';
 import 'package:zai_x/widgets/page_app_bar.dart';
@@ -23,7 +23,7 @@ class ComicAuthorDetailPage extends StatelessWidget {
         );
 
   @override
-  Widget build(BuildContext context) => host.Scaffold(
+  Widget build(BuildContext context) => Scaffold(
       appBar: PageAppBar(title: '作者'.i18n),
       body: MaterialRegion(child: Obx(() {
         if (controller.pageLoadding.value) return const AppLoaddingWidget();

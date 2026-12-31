@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart' as host;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -19,7 +18,7 @@ Future<void> _submit(WidgetTester tester, String command) async {
 
 void main() {
   var unlocks = 0;
-  Widget screen() => host.MaterialApp(
+  Widget screen() => MaterialApp(
         localizationsDelegates: const [GlobalMaterialLocalizations.delegate],
         home: Scaffold(
           body: AuthorUnlock(onUnlock: () async {

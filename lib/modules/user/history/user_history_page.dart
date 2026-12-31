@@ -1,5 +1,5 @@
 import 'package:zai_x/widgets/tab_appbar.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/modules/user/history/comic/comic_history_view.dart';
 import 'package:zai_x/modules/user/history/novel/novel_history_view.dart';
 import 'package:zai_x/modules/user/history/user_history_controller.dart';

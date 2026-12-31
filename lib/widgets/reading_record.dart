@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart' as host;
 import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/app/material_region.dart';
 import 'package:zai_x/widgets/net_image.dart';
@@ -65,7 +64,7 @@ class OfflineRows extends StatelessWidget {
   const OfflineRows(
       {super.key, required this.count, required this.itemBuilder});
   final int count;
-  final host.IndexedWidgetBuilder itemBuilder;
+  final IndexedWidgetBuilder itemBuilder;
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
         final columns = BookListView.columnsFor(context, box.maxWidth);

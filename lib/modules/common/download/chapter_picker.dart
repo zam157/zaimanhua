@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart' as host;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
@@ -19,7 +18,7 @@ class ChapterPicker<V, C> extends StatelessWidget {
   final Widget Function(V volume)? sort;
 
   @override
-  Widget build(BuildContext context) => host.Scaffold(
+  Widget build(BuildContext context) => Scaffold(
         appBar: PageAppBar(
           title: '选择下载章节'.i18n,
           actions: [

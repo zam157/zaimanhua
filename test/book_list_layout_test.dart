@@ -5,8 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:extended_image/extended_image.dart';
 import 'package:zai_x/widgets/net_image.dart';
 import 'package:zai_x/app/app_style.dart';
-import 'package:flutter/material.dart';
-import 'package:material_ui/material_ui.dart' as modern;
+import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/widgets/discovery_search.dart';
 import 'package:zai_x/widgets/discovery_list.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -186,7 +185,7 @@ void main() {
       tester.view.physicalSize = Size(width, 800);
       await tester.pumpWidget(MaterialApp(
           localizationsDelegates: const [
-            modern.GlobalMaterialLocalizations.delegate
+            GlobalMaterialLocalizations.delegate
           ],
           home: DiscoverySearch(
               field: const SizedBox(height: 56),
@@ -275,7 +274,7 @@ void main() {
         await tester.pumpWidget(MaterialApp(
             theme: width == 2476 ? ThemeData.dark() : ThemeData.light(),
             localizationsDelegates: const [
-              modern.GlobalMaterialLocalizations.delegate
+              GlobalMaterialLocalizations.delegate
             ],
             home: Scaffold(
                 body: MediaQuery(

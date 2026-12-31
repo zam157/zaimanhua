@@ -1,10 +1,9 @@
 import 'dart:async';
 
 import 'package:easy_refresh/easy_refresh.dart';
-import 'package:material_ui/material_ui.dart' as modern;
 import 'package:zai_x/widgets/app_refresh.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zai_x/app/app_scroll_behavior.dart';
 import 'package:zai_x/app/app_style.dart';
@@ -60,12 +59,12 @@ void main() {
     await tester.pumpAndSettle(const Duration(milliseconds: 16),
         EnginePhase.sendSemanticsUpdate, const Duration(seconds: 4));
     expect(calls, 1);
-    expect(find.byType(modern.LoadingIndicator), findsNothing);
+    expect(find.byType(LoadingIndicator), findsNothing);
     controller.callRefresh();
     await tester.pumpAndSettle(const Duration(milliseconds: 16),
         EnginePhase.sendSemanticsUpdate, const Duration(seconds: 4));
     expect(calls, 2);
-    expect(find.byType(modern.LoadingIndicator), findsNothing);
+    expect(find.byType(LoadingIndicator), findsNothing);
   });
   testWidgets(
       'Android grids follow the finger at the end and settle without edge decoration',
@@ -140,9 +139,9 @@ void main() {
     await gesture.moveBy(const Offset(0, 30));
     await gesture.moveBy(const Offset(0, 40));
     await tester.pump();
-    final indicator = find.byType(modern.LoadingIndicator);
+    final indicator = find.byType(LoadingIndicator);
     expect(
-        modern.Theme.of(tester.element(indicator)).brightness, Brightness.dark);
+        Theme.of(tester.element(indicator)).brightness, Brightness.dark);
     await gesture.up();
     await tester.pumpAndSettle();
     expect(refreshes, 0);
@@ -152,7 +151,7 @@ void main() {
   testWidgets('EasyRefresh still owns the refresh and load gestures',
       (tester) async {
     final pending = Completer<void>();
-    final indicator = find.byType(modern.LoadingIndicator);
+    final indicator = find.byType(LoadingIndicator);
     var refreshes = 0, loads = 0;
     final controller = ScrollController();
     addTearDown(controller.dispose);
@@ -174,13 +173,13 @@ void main() {
     await drag.moveBy(const Offset(0, 30));
     await drag.moveBy(const Offset(0, 60));
     await tester.pump();
-    expect(tester.widget<modern.LoadingIndicator>(indicator).value,
+    expect(tester.widget<LoadingIndicator>(indicator).value,
         allOf(greaterThan(0), lessThan(1)));
     expect(tester.getSize(indicator), const Size.square(48));
     expect(refreshes, 0);
     await drag.moveBy(const Offset(0, 360));
     await tester.pump();
-    expect(tester.widget<modern.LoadingIndicator>(indicator).value, 1);
+    expect(tester.widget<LoadingIndicator>(indicator).value, 1);
     expect(controller.offset, lessThan(-80));
     expect(tester.getCenter(indicator).dy,
         closeTo(32 - controller.offset / 3, .1));
@@ -188,7 +187,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     await tester.pump();
-    expect(tester.widget<modern.LoadingIndicator>(indicator).value, isNull);
+    expect(tester.widget<LoadingIndicator>(indicator).value, isNull);
     expect(controller.offset, closeTo(0, .1));
     expect(tester.getCenter(indicator).dy, closeTo(32, .1));
     pending.complete();

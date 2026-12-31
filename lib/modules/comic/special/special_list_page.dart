@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
 import 'package:zai_x/app/app_style.dart';
 import 'package:zai_x/app/i18n.dart';
@@ -7,7 +7,6 @@ import 'package:zai_x/modules/comic/special/special_list_controller.dart';
 import 'package:zai_x/widgets/net_image.dart';
 import 'package:zai_x/widgets/page_app_bar.dart';
 import 'package:zai_x/widgets/page_grid_view.dart';
-import 'package:material_ui/material_ui.dart' as modern;
 import 'package:zai_x/app/material_region.dart';
 
 /// 专题合集：横幅卡片，手机一栏，折叠机与平板依宽度增加栏数
@@ -52,12 +51,12 @@ class SpecialListPage extends StatelessWidget {
   }
 
   Widget _buildItem(BuildContext context, ComicTopic item) {
-    final theme = modern.Theme.of(context);
-    return modern.Card.filled(
+    final theme = Theme.of(context);
+    return Card.filled(
         margin: EdgeInsets.zero,
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        child: modern.InkWell(
+        child: InkWell(
             onTap: () => controller.open(item),
             child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,

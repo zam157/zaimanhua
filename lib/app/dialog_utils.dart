@@ -5,7 +5,7 @@ import 'package:zai_x/app/app_scroll_behavior.dart';
 import 'package:flutter/services.dart';
 import 'package:zai_x/app/app_style.dart';
 
-import 'package:flutter/material.dart' as host;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/app/material_region.dart';
 import 'package:zai_x/app/utils.dart';
@@ -207,7 +207,7 @@ class DialogUtils {
     var index = initIndex.obs;
     final pageController = PageController(initialPage: index.value);
     Get.dialog(
-      host.Scaffold(
+      Scaffold(
         backgroundColor: Colors.black87,
         body: MaterialRegion(
             transparent: true,

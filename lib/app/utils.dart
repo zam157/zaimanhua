@@ -9,11 +9,9 @@ import 'package:zai_x/app/log.dart';
 import 'package:zai_x/requests/common_request.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
-import 'package:image_gallery_saver_plus/image_gallery_saver_plus.dart';
+import 'package:gal/gal.dart';
 import 'package:intl/intl.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:permission_handler/permission_handler.dart';
 import 'package:pub_semver/pub_semver.dart';
 // ignore: depend_on_referenced_packages
 import 'package:path/path.dart' as p;
@@ -111,30 +109,8 @@ class Utils {
     return dateTimeFormatWithYear.format(dt);
   }
 
-  /// 检查相册权限
-  static Future<bool> checkPhotoPermission() async {
-    try {
-      var status = await Permission.photos.status;
-      if (status == PermissionStatus.granted) {
-        return true;
-      }
-      status = await Permission.photos.request();
-      if (status.isGranted) {
-        return true;
-      } else {
-        SmartDialog.showToast("请授予相册权限".i18n);
-        return false;
-      }
-    } catch (e) {
-      return false;
-    }
-  }
-
   /// 保存图片
   static void saveImage(String url) async {
-    if (Platform.isIOS && !await Utils.checkPhotoPermission()) {
-      return;
-    }
     try {
       Uint8List? data;
       if (url.startsWith("http")) {
@@ -151,17 +127,16 @@ class Utils {
       if (Platform.isMacOS || Platform.isWindows || Platform.isLinux) {
         saveImageDetktop(p.basename(url), data);
       } else {
-        var cacheDir = await getTemporaryDirectory();
-        var file = File(p.join(cacheDir.path, p.basename(url)));
-        await file.writeAsBytes(data);
-        final result = await ImageGallerySaverPlus.saveFile(
-          file.path,
-          name: p.basename(url),
-          isReturnPathOfIOS: true,
+        await Gal.putImageBytes(
+          data,
+          name: p.basenameWithoutExtension(Uri.parse(url).path),
         );
-        Log.d(result.toString());
         SmartDialog.showToast("保存成功".i18n);
       }
+    } on GalException catch (e) {
+      SmartDialog.showToast(e.type == GalExceptionType.permissionDenied
+          ? "请授予相册权限".i18n
+          : "保存失败".i18n);
     } catch (e) {
       SmartDialog.showToast("保存失败".i18n);
     }
@@ -169,8 +144,9 @@ class Utils {
 
   /// 保存图片-桌面平台
   static void saveImageDetktop(String fileName, Uint8List list) async {
-    final FileSaveLocation? location =
-        await getSaveLocation(suggestedName: fileName);
+    final FileSaveLocation? location = await getSaveLocation(
+      suggestedName: fileName,
+    );
     if (location == null) {
       return;
     }
@@ -187,55 +163,56 @@ class Utils {
       useSafeArea: true,
       constraints: const BoxConstraints(maxWidth: 560),
       builder: (context) => SafeArea(
-          top: false,
-          child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  ListTile(
-                    leading: const Icon(Icons.copy),
-                    title: Text("复制链接".i18n),
-                    onTap: () {
-                      Navigator.pop(context);
-                      Utils.copyText(url);
-                    },
-                  ),
-                  Visibility(
-                    visible: content.isNotEmpty,
-                    child: ListTile(
-                      leading: const Icon(Icons.copy),
-                      title: Text("复制标题与链接".i18n),
-                      onTap: () {
-                        Navigator.pop(context);
-                        Utils.copyText("$content\n$url");
-                      },
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.copy),
+                title: Text("复制链接".i18n),
+                onTap: () {
+                  Navigator.pop(context);
+                  Utils.copyText(url);
+                },
+              ),
+              Visibility(
+                visible: content.isNotEmpty,
+                child: ListTile(
+                  leading: const Icon(Icons.copy),
+                  title: Text("复制标题与链接".i18n),
+                  onTap: () {
+                    Navigator.pop(context);
+                    Utils.copyText("$content\n$url");
+                  },
+                ),
+              ),
+              ListTile(
+                leading: const Icon(Icons.public),
+                title: Text("浏览器打开".i18n),
+                onTap: () {
+                  Navigator.pop(context);
+                  launchUrlString(url, mode: LaunchMode.externalApplication);
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.share),
+                title: Text("系统分享".i18n),
+                onTap: () {
+                  Navigator.pop(context);
+                  SharePlus.instance.share(
+                    ShareParams(
+                      text: content.isEmpty ? url : "$content\n$url",
+                      sharePositionOrigin: sharePositionOrigin(),
                     ),
-                  ),
-                  ListTile(
-                    leading: const Icon(Icons.public),
-                    title: Text("浏览器打开".i18n),
-                    onTap: () {
-                      Navigator.pop(context);
-                      launchUrlString(url,
-                          mode: LaunchMode.externalApplication);
-                    },
-                  ),
-                  ListTile(
-                    leading: const Icon(Icons.share),
-                    title: Text("系统分享".i18n),
-                    onTap: () {
-                      Navigator.pop(context);
-                      SharePlus.instance.share(
-                        ShareParams(
-                          text: content.isEmpty ? url : "$content\n$url",
-                          sharePositionOrigin: sharePositionOrigin(),
-                        ),
-                      );
-                    },
-                  ),
-                ],
-              ))),
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -245,20 +222,27 @@ class Utils {
       CommonRequest request = CommonRequest();
       var versionInfo = await request.checkUpdate();
       if (hasStableUpdate(packageInfo.version, versionInfo.version)) {
-        if (await DialogUtils.showAlertDialog(versionInfo.versionDesc,
-            title: "发现新版本 ${versionInfo.version}".i18n,
-            confirm: "前往 GitHub 下载".i18n)) {
+        if (await DialogUtils.showAlertDialog(
+          versionInfo.versionDesc,
+          title: "发现新版本 ${versionInfo.version}".i18n,
+          confirm: "前往 GitHub 下载".i18n,
+        )) {
           final url = versionInfo.releaseUrl;
           try {
-            if (await launchUrlString(url,
-                mode: LaunchMode.externalApplication)) {
+            if (await launchUrlString(
+              url,
+              mode: LaunchMode.externalApplication,
+            )) {
               return;
             }
           } catch (e) {
             Log.logPrint(e);
           }
-          await DialogUtils.showMessageDialog(url,
-              title: '无法打开浏览器，请复制链接'.i18n, selectable: true);
+          await DialogUtils.showMessageDialog(
+            url,
+            title: '无法打开浏览器，请复制链接'.i18n,
+            selectable: true,
+          );
         }
       } else {
         if (showMsg) {

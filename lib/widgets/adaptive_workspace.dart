@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Keep both trees mounted when a foldable changes size or a detail opens.
 class AdaptiveWorkspace extends StatelessWidget {

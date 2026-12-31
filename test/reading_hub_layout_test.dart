@@ -1,10 +1,9 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:hive/hive.dart';
-import 'package:material_ui/material_ui.dart' as modern;
 import 'package:zai_x/app/material_region.dart';
 import 'package:zai_x/models/db/novel_history.dart';
 import 'package:zai_x/modules/user/local_history/local_history_page.dart';
@@ -138,7 +137,7 @@ void main() {
     });
     await tester.pumpWidget(GetMaterialApp(
       localizationsDelegates: const [
-        modern.GlobalMaterialLocalizations.delegate
+        GlobalMaterialLocalizations.delegate
       ],
       builder: (_, child) => MaterialUiTheme(child: child!),
       home: const LocalHistoryPage(primary: true),

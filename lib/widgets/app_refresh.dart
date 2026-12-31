@@ -2,8 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:easy_refresh/easy_refresh.dart';
-import 'package:flutter/material.dart';
-import 'package:material_ui/material_ui.dart' as modern;
+import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/app/material_region.dart';
 
 /// EasyRefresh handles release, programmatic refresh and pagination. The
@@ -77,7 +76,7 @@ class _AppRefreshState extends State<AppRefresh> {
         // A cached result may finish before the first frame. In that case
         // AnimatedOpacity starts at zero and never sends an onEnd callback.
         if (!reduced) {
-          await Future<void>.delayed(modern.Durations.short2);
+          await Future<void>.delayed(Durations.short2);
         }
         if (mounted) _phase.value = _Phase.idle;
       }
@@ -108,7 +107,7 @@ class _AppRefreshState extends State<AppRefresh> {
             safeArea: false,
             clamping: false,
             triggerWhenReleaseNoWait: true,
-            spring: reduced ? null : modern.Springs.expressiveFastSpatial,
+            spring: reduced ? null : Springs.expressiveFastSpatial,
           ),
           footer: widget.footer,
           onLoad: widget.onLoad == null ? null : _load,
@@ -146,7 +145,7 @@ class _AppRefreshState extends State<AppRefresh> {
     return Transform.translate(
       offset: Offset(0, 8 + distance / 3),
       child: AnimatedOpacity(
-        duration: pulling || reduced ? Duration.zero : modern.Durations.short2,
+        duration: pulling || reduced ? Duration.zero : Durations.short2,
         opacity: opacity,
         child: Transform.scale(
           scale: scale,
@@ -154,7 +153,7 @@ class _AppRefreshState extends State<AppRefresh> {
             angle: reduced ? 0 : -math.max(progress - 1, 0) * math.pi,
             child: MaterialRegion(
               transparent: true,
-              child: modern.LoadingIndicator.contained(
+              child: LoadingIndicator.contained(
                 value:
                     pulling ? progress.clamp(0.0, 1.0) : (reduced ? 1.0 : null),
                 semanticsLabel: MaterialLocalizations.of(context)

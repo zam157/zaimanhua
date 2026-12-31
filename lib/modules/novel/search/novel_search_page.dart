@@ -1,5 +1,5 @@
 import 'package:zai_x/routes/predictive_back.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/models/novel/search_model.dart';
 import 'package:zai_x/modules/novel/search/novel_search_controller.dart';
 import 'package:zai_x/routes/app_navigator.dart';

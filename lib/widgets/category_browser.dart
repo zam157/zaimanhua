@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart' as host;
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/app/i18n.dart';
@@ -16,7 +15,7 @@ class CategoryBrowser extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => host.Scaffold(
+  Widget build(BuildContext context) => Scaffold(
         appBar: PreferredSize(
             preferredSize: const Size.fromHeight(PageAppBar.toolbarHeight),
             child: Obx(() => PageAppBar(title: title(), actions: [
@@ -25,7 +24,7 @@ class CategoryBrowser extends StatelessWidget {
                           tooltip: '筛选'.i18n,
                           icon: const Icon(Icons.filter_list_rounded),
                           onPressed: () =>
-                              host.Scaffold.of(context).openEndDrawer()))
+                              Scaffold.of(context).openEndDrawer()))
                 ]))),
         endDrawer: MaterialRegion(
             transparent: true,

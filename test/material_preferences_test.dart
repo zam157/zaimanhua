@@ -1,10 +1,9 @@
 import 'activity_preview.dart';
 import 'package:zai_x/app/app_style.dart';
 import 'package:zai_x/app/app_scroll_behavior.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart' as modern;
 import 'package:zai_x/modules/user/login/user_login_dialog.dart';
 import 'package:zai_x/modules/user/settings/settings_controller.dart';
 import 'package:zai_x/modules/user/settings/settings_page.dart';
@@ -63,7 +62,7 @@ void main() {
         await tester.pumpWidget(MaterialApp(
             scrollBehavior: const AppScrollBehavior(),
             localizationsDelegates: const [
-              modern.GlobalMaterialLocalizations.delegate
+              GlobalMaterialLocalizations.delegate
             ],
             theme: width > 900 ? AppStyle.darkTheme : AppStyle.lightTheme,
             builder: (context, child) => MediaQuery(
@@ -76,16 +75,16 @@ void main() {
 
       await show(const UserLoginDialog());
       await capturePreview(tester, 'login', width);
-      final password = find.byType(modern.TextField).last;
-      expect(tester.widget<modern.TextField>(password).obscureText, isTrue);
+      final password = find.byType(TextField).last;
+      expect(tester.widget<TextField>(password).obscureText, isTrue);
       await tester.tap(find.byTooltip('显示密码'));
       await tester.pumpAndSettle();
-      expect(tester.widget<modern.TextField>(password).obscureText, isFalse);
+      expect(tester.widget<TextField>(password).obscureText, isFalse);
       tester.view.viewInsets = const FakeViewPadding(bottom: 340);
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.byType(modern.FilledButton));
+      await tester.ensureVisible(find.byType(FilledButton));
       await tester.pumpAndSettle();
-      expect(tester.getBottomRight(find.byType(modern.FilledButton)).dy,
+      expect(tester.getBottomRight(find.byType(FilledButton)).dy,
           lessThanOrEqualTo(510));
       tester.view.resetViewInsets();
       Future<void> page(int i) async {
@@ -107,7 +106,7 @@ void main() {
         await tester.ensureVisible(target);
         await tester.pumpAndSettle();
         final chip =
-            find.ancestor(of: target, matching: find.byType(modern.ChoiceChip));
+            find.ancestor(of: target, matching: find.byType(ChoiceChip));
         await tester.tap(chip.evaluate().isEmpty ? target : chip.first);
         await tester.pumpAndSettle();
       }

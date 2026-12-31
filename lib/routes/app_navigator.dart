@@ -1,7 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
-import 'package:material_ui/material_ui.dart' as modern;
+import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/modules/common/comment/add_comment_controller.dart';
 import 'package:zai_x/modules/common/comment/comment_composer.dart';
 import 'package:zai_x/app/log.dart';
@@ -332,7 +331,7 @@ class AppNavigator {
   }) {
     final controller =
         AddCommentController(objId: objId, type: type, replyItem: replyItem);
-    return modern.showModalBottomSheet<void>(
+    return showModalBottomSheet<void>(
       context: context,
       routeSettings: const RouteSettings(name: RoutePath.kCommentAdd),
       isScrollControlled: true,
@@ -365,7 +364,7 @@ class AppNavigator {
     Widget widget, {
     bool isScrollControlled = false,
   }) {
-    modern.showModalBottomSheet<void>(
+    showModalBottomSheet<void>(
       context: subNavigatorContext,
       showDragHandle: true,
       useSafeArea: true,

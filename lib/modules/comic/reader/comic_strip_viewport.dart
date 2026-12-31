@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/widgets/chapter_transition.dart';
 import 'package:zai_x/modules/comic/reader/comic_reader_pan.dart';
 import 'package:zai_x/modules/comic/reader/comic_reader_viewport.dart';

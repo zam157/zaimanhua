@@ -1,5 +1,5 @@
 import 'package:zai_x/modules/bookshelf/bookshelf_page.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/modules/comic/author_detail/author_detail_page.dart';
 import 'package:zai_x/modules/comic/category_detail/category_detail_page.dart';
 import 'package:zai_x/modules/comic/detail/comic_detail_page.dart';

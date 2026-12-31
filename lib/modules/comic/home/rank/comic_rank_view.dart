@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/widgets/discovery_list.dart';
 import 'package:zai_x/app/i18n.dart';
 import 'package:zai_x/app/utils.dart';

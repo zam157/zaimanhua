@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/widgets/discovery_list.dart';
 import 'package:zai_x/modules/novel/home/rank/novel_rank_controller.dart';
 import 'package:zai_x/routes/app_navigator.dart';

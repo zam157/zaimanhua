@@ -2,10 +2,9 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:material_ui/material_ui.dart' as modern;
 import 'package:extended_image/extended_image.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:preload_page_view/preload_page_view.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
@@ -652,7 +651,7 @@ void main() {
       await pull.moveBy(const Offset(0, 30));
       await tester.pump(const Duration(milliseconds: 16));
     }
-    final indicator = find.byType(modern.LoadingIndicator);
+    final indicator = find.byType(LoadingIndicator);
     expect(tester.getCenter(indicator).dx, closeTo(400, 1));
     expect(
         tester.renderObject(indicator).getTransformTo(null).getMaxScaleOnAxis(),

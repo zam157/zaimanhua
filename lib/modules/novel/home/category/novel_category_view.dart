@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/widgets/discovery_categories.dart';
 import 'package:zai_x/modules/novel/home/category/novel_category_controller.dart';
 import 'package:zai_x/widgets/net_image.dart';

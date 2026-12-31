@@ -1,5 +1,4 @@
-import 'package:flutter/material.dart';
-import 'package:material_ui/material_ui.dart' as modern;
+import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/widgets/page_app_bar.dart';
 
 class TabAppBar extends StatelessWidget implements PreferredSizeWidget {
@@ -38,13 +37,13 @@ class TabAppBar extends StatelessWidget implements PreferredSizeWidget {
         actions: [
           if (onSearch != null)
             if (wide)
-              modern.FilledButton.tonalIcon(
+              FilledButton.tonalIcon(
                 onPressed: onSearch,
                 icon: const Icon(Icons.search),
                 label: Text(searchLabel!),
               )
             else
-              modern.IconButton(
+              IconButton(
                 onPressed: onSearch,
                 tooltip: searchLabel,
                 icon: const Icon(Icons.search),
@@ -57,7 +56,7 @@ class TabAppBar extends StatelessWidget implements PreferredSizeWidget {
             height: _tabHeight,
             width: double.infinity,
             child: Builder(builder: (context) {
-              final colors = modern.Theme.of(context).colorScheme;
+              final colors = Theme.of(context).colorScheme;
               return TabBar(
                 controller: controller,
                 isScrollable: true,

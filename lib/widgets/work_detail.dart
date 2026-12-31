@@ -1,5 +1,5 @@
 import 'package:zai_x/widgets/app_refresh.dart';
-import 'package:flutter/material.dart' as host;
+
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/app/app_style.dart';
@@ -38,7 +38,7 @@ class WorkDetail extends StatelessWidget {
   final bool subscribed;
 
   @override
-  Widget build(BuildContext context) => host.Scaffold(
+  Widget build(BuildContext context) => Scaffold(
         appBar: PageAppBar(title: title, actions: [
           if (favorite != null) favorite!,
           IconButton(

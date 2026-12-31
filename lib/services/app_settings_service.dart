@@ -1,6 +1,6 @@
+import 'package:zai_x/app/getx_host.dart';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
 import 'package:screen_brightness/screen_brightness.dart';
 import 'package:zai_x/app/dialog_utils.dart';
 import 'package:zai_x/app/i18n.dart';
@@ -177,7 +177,7 @@ class AppSettingsService extends GetxController {
 
   void setTheme(int i) {
     themeMode.value = i;
-    var mode = ThemeMode.values[i];
+    var mode = GetxHost.modes[i];
 
     LocalStorageService.instance.setValue(LocalStorageService.kThemeMode, i);
     Get.changeThemeMode(mode);

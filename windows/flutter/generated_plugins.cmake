@@ -6,7 +6,7 @@ list(APPEND FLUTTER_PLUGIN_LIST
   battery_plus
   connectivity_plus
   file_selector_windows
-  permission_handler_windows
+  gal
   screen_brightness_windows
   url_launcher_windows
   share_plus

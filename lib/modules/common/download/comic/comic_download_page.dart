@@ -1,5 +1,5 @@
 import 'package:zai_x/widgets/tab_appbar.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/modules/common/download/comic/comic_downloaded_view.dart';
 import 'package:zai_x/modules/common/download/comic/comic_downloading_view.dart';
 import 'package:zai_x/services/comic_download_service.dart';

@@ -1,11 +1,9 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/app/upstream_license.dart';
-import 'package:material_ui/material_ui.dart' as modern;
 import 'package:flutter/services.dart';
-import 'package:zai_x/app/app_style.dart';
 import 'package:zai_x/app/material_region.dart';
 import 'package:zai_x/app/app_scroll_behavior.dart';
 import 'package:zai_x/app/i18n.dart';
@@ -23,7 +21,7 @@ import 'package:zai_x/services/novel_download_service.dart';
 import 'package:zai_x/services/novel_font_service.dart';
 import 'package:zai_x/services/reading_stats_service.dart';
 import 'package:zai_x/services/db_service.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:zai_x/app/getx_host.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:zai_x/routes/app_pages.dart';
 import 'package:zai_x/routes/keyboard_back.dart';
@@ -143,10 +141,9 @@ class DMZJApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return GetMaterialApp(
       title: '再漫画X'.i18n,
-      theme: AppStyle.lightTheme,
-      darkTheme: AppStyle.darkTheme,
-      themeMode:
-          ThemeMode.values[Get.find<AppSettingsService>().themeMode.value],
+      theme: GetxHost.light,
+      darkTheme: GetxHost.dark,
+      themeMode: GetxHost.modes[Get.find<AppSettingsService>().themeMode.value],
       initialRoute: AppPages.kIndex,
       // 内容页跑在子路由、叠在首页之上；Material 预设转场会在动画期间铺一层
       // 不透明底色，返回时就会闪一下空白。改用滑动转场避免这个填色。
@@ -154,12 +151,7 @@ class DMZJApp extends StatelessWidget {
       defaultTransition: AppSettingsService.instance.eInkMode.value
           ? Transition.noTransition
           : Transition.cupertino,
-      localizationsDelegates: const [
-        modern.GlobalMaterialLocalizations.delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
+      localizationsDelegates: GetxHost.delegates,
       // Material/Cupertino 内建文案(如「查看许可」「关闭」)跟随界面语言设置
       locale: AppI18n.useTraditional
           ? const Locale("zh", "TW")
@@ -176,16 +168,22 @@ class DMZJApp extends StatelessWidget {
             data: AppSettingsService.instance.useSystemFontSize.value
                 ? MediaQuery.of(context)
                 : MediaQuery.of(context)
-                    .copyWith(textScaler: const TextScaler.linear(1.0)),
+                      .copyWith(textScaler: const TextScaler.linear(1.0)),
             child: ScrollConfiguration(
               behavior: AppScrollBehavior(
-                  bounce: !AppSettingsService.instance.eInkMode.value),
+                bounce: !AppSettingsService.instance.eInkMode.value,
+              ),
               child: MaterialUiTheme(
+                brightness: GetxHost.brightness(context),
+                child: ScaffoldMessenger(
                   child: KeyboardBack(
-                      root: _rootObserver,
-                      child: Platform.isAndroid
-                          ? PredictiveBack(root: _rootObserver, child: child!)
-                          : child!)),
+                    root: _rootObserver,
+                    child: Platform.isAndroid
+                        ? PredictiveBack(root: _rootObserver, child: child!)
+                        : child!,
+                  ),
+                ),
+              ),
             ),
           ),
         ),

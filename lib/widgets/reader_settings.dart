@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart' as host;
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/app/app_color.dart';
@@ -11,7 +10,7 @@ import 'package:zai_x/services/app_settings_service.dart';
 import 'package:zai_x/widgets/reading_options.dart';
 
 Future<void> showReaderSettings(BuildContext context, Widget panel) =>
-    host.showModalBottomSheet<void>(
+    showModalBottomSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,

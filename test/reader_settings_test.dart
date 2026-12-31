@@ -1,7 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart' as modern;
 import 'package:zai_x/app/app_style.dart';
 import 'package:zai_x/models/comic/detail_info.dart';
 import 'package:zai_x/models/novel/novel_detail_model.dart';
@@ -94,7 +93,7 @@ void main() {
       tester.view.physicalSize = Size(width, height);
       await tester.pumpWidget(MaterialApp(
         localizationsDelegates: const [
-          modern.GlobalMaterialLocalizations.delegate
+          GlobalMaterialLocalizations.delegate
         ],
         theme: width >= 700 ? AppStyle.darkTheme : AppStyle.lightTheme,
         builder: (context, child) => MediaQuery(
@@ -122,7 +121,7 @@ void main() {
       await capturePreview(tester, 'comic-settings', width);
       await tap(find.text('总是'));
       expect(comic.dualPageMode, 2);
-      await tap(find.widgetWithText(modern.ChoiceChip, '向下'));
+      await tap(find.widgetWithText(ChoiceChip, '向下'));
       expect(find.text('双页对开'), findsNothing);
       await tap(find.text('恢复全局'));
       expect(comic.direction.value, 0);

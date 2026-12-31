@@ -1,5 +1,5 @@
 import 'package:zai_x/modules/user/comment/comment_activity_card.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/app/utils.dart';
 import 'package:zai_x/models/comment/user_comment_item.dart';
 import 'package:zai_x/modules/user/comment/user_comment_controller.dart';

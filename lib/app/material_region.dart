@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart' as legacy;
 import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/app/app_style.dart';
 
@@ -51,7 +50,7 @@ class MaterialUiTheme extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final mode = brightness ?? legacy.Theme.of(context).brightness;
+    final mode = brightness ?? Theme.of(context).brightness;
     return Theme(
       data: mode == Brightness.dark ? _dark : _light,
       child: child,
@@ -73,7 +72,7 @@ class MaterialRegion extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final host = legacy.Theme.of(context);
+    final host = Theme.of(context);
     return MaterialUiTheme(
       brightness: brightness,
       child: transparent

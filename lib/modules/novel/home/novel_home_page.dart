@@ -1,6 +1,5 @@
-import 'package:material_ui/material_ui.dart' as modern;
 import 'package:zai_x/routes/app_navigator.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/modules/novel/home/category/novel_category_view.dart';
 import 'package:zai_x/modules/novel/home/latest/novel_latest_view.dart';
 import 'package:zai_x/modules/novel/home/novel_home_controller.dart';
@@ -28,7 +27,7 @@ class NovelHomePage extends GetView<NovelHomeController> {
         searchLabel: '搜索轻小说'.i18n,
         onSearch: controller.search,
         actions: [
-          modern.IconButton(
+          IconButton(
             tooltip: '书架'.i18n,
             onPressed: () => AppNavigator.toBookshelf(type: 1),
             icon: const Icon(Icons.collections_bookmark_outlined),

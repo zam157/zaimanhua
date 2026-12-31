@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/services/app_settings_service.dart';
 import 'package:zai_x/services/app_update_service.dart';
 import 'package:zai_x/app/dialog_utils.dart';

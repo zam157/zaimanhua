@@ -1,8 +1,7 @@
 import 'activity_preview.dart';
 import 'package:zai_x/app/app_style.dart';
 import 'dart:io';
-import 'package:material_ui/material_ui.dart' as modern;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:zai_x/modules/hitomi/hitomi_page.dart';
@@ -45,7 +44,7 @@ void main() {
       await tester.binding.setSurfaceSize(Size(width, 850));
       await tester.pumpWidget(MaterialApp(
           localizationsDelegates: const [
-            modern.GlobalMaterialLocalizations.delegate
+            GlobalMaterialLocalizations.delegate
           ],
           theme: width >= 1000 ? AppStyle.darkTheme : AppStyle.lightTheme,
           builder: (context, child) => MediaQuery(

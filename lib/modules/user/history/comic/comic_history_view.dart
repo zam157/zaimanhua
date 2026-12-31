@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/app/utils.dart';
 import 'package:zai_x/models/user/comic_history_model.dart';
 import 'package:zai_x/modules/user/history/comic/comic_history_controller.dart';

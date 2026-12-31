@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart' as host;
 import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/app/material_region.dart';
 import 'package:zai_x/widgets/page_app_bar.dart';
@@ -35,7 +34,7 @@ class UserExamPage extends GetView<UserExamController> {
         onPopInvokedWithResult: (didPop, result) {
           if (!didPop) controller.confirmLeave();
         },
-        child: host.Scaffold(
+        child: Scaffold(
           appBar: PageAppBar(title: "AI 一键答题".i18n),
           body: MaterialRegion(
               child: switch (stage) {

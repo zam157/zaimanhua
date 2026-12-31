@@ -1,7 +1,6 @@
 import 'package:zai_x/widgets/tab_appbar.dart';
 import 'package:zai_x/app/material_region.dart';
-import 'package:material_ui/material_ui.dart' as modern;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/modules/common/comment/comment_list_view.dart';
 import 'package:zai_x/routes/app_navigator.dart';
 import 'package:zai_x/app/i18n.dart';
@@ -41,7 +40,7 @@ class CommentComposeButton extends StatelessWidget {
   Widget build(BuildContext context) => MaterialRegion(
       transparent: true,
       child: Builder(
-          builder: (context) => modern.FloatingActionButton(
+          builder: (context) => FloatingActionButton(
               heroTag: null,
               tooltip: '添加评论'.i18n,
               onPressed: () =>

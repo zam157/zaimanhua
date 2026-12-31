@@ -7,10 +7,9 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:zai_x/app/app_style.dart';
 import 'package:zai_x/widgets/net_image.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart' as modern;
 import 'package:zai_x/models/comic/detail_info.dart';
 import 'package:zai_x/models/db/comic_history.dart';
 import 'package:zai_x/models/db/novel_history.dart';
@@ -113,7 +112,7 @@ void main() {
         await tester.pumpWidget(MaterialApp(
             scrollBehavior: const AppScrollBehavior(),
             localizationsDelegates: const [
-              modern.GlobalMaterialLocalizations.delegate
+              GlobalMaterialLocalizations.delegate
             ],
             theme: width == 1200 ? AppStyle.darkTheme : AppStyle.lightTheme,
             home: const Scaffold()));
@@ -126,11 +125,11 @@ void main() {
                 child: RepaintBoundary(key: _shot, child: child))));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
-        final bar = tester.widget<modern.AppBar>(find.byType(modern.AppBar));
+        final bar = tester.widget<AppBar>(find.byType(AppBar));
         expect(bar.toolbarHeight, 64);
         expect(bar.centerTitle, isFalse);
         expect(bar.bottom, isNull);
-        expect(find.byType(modern.BackButton), findsOneWidget);
+        expect(find.byType(BackButton), findsOneWidget);
         expect(find.byTooltip('分享'), findsOneWidget);
         if (_preview) {
           final boundary =
@@ -204,7 +203,7 @@ void main() {
       await tester.tap(find.text('标记为已读'));
       await tester.pumpAndSettle();
       expect(comic.readChapterIds, contains(0));
-      await tester.tap(find.byType(modern.BackButton));
+      await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
       expect(find.byType(WorkDetail), findsNothing);
       final novel = _Novel();
@@ -259,8 +258,8 @@ void main() {
       expect(find.text('没有可阅读的章节'), findsOneWidget);
       expect(
           tester
-              .widget<modern.FilledButton>(
-                  find.widgetWithText(modern.FilledButton, '继续阅读'))
+              .widget<FilledButton>(
+                  find.widgetWithText(FilledButton, '继续阅读'))
               .onPressed,
           isNull);
     });

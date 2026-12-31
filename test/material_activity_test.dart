@@ -5,13 +5,12 @@ import 'package:zai_x/app/material_region.dart';
 import 'package:zai_x/modules/common/comment/comment_composer.dart';
 import 'package:zai_x/modules/common/comment/comment_page.dart';
 import 'package:zai_x/app/app_style.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
 import 'package:zai_x/models/comic/detail_info.dart';
 import 'package:zai_x/modules/common/download/comic/comic_downloaded_detail_controller.dart';
 import 'package:zai_x/services/comic_download_service.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart' as modern;
 import 'package:zai_x/models/comment/comment_item.dart';
 import 'package:zai_x/models/db/download_status.dart';
 import 'package:zai_x/modules/common/download/download_queue.dart';
@@ -29,13 +28,13 @@ void main() {
     await tester.pumpWidget(MaterialApp(
         scrollBehavior: const AppScrollBehavior(),
         localizationsDelegates: const [
-          modern.GlobalMaterialLocalizations.delegate
+          GlobalMaterialLocalizations.delegate
         ],
         home: Scaffold(
             body: MaterialRegion(
                 child: Builder(
-                    builder: (context) => modern.TextButton(
-                        onPressed: () => modern.showModalBottomSheet<void>(
+                    builder: (context) => TextButton(
+                        onPressed: () => showModalBottomSheet<void>(
                             context: context,
                             isScrollControlled: true,
                             builder: (_) => CommentComposer(submit: (text) {
@@ -46,11 +45,11 @@ void main() {
                         child: const Text('打开')))))));
     await tester.tap(find.text('打开'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(modern.TextField), '  ');
+    await tester.enterText(find.byType(TextField), '  ');
     await tester.pump();
     await tester.tap(find.text('发布'));
     expect(sends, 0);
-    await tester.enterText(find.byType(modern.TextField), '草稿');
+    await tester.enterText(find.byType(TextField), '草稿');
     await tester.pump();
     await tester.tap(find.text('发布'));
     await tester.tap(find.text('发布'));
@@ -68,7 +67,7 @@ void main() {
     expect(find.text('打开'), findsOneWidget);
     await tester.tap(find.text('打开'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(modern.TextField), '草稿');
+    await tester.enterText(find.byType(TextField), '草稿');
     await tester.pump();
     await tester.tap(find.text('发布'));
     await tester.pumpAndSettle();
@@ -115,7 +114,7 @@ void main() {
         await tester.pumpWidget(MaterialApp(
             scrollBehavior: const AppScrollBehavior(),
             localizationsDelegates: const [
-              modern.GlobalMaterialLocalizations.delegate
+              GlobalMaterialLocalizations.delegate
             ],
             theme: width > 900 ? AppStyle.darkTheme : AppStyle.lightTheme,
             builder: (context, child) => MediaQuery(
@@ -198,7 +197,7 @@ void main() {
       await tester.tap(find.byTooltip('关闭'));
       await tester.pumpAndSettle();
       expect(find.byType(CommentItemWidget), findsOneWidget);
-      final fab = find.byType(modern.FloatingActionButton);
+      final fab = find.byType(FloatingActionButton);
       expect(tester.getBottomRight(fab), Offset(width - 16, 834));
       await tester.tap(fab);
       await tester.pumpAndSettle();
@@ -264,9 +263,9 @@ void main() {
       for (final confirm in [false, true]) {
         await tester.tap(find.text('删除 (2)'));
         await tester.pumpAndSettle();
-        expect(find.byType(modern.AlertDialog), findsOneWidget);
+        expect(find.byType(AlertDialog), findsOneWidget);
         await tester.tap(find.descendant(
-            of: find.byType(modern.AlertDialog),
+            of: find.byType(AlertDialog),
             matching: find.text(confirm ? '删除' : '取消')));
         await tester.pumpAndSettle();
         expect(removed, confirm);

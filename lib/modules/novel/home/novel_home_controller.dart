@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/app/controller/base_controller.dart';
 import 'package:zai_x/app/event_bus.dart';
 import 'package:zai_x/modules/novel/home/category/novel_category_controller.dart';

@@ -1,6 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart' as modern;
 import 'package:zai_x/app/app_constant.dart';
 import 'package:zai_x/widgets/chapter_swipe_boundary.dart';
 import 'package:zai_x/widgets/chapter_transition.dart';
@@ -23,7 +22,7 @@ void main() {
     await render(1, ReaderDirection.kUpToDown);
     expect(origin(), Offset.zero);
     await render(2, ReaderDirection.kUpToDown, loading: true);
-    expect(tester.getCenter(find.byType(modern.LoadingIndicator)).dy,
+    expect(tester.getCenter(find.byType(LoadingIndicator)).dy,
         greaterThan(500));
     await render(2, ReaderDirection.kUpToDown);
     expect(origin().dy, greaterThan(0));
@@ -51,7 +50,7 @@ void main() {
     final finger = await tester.startGesture(const Offset(700, 300));
     await finger.moveBy(const Offset(-100, 0));
     await tester.pump();
-    final indicator = find.byType(modern.LoadingIndicator);
+    final indicator = find.byType(LoadingIndicator);
     final start = tester.getCenter(indicator).dx;
     expect(start, greaterThan(700));
     await finger.moveBy(const Offset(-240, 0));
@@ -87,13 +86,13 @@ void main() {
                   (next ? 1 : -1));
           await tester.pump(const Duration(milliseconds: 16));
         }
-        final center = tester.getCenter(find.byType(modern.LoadingIndicator));
+        final center = tester.getCenter(find.byType(LoadingIndicator));
         expect(vertical ? center.dy > 300 : center.dx < 400, next);
         expect(turns, next ? -1 : 0);
         await drag.up();
         await tester.pumpAndSettle();
         expect(turns, next ? 0 : -1);
-        expect(find.byType(modern.LoadingIndicator), findsNothing);
+        expect(find.byType(LoadingIndicator), findsNothing);
       }
     }
   });

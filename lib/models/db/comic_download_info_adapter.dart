@@ -1,10 +1,4 @@
-// GENERATED CODE - DO NOT MODIFY BY HAND
-
 part of 'comic_download_info.dart';
-
-// **************************************************************************
-// TypeAdapterGenerator
-// **************************************************************************
 
 class ComicDownloadInfoAdapter extends TypeAdapter<ComicDownloadInfo> {
   @override

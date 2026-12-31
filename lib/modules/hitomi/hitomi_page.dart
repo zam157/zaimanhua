@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart' as host;
 import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/app/material_region.dart';
 import 'package:zai_x/widgets/status/app_empty_widget.dart';
@@ -43,7 +42,7 @@ class _HitomiPageState extends State<HitomiPage> {
 
   Future<void> recentFilters() async {
     final entries = filterHistory?.read() ?? [];
-    final choice = await host.showModalBottomSheet<Map<String, dynamic>>(
+    final choice = await showModalBottomSheet<Map<String, dynamic>>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
@@ -109,7 +108,7 @@ class _HitomiPageState extends State<HitomiPage> {
   }
 
   Future<void> chooseTags() async {
-    final result = await host.showModalBottomSheet<List<String>>(
+    final result = await showModalBottomSheet<List<String>>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
@@ -218,8 +217,8 @@ class _HitomiPageState extends State<HitomiPage> {
       if (mounted) setState(() {});
     } catch (_) {
       if (mounted) {
-        host.ScaffoldMessenger.of(context)
-            .showSnackBar(host.SnackBar(content: Text('加载失败，请重试'.i18n)));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('加载失败，请重试'.i18n)));
       }
     }
   }
@@ -414,9 +413,9 @@ class _HitomiPageState extends State<HitomiPage> {
       });
 
   @override
-  Widget build(BuildContext context) => host.DefaultTabController(
+  Widget build(BuildContext context) => DefaultTabController(
       length: 3,
-      child: host.Scaffold(
+      child: Scaffold(
         appBar:
             TabAppBar(title: '画廊'.i18n, automaticallyImplyLeading: true, tabs: [
           '探索'.i18n,
@@ -448,7 +447,7 @@ class _HitomiPageState extends State<HitomiPage> {
                   }))
         ]),
         body: MaterialRegion(
-            child: host.TabBarView(children: [
+            child: TabBarView(children: [
           LayoutBuilder(builder: (context, box) {
             final inset = AppStyle.pageInset(box.maxWidth);
             final count = hitomiColumns(box.maxWidth - 2 * inset);

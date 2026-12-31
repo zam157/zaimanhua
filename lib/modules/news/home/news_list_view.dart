@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/app/app_style.dart';
 import 'package:zai_x/app/utils.dart';
 import 'package:zai_x/models/news/news_tag_model.dart';
@@ -9,7 +9,6 @@ import 'package:zai_x/widgets/recommendation_banner.dart';
 import 'package:zai_x/widgets/keep_alive_wrapper.dart';
 import 'package:zai_x/widgets/net_image.dart';
 import 'package:zai_x/widgets/book_list_view.dart';
-import 'package:material_ui/material_ui.dart' as modern;
 import 'package:zai_x/app/material_region.dart';
 import 'package:get/get.dart';
 import 'package:zai_x/app/i18n.dart';
@@ -30,7 +29,7 @@ class NewsListView extends StatelessWidget {
                   constraints: const BoxConstraints(maxWidth: 1200),
                   child: LayoutBuilder(builder: (context, box) {
                     final inset = AppStyle.pageInset(box.maxWidth);
-                    final theme = modern.Theme.of(context);
+                    final theme = Theme.of(context);
                     return BookListView(
                       controller: controller,
                       padding: EdgeInsets.fromLTRB(
@@ -39,12 +38,12 @@ class NewsListView extends StatelessWidget {
                       header: tag.id == 0 ? buildBanner() : null,
                       itemBuilder: (context, i) {
                         var item = controller.list[i];
-                        return modern.Card.filled(
+                        return Card.filled(
                             margin: const EdgeInsets.symmetric(horizontal: 6),
                             clipBehavior: Clip.antiAlias,
                             shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(20)),
-                            child: modern.InkWell(
+                            child: InkWell(
                                 onTap: () {
                                   AppNavigator.toNewsDetail(
                                     newsId: item.articleId.toInt(),

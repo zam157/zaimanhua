@@ -1,5 +1,5 @@
 import 'package:zai_x/widgets/app_refresh.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/routes/app_navigator.dart';
 
 import 'package:zai_x/services/novel_download_service.dart';

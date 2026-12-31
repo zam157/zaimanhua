@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/widgets/discovery_categories.dart';
 import 'package:zai_x/models/comic/comic_tag_cover.dart';
 import 'package:zai_x/modules/comic/home/category/comic_category_controller.dart';

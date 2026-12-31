@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:zai_x/widgets/adaptive_workspace.dart';
 import 'package:zai_x/modules/common/empty_page.dart';

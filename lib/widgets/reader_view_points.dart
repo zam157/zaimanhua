@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart' as host;
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/app/i18n.dart';
@@ -11,7 +10,7 @@ import 'package:zai_x/widgets/status/app_loadding_widget.dart';
 
 Future<void> showReaderViewPoints(
         BuildContext context, ComicReaderController reader) =>
-    host.showModalBottomSheet<void>(
+    showModalBottomSheet<void>(
       context: context,
       routeSettings: const RouteSettings(name: '/modalBottomSheet'),
       isScrollControlled: true,

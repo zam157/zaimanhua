@@ -1,8 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:zai_x/app/material_region.dart';
+import 'package:zai_x/app/getx_host.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart' as modern;
-import 'package:zai_x/app/app_style.dart';
 import 'package:zai_x/app/i18n.dart';
 import 'package:zai_x/models/comic/comic_topic_model.dart';
 import 'package:zai_x/modules/comic/special/special_list_controller.dart';
@@ -18,24 +18,24 @@ const _sizes = [
   Size(840, 900),
   Size(1180, 900),
   Size(1800, 1329),
-  Size(320, 800)
+  Size(320, 800),
 ];
 
 Widget _app(Size size, Widget page) => GetMaterialApp(
-      localizationsDelegates: const [
-        modern.GlobalMaterialLocalizations.delegate
-      ],
-      theme: AppStyle.lightTheme,
-      darkTheme: AppStyle.darkTheme,
-      themeMode: size.width == 840 ? ThemeMode.dark : ThemeMode.light,
-      builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context).copyWith(
-          textScaler: TextScaler.linear(size.width == 320 ? 1.8 : 1),
-        ),
-        child: child!,
-      ),
-      home: page,
-    );
+  localizationsDelegates: GetxHost.delegates,
+  theme: GetxHost.light,
+  darkTheme: GetxHost.dark,
+  themeMode: size.width == 840 ? GetxHost.darkMode : GetxHost.lightMode,
+  builder: (context, child) => MediaQuery(
+    data: MediaQuery.of(context)
+        .copyWith(textScaler: TextScaler.linear(size.width == 320 ? 1.8 : 1)),
+    child: MaterialUiTheme(
+      brightness: GetxHost.brightness(context),
+      child: child!,
+    ),
+  ),
+  home: page,
+);
 
 void main() {
   setUp(() {
@@ -55,8 +55,9 @@ void main() {
       await tester.binding.setSurfaceSize(size);
       AppI18n.useTraditional = size.width == 320;
       final controller = _ListController();
-      await tester
-          .pumpWidget(_app(size, SpecialListPage(controller: controller)));
+      await tester.pumpWidget(
+        _app(size, SpecialListPage(controller: controller)),
+      );
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: '$size');
       expect(find.text('国庆补漫画啦！完结漫画专场'.i18n), findsOneWidget);
@@ -73,17 +74,20 @@ void main() {
     }
   });
 
-  testWidgets('topic detail fits phones, foldables and tablets',
-      (tester) async {
+  testWidgets('topic detail fits phones, foldables and tablets', (
+    tester,
+  ) async {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     for (final size in _sizes) {
       await tester.binding.setSurfaceSize(size);
       AppI18n.useTraditional = size.width == 320;
       final controller = _DetailController();
-      await tester.pumpWidget(_app(
-        size,
-        SpecialDetailPage(605, fromList: true, controller: controller),
-      ));
+      await tester.pumpWidget(
+        _app(
+          size,
+          SpecialDetailPage(605, fromList: true, controller: controller),
+        ),
+      );
       await controller.loadData();
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: '$size');
@@ -97,12 +101,15 @@ void main() {
       // 已订阅的显示实心爱心
       expect(find.byIcon(Icons.favorite), findsOneWidget);
       expect(
-          find.descendant(
-              of: find.ancestor(
-                  of: find.text('擅长（？）捉弄人的西片同学'.i18n),
-                  matching: find.byType(modern.Card)),
-              matching: find.byIcon(Icons.favorite_border)),
-          findsOneWidget);
+        find.descendant(
+          of: find.ancestor(
+            of: find.text('擅长（？）捉弄人的西片同学'.i18n),
+            matching: find.byType(Card),
+          ),
+          matching: find.byIcon(Icons.favorite_border),
+        ),
+        findsOneWidget,
+      );
 
       await tester.tap(find.text('全部专题'.i18n));
       expect(controller.listOpened, 1);
@@ -111,12 +118,15 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: '$size scrolled');
       expect(
-          find.descendant(
-              of: find.ancestor(
-                  of: find.text('蝙蝠比利'.i18n),
-                  matching: find.byType(modern.Card)),
-              matching: find.byIcon(Icons.favorite_border)),
-          findsOneWidget);
+        find.descendant(
+          of: find.ancestor(
+            of: find.text('蝙蝠比利'.i18n),
+            matching: find.byType(Card),
+          ),
+          matching: find.byIcon(Icons.favorite_border),
+        ),
+        findsOneWidget,
+      );
       await tester.pumpWidget(const SizedBox());
     }
   });
@@ -131,11 +141,7 @@ class _ListController extends SpecialListController {
   Future<List<ComicTopic>> getData(int page, int pageSize) async {
     if (page > 1) return [];
     return const [
-      ComicTopic(
-        id: 605,
-        title: '国庆补漫画啦！完结漫画专场',
-        createTime: '2026-09-28',
-      ),
+      ComicTopic(id: 605, title: '国庆补漫画啦！完结漫画专场', createTime: '2026-09-28'),
       ComicTopic(id: 604, title: '教师节漫画专题2026', createTime: '2026-09-09'),
       ComicTopic(
         id: 603,
@@ -162,7 +168,8 @@ class _DetailController extends SpecialDetailController {
           'comic_id': 77926,
           'name': '缺憾之恋的主角们',
           'recommend_brief': '近期完结推荐',
-          'recommend_reason': '旁人都心知肚明 只有当事人蒙在鼓里的 双箭头！'
+          'recommend_reason':
+              '旁人都心知肚明 只有当事人蒙在鼓里的 双箭头！'
               '但是！单相思？ 跟着同学们一起磕CP，再加一些字让它换行换到第三行以上',
           'isSub': 1,
         },

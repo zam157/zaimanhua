@@ -6,7 +6,7 @@
 
 - 最近阅读独立成组。仅有一本或只能排一列时切换为左图右文，避免单封面占满首屏。管理模式在底部集中提供已选数量、收藏、取消订阅和完成操作。
 
-- 保留 GetMaterialApp 和原有 TabController，在应用根节点同时注册两种 Material 本地化委托。导航器上层统一提供 material_ui 主题，迁移区域使用 MaterialRegion 提供画布，未迁移的 Flutter 原生组件继续使用宿主主题。
+- 保留 GetMaterialApp 和原有 TabController，在应用根节点同时注册两种 Material 本地化委托。导航器上层统一提供 material_ui 主题，迁移区域使用 MaterialRegion 提供画布，GetX 依赖的原生组件继续使用宿主主题。
 - 已接入最近阅读、漫画订阅卡片、阅读状态、筛选与批量管理。书架页签仍使用宿主控制器，历史按钮使用新版组件。小说订阅列表和阅读器留在后续阶段。
 - 运行 `flutter test --dart-define=SHELF_PREVIEW=true test/material_shelf_test.dart` 可用内置分类插画生成 `build/shelf-*.png`。模拟数据与账号无关。桌面截图仅包含扣除侧栏后的实际书架区域。常规测试不导出图片。
 
@@ -17,7 +17,7 @@
 - Android 预测性返回沿用滑动转场。主路由和内容子路由只允许最上层响应手势，取消后保留原页面。首页继续使用双击退出。
 
 - [AppNavigation](../lib/widgets/app_navigation.dart) 用同一份目的地顺序渲染底栏和侧栏。窗口宽度达到 840 时使用侧栏。点击位置需映射回控制器的页面编号，尤其要覆盖启用画廊后的顺序。
-- 漫画、轻小说、书架和资讯继续使用 [TabAppBar](../lib/widgets/tab_appbar.dart) 和宿主 TabController。它和作品详情通过 [PageAppBar](../lib/widgets/page_app_bar.dart) 统一顶栏样式，搜索和页签由 TabAppBar 管理。漫画和轻小说共用推荐分区、封面卡片和搜索入口。更新、排行共用 [DiscoveryList](../lib/widgets/discovery_list.dart)，始终按数据顺序逐行排列，排名显示在封面上。分类共用 [DiscoveryCategories](../lib/widgets/discovery_categories.dart)，漫画保留本地插画回退。专题合集和资讯列表也已改用填充卡片。
+- 漫画、轻小说、书架和资讯继续使用 [TabAppBar](../lib/widgets/tab_appbar.dart) 和material_ui TabController。它和作品详情通过 [PageAppBar](../lib/widgets/page_app_bar.dart) 统一顶栏样式，搜索和页签由 TabAppBar 管理。漫画和轻小说共用推荐分区、封面卡片和搜索入口。更新、排行共用 [DiscoveryList](../lib/widgets/discovery_list.dart)，始终按数据顺序逐行排列，排名显示在封面上。分类共用 [DiscoveryCategories](../lib/widgets/discovery_categories.dart)，漫画保留本地插画回退。专题合集和资讯列表也已改用填充卡片。
 - 运行 `flutter test --dart-define=DISCOVERY_PREVIEW=true test/book_list_layout_test.dart` 可用本地插画生成 `build/rank-360.png` 和 `build/rank-1200.png`。分类、资讯和专题回归分别见 `discovery_categories_test.dart`、`recommendation_layout_test.dart`、`special_pages_layout_test.dart`。
 - [DiscoverySearch](../lib/widgets/discovery_search.dart) 按任务区分输入、建议和结果。搜索框最大宽度为 800，建议与历史在 840 起并排显示，结果区最大宽度为 1320。官方结果和本地索引按可用宽度及字号共用列数规则。关键词、历史、AI 会话和漫画本地索引由原控制器处理。清空输入时需要主动通知控制器重新显示历史。
 - 回归时运行 `flutter test test/material_discovery_test.dart test/recommendation_layout_test.dart`，再用真机检查键盘收起、返回、切换搜索模式和打开详情。
@@ -66,7 +66,7 @@
 
 ## 3. material_ui 迁移路线
 
-改版分支直接依赖 material_ui ^1.14.0，下拉刷新使用该版本新增的 LoadingIndicator，要求 Flutter 3.47 和 Dart 3.13 或更高版本。应用入口是 [GetMaterialApp](../lib/main.dart)，宿主两套主题显式关闭 Material 3。改版前 lib 中有 126 个文件引用 flutter/material.dart。切换宿主前仍需验证第三方组件、GetX 和新版组件能否共享主题、本地化及弹层。
+项目要求 Flutter 3.50 和 Dart 3.14 或更高版本。页面、Scaffold、TabController 和测试均使用 material_ui。GetX 4 仍依赖 Flutter 旧主题和本地化类型，相关导入集中在 [GetxHost](../lib/app/getx_host.dart)。应用入口将宿主亮度传给导航器上层的 MaterialUiTheme，嵌套区域继承最近的 material_ui 主题。
 
 1. **独立验证入口**。把 material_ui 声明为直接依赖，先验证现有锁定版本和本地、发版 Flutter SDK。用独立预览入口建立新版 MaterialApp、主题和本地化，渲染一组书架组件。保留生产入口。参考 [官方迁移说明](https://pub.dev/packages/material_ui)。
 2. **验证新旧边界**。当前 GetX 仍使用旧 Material 类型。分别验证主题切换、zh_CN / zh_TW、SmartDialog、弹出菜单、Get.back、内容子导航和全屏阅读器返回。官方 MaterialUiCompatibilityBridge 用于新版主题向旧组件传递主题和本地化，不能直接把新版 ThemeData 传给旧 GetMaterialApp。先验证旧宿主中显式提供新版主题与本地化的区域；若弹层脱离主题范围，保留预览入口，先解决宿主集成。
@@ -109,7 +109,7 @@
 | 账号与互动 | [个人资料](../lib/modules/user/profile/profile_edit_page.dart)、[用户主页](../lib/modules/user/center/user_center_page.dart)、[用户评论](../lib/modules/user/comment/user_comment_page.dart) | 关注、编辑、评论分类与作品跳转 |
 | 统计与任务 | [阅读统计](../lib/modules/user/stats/reading_stats_page.dart)、[任务中心](../lib/modules/user/task/task_center_page.dart)、[用户等级](../lib/modules/user/level/user_level_page.dart)、[答题](../lib/modules/user/level/user_exam_page.dart) | 清除统计确认、任务领取、答题计时和交卷确认 |
 
-以上 14 个页面已接入 PageAppBar 或 TabAppBar。范围不含测试子路由和空路由。加载失败时使用 [AppErrorWidget](../lib/widgets/status/app_error_widget.dart)，与空状态共用图标、说明和操作区布局。保留 GetX、宿主 Scaffold、TabController 和 WebView 插件边界。分类与书架复用 [LibraryGrid](../lib/widgets/library_grid.dart)，按容器宽度和文字缩放计算列数。用户主页与个人评论共用 [CommentActivityCard](../lib/modules/user/comment/comment_activity_card.dart)，分别读取点赞和回复计数。
+以上 14 个页面已接入 PageAppBar 或 TabAppBar。范围不含测试子路由和空路由。加载失败时使用 [AppErrorWidget](../lib/widgets/status/app_error_widget.dart)，与空状态共用图标、说明和操作区布局。保留 GetX、WebView 插件边界。分类与书架复用 [LibraryGrid](../lib/widgets/library_grid.dart)，按容器宽度和文字缩放计算列数。用户主页与个人评论共用 [CommentActivityCard](../lib/modules/user/comment/comment_activity_card.dart)，分别读取点赞和回复计数。
 
 AI 搜索按可用宽度切换一列或两列。应用更新、通用确认、编辑、主题选择、分享、关于与输入弹窗均继承全局主题。相关推荐和资讯设置使用子导航上的 Material 3 抽屉，分享仍使用主导航。
 

@@ -3,8 +3,7 @@ import 'package:extended_image/extended_image.dart' show ExtendedImage;
 import 'package:get/get.dart';
 import 'package:zai_x/services/app_settings_service.dart';
 import 'package:zai_x/widgets/net_image.dart';
-import 'package:flutter/material.dart';
-import 'package:material_ui/material_ui.dart' as modern;
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zai_x/widgets/recommendation_banner.dart';
 
@@ -40,7 +39,7 @@ void main() {
     }
     await tester.pumpWidget(MaterialApp(
         localizationsDelegates: const [
-          modern.GlobalMaterialLocalizations.delegate
+          GlobalMaterialLocalizations.delegate
         ],
         home: Scaffold(
             body: SizedBox(
@@ -94,7 +93,7 @@ void main() {
     int? selected;
     await tester.pumpWidget(MaterialApp(
       localizationsDelegates: const [
-        modern.GlobalMaterialLocalizations.delegate
+        GlobalMaterialLocalizations.delegate
       ],
       home: Scaffold(
         body: SizedBox(
@@ -110,7 +109,7 @@ void main() {
     ));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    final pages = find.byType(modern.CarouselView);
+    final pages = find.byType(CarouselView);
     await tester.drag(pages, const Offset(280, 0));
     await tester.pumpAndSettle();
     await tester.tapAt(tester.getCenter(pages));
@@ -126,7 +125,7 @@ void main() {
     int? selected;
     Widget page(bool autoplay) => MaterialApp(
             localizationsDelegates: const [
-              modern.GlobalMaterialLocalizations.delegate
+              GlobalMaterialLocalizations.delegate
             ],
             home: Scaffold(
                 body: SizedBox(
@@ -141,13 +140,13 @@ void main() {
     for (final index in [1, 2, 0]) {
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
-      await tester.tap(find.byType(modern.CarouselView));
+      await tester.tap(find.byType(CarouselView));
       expect(selected, index);
     }
     await tester.pumpWidget(page(false));
     await tester.pump(const Duration(seconds: 6));
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(modern.CarouselView));
+    await tester.tap(find.byType(CarouselView));
     expect(selected, 0);
   });
 
@@ -157,7 +156,7 @@ void main() {
     int? selected;
     Widget page() => MaterialApp(
             localizationsDelegates: const [
-              modern.GlobalMaterialLocalizations.delegate
+              GlobalMaterialLocalizations.delegate
             ],
             home: Scaffold(
                 body: Column(children: [

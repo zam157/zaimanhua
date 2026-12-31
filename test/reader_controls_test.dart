@@ -1,11 +1,10 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart' as modern;
 import 'package:zai_x/app/app_style.dart';
 import 'package:zai_x/widgets/reader_controls.dart';
 import 'package:zai_x/widgets/reader_directory.dart';
@@ -61,7 +60,7 @@ void main() {
       await tester.pumpWidget(MaterialApp(
         theme: width == 360 ? AppStyle.lightTheme : AppStyle.darkTheme,
         localizationsDelegates: const [
-          modern.GlobalMaterialLocalizations.delegate
+          GlobalMaterialLocalizations.delegate
         ],
         builder: (context, child) => MediaQuery(
             data: MediaQuery.of(context)
@@ -110,13 +109,13 @@ void main() {
       ));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      final scheme = modern.Theme.of(tester.element(find.byType(modern.Slider)))
+      final scheme = Theme.of(tester.element(find.byType(Slider)))
           .colorScheme;
       expect(
           scheme.brightness, width == 360 ? Brightness.light : Brightness.dark);
       expect(
           tester
-              .widget<modern.AppBar>(find.byType(modern.AppBar))
+              .widget<AppBar>(find.byType(AppBar))
               .backgroundColor,
           scheme.surfaceContainer);
       expect(find.text(novel ? '42%' : '12–13'), findsOneWidget);
@@ -131,7 +130,7 @@ void main() {
       if (width == 360) {
         await capture(tester, 'phone');
         await tester.tap(find.byType(ReaderIconButton).at(1));
-        final slider = find.byType(modern.Slider);
+        final slider = find.byType(Slider);
         await tester.tapAt(tester.getTopLeft(slider) + const Offset(11, 22));
         expect(seek, 0);
         await tester.tapAt(tester.getTopRight(slider) + const Offset(-11, 22));

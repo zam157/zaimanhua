@@ -1,9 +1,8 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
-import 'package:material_ui/material_ui.dart' as modern;
 import 'package:zai_x/app/app_style.dart';
 import 'package:zai_x/models/comic/detail_info.dart';
 import 'package:zai_x/models/comic/view_point_model.dart';
@@ -114,7 +113,7 @@ void main() {
       await tester.pumpWidget(MaterialApp(
         theme: width >= 700 ? AppStyle.darkTheme : AppStyle.lightTheme,
         localizationsDelegates: const [
-          modern.GlobalMaterialLocalizations.delegate
+          GlobalMaterialLocalizations.delegate
         ],
         builder: (context, child) => MediaQuery(
             data: MediaQuery.of(context)
@@ -135,7 +134,7 @@ void main() {
       reader.viewPoints.clear();
       await tester.pumpAndSettle();
       expect(find.text('暂无吐槽'), findsOneWidget);
-      final field = find.byType(modern.TextField);
+      final field = find.byType(TextField);
       await tester.enterText(field, '保留草稿');
       tester.view.viewInsets =
           FakeViewPadding(bottom: height < 500 ? 180 : 280);

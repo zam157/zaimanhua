@@ -1,5 +1,5 @@
 import 'package:zai_x/widgets/app_refresh.dart';
-import 'package:flutter/material.dart' as host;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/app/app_style.dart';
 import 'package:zai_x/app/material_region.dart';
@@ -18,7 +18,7 @@ class UserHomePage extends GetView<UserHomeController> {
 
   @override
   Widget build(BuildContext context) {
-    return host.Scaffold(
+    return Scaffold(
         body: MaterialRegion(
             child: SafeArea(
                 child: AppRefresh(

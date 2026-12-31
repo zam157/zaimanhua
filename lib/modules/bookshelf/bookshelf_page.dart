@@ -1,5 +1,5 @@
 import 'package:zai_x/routes/predictive_back.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
 import 'package:zai_x/app/i18n.dart';
 import 'package:zai_x/app/app_style.dart';
@@ -10,7 +10,6 @@ import 'package:zai_x/modules/user/subscribe/user_subscribe_controller.dart';
 import 'package:zai_x/services/user_service.dart';
 import 'package:zai_x/routes/app_navigator.dart';
 import 'package:zai_x/widgets/tab_appbar.dart';
-import 'package:material_ui/material_ui.dart' as modern;
 
 /// 阅读与订阅的统一入口。
 class BookshelfPage extends StatelessWidget {
@@ -36,12 +35,12 @@ class BookshelfPage extends StatelessWidget {
                 type: controller.tabController.index);
             if (MediaQuery.sizeOf(context).width < 400 ||
                 MediaQuery.textScalerOf(context).scale(14) > 18) {
-              return modern.IconButton(
+              return IconButton(
                   tooltip: '浏览记录'.i18n,
                   onPressed: history,
                   icon: const Icon(Icons.history_rounded));
             }
-            return modern.TextButton.icon(
+            return TextButton.icon(
                 onPressed: history,
                 icon: const Icon(Icons.history_rounded),
                 label: Text('浏览记录'.i18n));

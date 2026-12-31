@@ -1,5 +1,4 @@
-import 'package:flutter/material.dart';
-import 'package:material_ui/material_ui.dart' as modern;
+import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/app/material_region.dart';
 
 class PageAppBar extends StatelessWidget implements PreferredSizeWidget {
@@ -28,7 +27,7 @@ class PageAppBar extends StatelessWidget implements PreferredSizeWidget {
     final background = Theme.of(context).scaffoldBackgroundColor;
     return MaterialRegion(
       child: LayoutBuilder(builder: (context, constraints) {
-        return modern.AppBar(
+        return AppBar(
           automaticallyImplyLeading: automaticallyImplyLeading,
           centerTitle: false,
           titleSpacing: inset(constraints.maxWidth),

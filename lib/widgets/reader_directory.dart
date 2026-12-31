@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart' as host;
 import 'package:material_ui/material_ui.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 import 'package:zai_x/app/i18n.dart';
@@ -13,7 +12,7 @@ Future<void> showReaderDirectory(
   required ValueChanged<int> onSelect,
 }) async {
   if (count == 0) return;
-  final selected = await host.showModalBottomSheet<int>(
+  final selected = await showModalBottomSheet<int>(
     context: context,
     routeSettings: const RouteSettings(name: '/modalBottomSheet'),
     isScrollControlled: true,

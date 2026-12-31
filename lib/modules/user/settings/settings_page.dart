@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart' as host;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/app/material_region.dart';
 import 'package:zai_x/widgets/reading_options.dart';
@@ -21,16 +21,16 @@ class SettingsPage extends StatelessWidget {
   final SettingsController controller;
 
   @override
-  Widget build(BuildContext context) => host.DefaultTabController(
+  Widget build(BuildContext context) => DefaultTabController(
       length: 4,
       initialIndex: index,
-      child: host.Scaffold(
+      child: Scaffold(
           appBar: TabAppBar(
               title: '设置'.i18n,
               automaticallyImplyLeading: true,
               tabs: ['常规'.i18n, '漫画'.i18n, '小说'.i18n, '下载'.i18n]),
           body: MaterialRegion(
-              child: host.TabBarView(children: [
+              child: TabBarView(children: [
             buildGeneralSettings(),
             buildComicSettings(),
             buildNovelSettings(),
