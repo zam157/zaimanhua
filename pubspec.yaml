@@ -3,7 +3,8 @@ version: 2.9.0+24105
 publish_to: none
 description: "再漫画X · 再漫画第三方客户端"
 environment: 
-  sdk: '>=3.0.0 <4.0.0'
+  sdk: ^3.14.0
+  flutter: '>=3.50.0'
 
 dependencies: 
   #图标ICON
@@ -13,41 +14,41 @@ dependencies:
   #框架、工具
   get: ^4.7.3 #状态管理
   pub_semver: ^2.2.1
-  dio: ^5.4.1 #网络请求
+  dio: ^5.12.0 #网络请求
   hive: ^2.2.3 #持久化存储
   hive_flutter: ^1.1.0 #持久化存储
-  crypton: ^2.1.0 #加解密
-  crypto: ^3.0.2 #加解密
-  logger: ^2.0.2+1 #日志输出
-  protobuf: ^6.0.0 #Protobuf
+  crypton: ^2.2.1 #加解密
+  crypto: ^3.0.8 #加解密
+  logger: ^2.8.0 #日志输出
+  protobuf: ^6.1.0 #Protobuf
   fixnum: ^1.1.1 #protobuf 生成碼用到的 Int64
-  intl: any
+  intl: ^0.20.3
   html_unescape: ^2.0.0 #HTML解码
-  html: ^0.15.6
+  html: ^0.15.8
 
   #Widget
-  flutter_smart_dialog: ^5.1.0 #各种弹窗 Toast\Dialog\Popup
-  flutter_staggered_grid_view: ^0.7.0 #瀑布流/GridView
-  extended_image: ^10.0.1  #拓展Image
-  easy_refresh: ^3.4.0 #下拉刷新、上拉加载
+  flutter_smart_dialog: ^5.3.2 #各种弹窗 Toast\Dialog\Popup
+  flutter_staggered_grid_view: ^0.9.0 #瀑布流/GridView
+  extended_image: ^10.1.0  #拓展Image
+  easy_refresh: ^4.0.0 #下拉刷新、上拉加载
   photo_view: ^0.15.0 #图片浏览
   preload_page_view: ^0.2.0 #预加载PageView
   scrollable_positioned_list: ^0.3.8
   
 
   #系统交互
-  url_launcher: ^6.2.4 #打开链接
-  webview_flutter: ^4.7.0 #WebView
-  package_info_plus: ^10.2.1 #包信息
-  flutter_widget_from_html_core: ^0.17.2 #HTML转Widget
-  share_plus: ^13.3.0 #分享
-  permission_handler: ^13.0.2 #权限检查
-  path_provider: ^2.1.5 #常用目录
+  url_launcher: ^6.3.3 #打开链接
+  webview_flutter: ^4.14.1 #WebView
+  package_info_plus: ^10.2.2 #包信息
+  flutter_widget_from_html_core: ^0.18.0 #HTML转Widget
+  share_plus: ^13.3.1 #分享
+  permission_handler: ^13.1.1 #权限检查
+  path_provider: ^2.1.7 #常用目录
   image_gallery_saver_plus: ^5.1.1 #保存图片至相册
-  connectivity_plus: ^7.1.0 #连接状态
-  battery_plus: ^7.0.0 #电池状态
-  file_selector: ^1.0.3 #文件选择
-  archive: ^4.0.9 #cbz 导出
+  connectivity_plus: ^7.3.1 #连接状态
+  battery_plus: ^7.1.2 #电池状态
+  file_selector: ^1.1.0 #文件选择
+  archive: ^4.8.3 #cbz 导出
   windows_single_instance: ^1.2.0 #Windows单实例
   ffi: ^2.2.0 #Windows 关闭主视窗
   
@@ -56,21 +57,18 @@ dependencies:
   flutter_localizations: 
     sdk: flutter
   
-  path: 1.9.1
-  collection: 1.19.1
-  wakelock_plus: ^1.6.1
-  screen_brightness: ^2.1.11
-  flutter_local_notifications: ^22.3.0
-  workmanager: ^0.10.9
+  path: ^1.9.1
+  collection: ^1.19.1
+  wakelock_plus: ^1.8.0
+  screen_brightness: ^2.1.12
+  flutter_local_notifications: ^23.2.0
+  workmanager: ^0.10.11
 dev_dependencies: 
   flutter_lints: ^6.0.0
-  build_runner: ^2.3.3
-  hive_generator: ^2.0.0
+  build_runner: ^2.4.13
+  hive_generator: ^2.0.1
   flutter_test: 
     sdk: flutter
-
-dependency_overrides:
-  path_provider_android: 2.3.1
 
 flutter:
   uses-material-design: true

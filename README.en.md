@@ -32,7 +32,7 @@ On Android devices that support predictive back, swipe from the edge to preview 
 
 ## Development
 
-Use Flutter 3.47.2 to match the [release workflow](.github/workflows/build_release.yml). On Windows, use an ASCII-only project path. Run these commands from the repository root.
+Use Flutter 3.50.4 to match the [release workflow](.github/workflows/build_release.yml). On Windows, use an ASCII-only project path. Run these commands from the repository root.
 
 ```sh
 flutter pub get

@@ -32,7 +32,7 @@
 
 ## 开发
 
-使用 Flutter 3.47.2，与[发布工作流](.github/workflows/build_release.yml)保持一致。Windows 下请将项目放在纯 ASCII 路径中，在仓库根目录运行以下命令。
+使用 Flutter 3.50.4，与[发布工作流](.github/workflows/build_release.yml)保持一致。Windows 下请将项目放在纯 ASCII 路径中，在仓库根目录运行以下命令。
 
 ```sh
 flutter pub get

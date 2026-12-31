@@ -32,7 +32,7 @@
 
 ## 開發
 
-使用 Flutter 3.47.2，與[發布工作流程](.github/workflows/build_release.yml)保持一致。Windows 上請使用純 ASCII 路徑，並在專案根目錄執行以下指令。
+使用 Flutter 3.50.4，與[發布工作流程](.github/workflows/build_release.yml)保持一致。Windows 上請使用純 ASCII 路徑，並在專案根目錄執行以下指令。
 
 ```sh
 flutter pub get

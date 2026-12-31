@@ -6,7 +6,9 @@
 
 ## 本地开发
 
-从仓库根目录执行。发布 CI 使用 Flutter **3.47.2**，Android 构建使用 JDK 17。SDK 版本变更时核对 CI 与 `pubspec.lock`，其中的 SDK 下限可能高于 `pubspec.yaml` 的声明。
+从仓库根目录执行。发布 CI 使用 Flutter **3.50.4**（Dart 3.14.4）。Android 用 JDK 21 运行 Gradle 9.5.0，AGP 9.3.1 和 Kotlin 2.4.20 的编译目标仍为 JVM 17。发布工作流通过 `flutter pub get --enforce-lockfile` 校验依赖，升级时同步提交 `pubspec.lock` 和各工作流的 Flutter 版本。
+
+AGP 9 暂时保留 `android.builtInKotlin=false` 和 `android.newDsl=false`。迁移前先确认 `image_gallery_saver_plus` 等插件支持内置 Kotlin 和新版 Android DSL。Hive 代码生成器仍约束 analyzer 版本，升级生成工具时需验证旧数据兼容性。
 
 ```powershell
 flutter --version
