@@ -1,6 +1,7 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:zai_x/widgets/chapter_transition.dart';
 import 'package:zai_x/modules/comic/reader/comic_reader_pan.dart';
 
 const kComicReaderFitScale = 1.0;
@@ -125,6 +126,8 @@ class ComicReaderViewport extends StatefulWidget {
     required this.onNextPage,
     required this.builder,
     this.previewBuilder,
+    this.atFirstPage = false,
+    this.atLastPage = false,
     this.reverse = false,
     this.animateZoom = true,
   });
@@ -143,6 +146,8 @@ class ComicReaderViewport extends StatefulWidget {
   final ({Object pageKey, Widget child})? Function(bool next)? previewBuilder;
   final bool reverse;
   final bool animateZoom;
+  final bool atFirstPage;
+  final bool atLastPage;
 
   @override
   State<ComicReaderViewport> createState() => _ComicReaderViewportState();
@@ -455,6 +460,15 @@ class _ComicReaderViewportState extends State<ComicReaderViewport>
                     transformHitTests: false,
                     child: child!,
                   ),
+                  if (offset != 0 &&
+                      (next ? widget.atLastPage : widget.atFirstPage))
+                    ChapterIndicator(
+                      side:
+                          offset > 0 ? AxisDirection.left : AxisDirection.right,
+                      next: next,
+                      progress: offset.abs() / (extent / 3),
+                      reduceMotion: !_animate,
+                    ),
                   if (preview != null)
                     IgnorePointer(
                       child: Transform.translate(

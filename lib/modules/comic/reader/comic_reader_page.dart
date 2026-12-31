@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
-import 'package:easy_refresh/easy_refresh.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:zai_x/app/app_constant.dart';
@@ -13,7 +12,7 @@ import 'package:zai_x/routes/keyboard_back.dart';
 import 'package:zai_x/modules/comic/reader/comic_reader_controller.dart';
 import 'package:zai_x/modules/comic/reader/comic_reader_viewport.dart';
 import 'package:zai_x/modules/comic/reader/comic_strip_viewport.dart';
-import 'package:zai_x/widgets/custom_header.dart';
+import 'package:zai_x/widgets/chapter_transition.dart';
 import 'package:zai_x/widgets/chapter_swipe_boundary.dart';
 import 'package:zai_x/widgets/local_image.dart';
 import 'package:zai_x/widgets/net_image.dart';
@@ -21,17 +20,11 @@ import 'package:zai_x/widgets/reader_controls.dart';
 import 'package:zai_x/widgets/reader_view_points.dart';
 import 'package:zai_x/widgets/reader_settings.dart';
 import 'package:zai_x/widgets/status/app_error_widget.dart';
-import 'package:zai_x/widgets/status/app_loadding_widget.dart';
 import 'package:get/get.dart';
 import 'package:preload_page_view/preload_page_view.dart';
 import 'package:remixicon/remixicon.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 import 'package:zai_x/app/i18n.dart';
-
-/// 上下捲動模式的換話門檻。
-/// 這裡刻意維持「拉一下再放開」：連續捲動時手指常常還按著就到底，
-/// 若也改成一碰就換話，快速捲動與開章節時的小幅回彈都會誤跳。
-const double kScrollChapterSwitchTriggerOffset = 60;
 
 class ComicReaderPage extends GetView<ComicReaderController> {
   const ComicReaderPage({super.key});
@@ -82,13 +75,14 @@ class ComicReaderPage extends GetView<ComicReaderController> {
           resizeToAvoidBottomInset: false,
           body: _readerBody(Stack(
             children: [
-              buildReadingArea(context),
-              Obx(
-                () => Visibility(
-                  visible: controller.pageLoadding.value,
-                  child: const AppLoaddingWidget(),
-                ),
-              ),
+              Obx(() => ChapterTransition(
+                    chapter: controller.chapterIndex.value,
+                    direction: controller.direction.value,
+                    loading: controller.pageLoadding.value,
+                    failed: controller.pageError.value,
+                    reduceMotion: controller.settings.eInkMode.value,
+                    child: buildReadingArea(context),
+                  )),
               Obx(
                 () => Offstage(
                   offstage: !controller.pageError.value,
@@ -204,6 +198,8 @@ class ComicReaderPage extends GetView<ComicReaderController> {
         return ComicStripViewport(
           zoomEnabled: true,
           animateZoom: animateZoom,
+          onPrevious: controller.forwardChapter,
+          onNext: controller.nextChapter,
           onTap: onTap,
           builder: (_, scrollLocked) => Obx(() => buildVertical(scrollLocked)),
         );
@@ -239,6 +235,8 @@ class ComicReaderPage extends GetView<ComicReaderController> {
             page < pageCount - 1 || chapter < controller.chapters.length - 1
                 ? () => controller.nextPage(anime: false)
                 : null,
+        atFirstPage: page == 0,
+        atLastPage: page == pageCount - 1,
         previewBuilder: (next) {
           final adjacent = page + (next ? 1 : -1);
           if (adjacent < 0 || adjacent >= pageCount) return null;
@@ -287,6 +285,7 @@ class ComicReaderPage extends GetView<ComicReaderController> {
         final pager = controller.preloadPageController;
         return Obx(() => ChapterSwipeBoundary(
               key: ValueKey(generation),
+              reduceMotion: controller.settings.eInkMode.value,
               enabled: !scrollLocked && !controller.pageLoadding.value,
               reverse: reverse,
               canGoPrevious: controller.currentIndex.value == 0,
@@ -399,52 +398,19 @@ class ComicReaderPage extends GetView<ComicReaderController> {
 
   Widget buildVertical(bool scrollLocked) {
     final urls = controller.detail.value.pageUrls;
-    return EasyRefresh(
-      header: MaterialHeader2(
-        triggerOffset: kScrollChapterSwitchTriggerOffset,
-        child: Container(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: AppStyle.radius24,
-          ),
-          padding: AppStyle.edgeInsetsA12,
-          child: const Icon(
-            Icons.arrow_circle_up,
-            color: Colors.blue,
-          ),
-        ),
-      ),
-      footer: MaterialFooter2(
-        triggerOffset: kScrollChapterSwitchTriggerOffset,
-        child: Container(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: AppStyle.radius24,
-          ),
-          padding: AppStyle.edgeInsetsA12,
-          child: const Icon(
-            Icons.arrow_circle_down,
-            color: Colors.blue,
-          ),
-        ),
-      ),
-      refreshOnStart: false,
-      onRefresh: scrollLocked ? null : () async => controller.forwardChapter(),
-      onLoad: scrollLocked ? null : () async => controller.nextChapter(),
-      child: ScrollablePositionedList.builder(
-        key: ValueKey(controller.pageGeneration),
-        initialScrollIndex: controller.initialIndex,
-        physics: scrollLocked ? const NeverScrollableScrollPhysics() : null,
-        itemScrollController: controller.itemScrollController,
-        itemCount: urls.length,
-        itemPositionsListener: controller.itemPositionsListener,
-        itemBuilder: (_, i) {
-          if (urls[i] == "TC") {
-            return buildViewPoints(shrinkWrap: true);
-          }
-          return buildPageImage(urls[i], i, vertical: true);
-        },
-      ),
+    return ScrollablePositionedList.builder(
+      key: ValueKey(controller.pageGeneration),
+      initialScrollIndex: controller.initialIndex,
+      physics: scrollLocked ? const NeverScrollableScrollPhysics() : null,
+      itemScrollController: controller.itemScrollController,
+      itemCount: urls.length,
+      itemPositionsListener: controller.itemPositionsListener,
+      itemBuilder: (_, i) {
+        if (urls[i] == "TC") {
+          return buildViewPoints(shrinkWrap: true);
+        }
+        return buildPageImage(urls[i], i, vertical: true);
+      },
     );
   }
 

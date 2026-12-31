@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
-import 'package:easy_refresh/easy_refresh.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:zai_x/app/app_color.dart';
@@ -14,13 +13,12 @@ import 'package:zai_x/routes/keyboard_back.dart';
 import 'package:zai_x/modules/novel/reader/novel_horizontal_reader.dart';
 
 import 'package:zai_x/modules/novel/reader/novel_reader_controller.dart';
-import 'package:zai_x/widgets/custom_header.dart';
+import 'package:zai_x/widgets/chapter_transition.dart';
 import 'package:zai_x/widgets/local_image.dart';
 import 'package:zai_x/widgets/net_image.dart';
 import 'package:zai_x/widgets/reader_controls.dart';
 import 'package:zai_x/widgets/reader_settings.dart';
 import 'package:zai_x/widgets/status/app_error_widget.dart';
-import 'package:zai_x/widgets/status/app_loadding_widget.dart';
 import 'package:get/get.dart';
 import 'package:remixicon/remixicon.dart';
 import 'package:zai_x/app/i18n.dart';
@@ -78,22 +76,29 @@ class NovelReaderPage extends GetView<NovelReaderController> {
                 .novelThemes[controller.settings.novelReaderTheme.value]!.first,
             body: _readerBody(Stack(
               children: [
-                Obx(
-                  () => Offstage(
-                    offstage: controller.content.value.isEmpty,
-                    child: GestureDetector(
-                      onTap: () {
-                        controller.setShowControls();
-                      },
-                      child: controller.isPicture.value
-                          ? buildPicture()
-                          : (controller.direction.value ==
-                                  ReaderDirection.kUpToDown
-                              ? buildVertical()
-                              : buildHorizontal()),
-                    ),
-                  ),
-                ),
+                Obx(() => ChapterTransition(
+                      chapter: controller.chapterIndex.value,
+                      direction: controller.direction.value,
+                      loading: controller.pageLoadding.value,
+                      failed: controller.pageError.value,
+                      reduceMotion: controller.settings.eInkMode.value,
+                      child: Obx(
+                        () => Offstage(
+                          offstage: controller.content.value.isEmpty,
+                          child: GestureDetector(
+                            onTap: () {
+                              controller.setShowControls();
+                            },
+                            child: controller.isPicture.value
+                                ? buildPicture()
+                                : (controller.direction.value ==
+                                        ReaderDirection.kUpToDown
+                                    ? buildVertical()
+                                    : buildHorizontal()),
+                          ),
+                        ),
+                      ),
+                    )),
                 Positioned.fill(
                   child: Row(
                     children: [
@@ -137,12 +142,6 @@ class NovelReaderPage extends GetView<NovelReaderController> {
                   ),
                 ),
                 Obx(
-                  () => Visibility(
-                    visible: controller.pageLoadding.value,
-                    child: const AppLoaddingWidget(),
-                  ),
-                ),
-                Obx(
                   () => Offstage(
                     offstage: !controller.pageError.value,
                     child: AppErrorWidget(
@@ -182,42 +181,10 @@ class NovelReaderPage extends GetView<NovelReaderController> {
   }
 
   Widget buildHorizontal() {
-    return EasyRefresh(
-      header: MaterialHeader2(
-        triggerOffset: 80,
-        child: Container(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: AppStyle.radius24,
-          ),
-          padding: AppStyle.edgeInsetsA12,
-          child: const Icon(
-            Icons.arrow_circle_left,
-            color: Colors.blue,
-          ),
-        ),
-      ),
-      footer: MaterialFooter2(
-        triggerOffset: 80,
-        child: Container(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: AppStyle.radius24,
-          ),
-          padding: AppStyle.edgeInsetsA12,
-          child: const Icon(
-            Icons.arrow_circle_right,
-            color: Colors.blue,
-          ),
-        ),
-      ),
-      refreshOnStart: false,
-      onRefresh: () async {
-        controller.forwardChapter();
-      },
-      onLoad: () async {
-        controller.nextChapter();
-      },
+    return ChapterPull(
+      reduceMotion: controller.settings.eInkMode.value,
+      onPrevious: controller.forwardChapter,
+      onNext: controller.nextChapter,
       child: NovelHorizontalReader(
         controller.content.value.i18n,
         controller: controller.pageController,
@@ -253,42 +220,10 @@ class NovelReaderPage extends GetView<NovelReaderController> {
           padding: AppStyle.edgeInsetsA12.copyWith(
             bottom: (controller.settings.novelReaderShowStatus.value ? 32 : 12),
           ),
-          child: EasyRefresh(
-            header: MaterialHeader2(
-              triggerOffset: 80,
-              child: Container(
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: AppStyle.radius24,
-                ),
-                padding: AppStyle.edgeInsetsA12,
-                child: const Icon(
-                  Icons.arrow_circle_up,
-                  color: Colors.blue,
-                ),
-              ),
-            ),
-            footer: MaterialFooter2(
-              triggerOffset: 80,
-              child: Container(
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: AppStyle.radius24,
-                ),
-                padding: AppStyle.edgeInsetsA12,
-                child: const Icon(
-                  Icons.arrow_circle_down,
-                  color: Colors.blue,
-                ),
-              ),
-            ),
-            refreshOnStart: false,
-            onRefresh: () async {
-              controller.forwardChapter();
-            },
-            onLoad: () async {
-              controller.nextChapter();
-            },
+          child: ChapterPull(
+            reduceMotion: controller.settings.eInkMode.value,
+            onPrevious: controller.forwardChapter,
+            onNext: controller.nextChapter,
             child: SingleChildScrollView(
               controller: controller.scrollController,
               child: Text(
@@ -317,46 +252,10 @@ class NovelReaderPage extends GetView<NovelReaderController> {
       padding: EdgeInsets.only(
         top: AppStyle.statusBarHeight,
       ),
-      child: EasyRefresh(
-        header: MaterialHeader2(
-          triggerOffset: 80,
-          child: Container(
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: AppStyle.radius24,
-            ),
-            padding: AppStyle.edgeInsetsA12,
-            child: Icon(
-              controller.direction.value != ReaderDirection.kUpToDown
-                  ? Icons.arrow_circle_left
-                  : Icons.arrow_circle_up,
-              color: Colors.blue,
-            ),
-          ),
-        ),
-        footer: MaterialFooter2(
-          triggerOffset: 80,
-          child: Container(
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: AppStyle.radius24,
-            ),
-            padding: AppStyle.edgeInsetsA12,
-            child: Icon(
-              controller.direction.value != ReaderDirection.kUpToDown
-                  ? Icons.arrow_circle_right
-                  : Icons.arrow_circle_down,
-              color: Colors.blue,
-            ),
-          ),
-        ),
-        refreshOnStart: false,
-        onRefresh: () async {
-          controller.forwardChapter();
-        },
-        onLoad: () async {
-          controller.nextChapter();
-        },
+      child: ChapterPull(
+        reduceMotion: controller.settings.eInkMode.value,
+        onPrevious: controller.forwardChapter,
+        onNext: controller.nextChapter,
         child: controller.direction.value != ReaderDirection.kUpToDown
             ? PageView.builder(
                 controller: controller.pageController,

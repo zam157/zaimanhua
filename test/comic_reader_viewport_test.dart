@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:easy_refresh/easy_refresh.dart';
+import 'package:material_ui/material_ui.dart' as modern;
 import 'package:extended_image/extended_image.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -516,17 +516,16 @@ void main() {
         zoomEnabled: true,
         animateZoom: true,
         onTap: (_) {},
-        builder: (_, locked) => EasyRefresh(
-          onRefresh: locked ? null : () async => chapterTurns++,
-          child: ScrollablePositionedList.builder(
-            itemScrollController: pages,
-            physics: locked ? const NeverScrollableScrollPhysics() : null,
-            itemPositionsListener: positions,
-            itemCount: 20,
-            itemBuilder: (_, index) => SizedBox(
-              key: ValueKey('strip-$index'),
-              height: 170,
-            ),
+        onPrevious: () => chapterTurns++,
+        onNext: () => chapterTurns++,
+        builder: (_, locked) => ScrollablePositionedList.builder(
+          itemScrollController: pages,
+          physics: locked ? const NeverScrollableScrollPhysics() : null,
+          itemPositionsListener: positions,
+          itemCount: 20,
+          itemBuilder: (_, index) => SizedBox(
+            key: ValueKey('strip-$index'),
+            height: 170,
           ),
         ),
       ),
@@ -643,5 +642,22 @@ void main() {
     await right.up();
     await tester.pumpAndSettle();
     expect(chapterTurns, 0);
+
+    pages.jumpTo(index: 0);
+    await tester.pumpAndSettle();
+    await _doubleTap(tester, const Offset(640, 0));
+    expect(scale(), 2.5);
+    final pull = await tester.startGesture(const Offset(400, 100));
+    for (var i = 0; i < 8; i++) {
+      await pull.moveBy(const Offset(0, 30));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    final indicator = find.byType(modern.LoadingIndicator);
+    expect(tester.getCenter(indicator).dx, closeTo(400, 1));
+    expect(
+        tester.renderObject(indicator).getTransformTo(null).getMaxScaleOnAxis(),
+        lessThanOrEqualTo(1));
+    await pull.up();
+    await tester.pumpAndSettle();
   });
 }

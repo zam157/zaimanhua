@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:zai_x/widgets/chapter_transition.dart';
 import 'package:zai_x/modules/comic/reader/comic_reader_pan.dart';
 import 'package:zai_x/modules/comic/reader/comic_reader_viewport.dart';
 
@@ -23,8 +24,12 @@ class ComicStripViewport extends StatefulWidget {
     required this.animateZoom,
     required this.onTap,
     required this.builder,
+    required this.onPrevious,
+    required this.onNext,
   });
 
+  final VoidCallback onPrevious;
+  final VoidCallback onNext;
   final bool zoomEnabled;
   final bool animateZoom;
   final ValueChanged<double> onTap;
@@ -248,31 +253,39 @@ class _ComicStripViewportState extends State<ComicStripViewport>
                   },
                 ),
             },
-            child: ClipRect(
-              child: LayoutBuilder(
-                builder: (_, constraints) => ValueListenableBuilder<Matrix4>(
-                  valueListenable: _transform,
-                  child: NotificationListener<ScrollMetricsNotification>(
-                    onNotification: _rememberScrollable,
-                    child: widget.builder(
-                        context, _pinching || _animation.isAnimating),
-                  ),
-                  builder: (_, matrix, child) {
-                    // Use the height that is actually visible after scaling.
-                    // The list's item positions and chapter edges stay accurate.
-                    final height =
-                        constraints.maxHeight / matrix.getMaxScaleOnAxis();
-                    return Transform(
-                      transform: matrix,
-                      alignment: Alignment.topLeft,
-                      child: OverflowBox(
+            // Keep the pull indicator in screen coordinates while the list zooms.
+            child: ChapterPull(
+              threshold: 60,
+              enabled: !_pinching && !_animation.isAnimating,
+              reduceMotion: !widget.animateZoom,
+              onPrevious: widget.onPrevious,
+              onNext: widget.onNext,
+              child: ClipRect(
+                child: LayoutBuilder(
+                  builder: (_, constraints) => ValueListenableBuilder<Matrix4>(
+                    valueListenable: _transform,
+                    child: NotificationListener<ScrollMetricsNotification>(
+                      onNotification: _rememberScrollable,
+                      child: widget.builder(
+                          context, _pinching || _animation.isAnimating),
+                    ),
+                    builder: (_, matrix, child) {
+                      // Use the height that is actually visible after scaling.
+                      // The list's item positions and chapter edges stay accurate.
+                      final height =
+                          constraints.maxHeight / matrix.getMaxScaleOnAxis();
+                      return Transform(
+                        transform: matrix,
                         alignment: Alignment.topLeft,
-                        minHeight: height,
-                        maxHeight: height,
-                        child: child,
-                      ),
-                    );
-                  },
+                        child: OverflowBox(
+                          alignment: Alignment.topLeft,
+                          minHeight: height,
+                          maxHeight: height,
+                          child: child,
+                        ),
+                      );
+                    },
+                  ),
                 ),
               ),
             ),
