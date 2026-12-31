@@ -6,9 +6,6 @@ import 'package:flutter/scheduler.dart';
 
 /// Tracks one finger from pointer down, including the movement before slop.
 class ComicReaderPan {
-  ComicReaderPan({this.horizontalOnly = false});
-
-  final bool horizontalOnly;
   int? _pointer;
   VelocityTracker? _velocity;
   Offset _lastPosition = Offset.zero;
@@ -36,14 +33,10 @@ class ComicReaderPan {
     final delta = event.localPosition - _lastPosition;
     if (!_dragging) {
       if (delta.distance <= _slop) return null;
-      if (horizontalOnly && delta.dx.abs() <= delta.dy.abs()) {
-        cancel();
-        return null;
-      }
       _dragging = true;
     }
     _lastPosition = event.localPosition;
-    return horizontalOnly ? Offset(delta.dx, 0) : delta;
+    return delta;
   }
 
   Offset? end(PointerUpEvent event) {

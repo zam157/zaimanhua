@@ -1,8 +1,19 @@
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:zai_x/modules/comic/reader/comic_reader_pan.dart';
 import 'package:zai_x/modules/comic/reader/comic_reader_viewport.dart';
+
+// A single finger must not win the scale gesture arena on horizontal
+// movement: the list may still need to scroll later in the same drag.
+class _StripScaleRecognizer extends ScaleGestureRecognizer {
+  @override
+  void handleEvent(PointerEvent event) {
+    if (event is PointerMoveEvent && pointerCount == 1) return;
+    super.handleEvent(event);
+  }
+}
 
 /// Zooms one continuous strip while the list handles vertical scrolling.
 class ComicStripViewport extends StatefulWidget {
@@ -27,7 +38,7 @@ class _ComicStripViewportState extends State<ComicStripViewport>
     with TickerProviderStateMixin {
   final _transform = TransformationController();
   final _pointers = <int>{};
-  final _pan = ComicReaderPan(horizontalOnly: true);
+  final _pan = ComicReaderPan();
   late final ComicReaderPanMomentum _momentum;
   late final AnimationController _animation;
   late Animation<Matrix4> _transition;
@@ -221,43 +232,48 @@ class _ComicStripViewportState extends State<ComicStripViewport>
               ? (details) => _doubleTapPosition = details.localPosition
               : null,
           onDoubleTap: enabled ? _toggleZoom : null,
-          onScaleStart: enabled ? _onScaleStart : null,
-          onScaleUpdate: enabled ? _onScaleUpdate : null,
-          child: ClipRect(
-            child: LayoutBuilder(
-              builder: (_, constraints) => ValueListenableBuilder<Matrix4>(
-                valueListenable: _transform,
-                child: NotificationListener<ScrollMetricsNotification>(
-                  onNotification: _rememberScrollable,
-                  child: NotificationListener<ScrollStartNotification>(
-                    onNotification: (notification) {
-                      if (notification.depth == 0 &&
-                          notification.dragDetails != null) {
-                        _pan.cancel();
-                        _momentum.stop();
-                      }
-                      return false;
-                    },
+          child: RawGestureDetector(
+            gestures: {
+              if (enabled)
+                _StripScaleRecognizer:
+                    GestureRecognizerFactoryWithHandlers<_StripScaleRecognizer>(
+                  _StripScaleRecognizer.new,
+                  (recognizer) {
+                    recognizer
+                      ..gestureSettings =
+                          MediaQuery.maybeGestureSettingsOf(context)
+                      ..dragStartBehavior = DragStartBehavior.start
+                      ..onStart = _onScaleStart
+                      ..onUpdate = _onScaleUpdate;
+                  },
+                ),
+            },
+            child: ClipRect(
+              child: LayoutBuilder(
+                builder: (_, constraints) => ValueListenableBuilder<Matrix4>(
+                  valueListenable: _transform,
+                  child: NotificationListener<ScrollMetricsNotification>(
+                    onNotification: _rememberScrollable,
                     child: widget.builder(
                         context, _pinching || _animation.isAnimating),
                   ),
-                ),
-                builder: (_, matrix, child) {
-                  // Use the height that is actually visible after scaling.
-                  // The list's item positions and chapter edges stay accurate.
-                  final height =
-                      constraints.maxHeight / matrix.getMaxScaleOnAxis();
-                  return Transform(
-                    transform: matrix,
-                    alignment: Alignment.topLeft,
-                    child: OverflowBox(
+                  builder: (_, matrix, child) {
+                    // Use the height that is actually visible after scaling.
+                    // The list's item positions and chapter edges stay accurate.
+                    final height =
+                        constraints.maxHeight / matrix.getMaxScaleOnAxis();
+                    return Transform(
+                      transform: matrix,
                       alignment: Alignment.topLeft,
-                      minHeight: height,
-                      maxHeight: height,
-                      child: child,
-                    ),
-                  );
-                },
+                      child: OverflowBox(
+                        alignment: Alignment.topLeft,
+                        minHeight: height,
+                        maxHeight: height,
+                        child: child,
+                      ),
+                    );
+                  },
+                ),
               ),
             ),
           ),

@@ -571,8 +571,31 @@ void main() {
     await scroll.up();
     await tester.pumpAndSettle();
 
-    final y = position().pixels;
     double x() => tester.getTopLeft(strip).dx;
+    // Changing direction mid-drag must not require lifting the finger.
+    for (final start in [const Offset(0, -64), const Offset(64, 0)]) {
+      final drag = await tester.startGesture(const Offset(400, 400));
+      await drag.moveBy(start);
+      await tester.pump();
+      await drag.moveBy(const Offset(24, -64));
+      await tester.pump();
+      // Allow the list's scroll-start friction to settle after changing axis.
+      final initial = position().pixels;
+      await drag.moveBy(const Offset(15, -30));
+      await tester.pump();
+      expect(position().pixels, greaterThan(initial));
+      final left = x();
+      final image = find.byKey(const ValueKey('strip-1'));
+      final top = tester.getTopLeft(image).dy;
+      await drag.moveBy(const Offset(45, -50));
+      await tester.pump();
+      expect(x() - left, closeTo(45, 1e-6));
+      expect(top - tester.getTopLeft(image).dy, closeTo(50, 1e-6));
+      await drag.up();
+      await tester.pumpAndSettle();
+    }
+
+    final y = position().pixels;
     final beforePan = x();
     final pan = await tester.startGesture(const Offset(400, 300));
     await pan.moveBy(const Offset(-24, 0),
