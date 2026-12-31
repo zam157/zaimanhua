@@ -12,7 +12,8 @@
 - 后续页面改版时，顶栏与首页保持相同的高度、标题排版、配色和操作区间距。标准顶栏可用 [PageAppBar](lib/widgets/page_app_bar.dart)，特殊交互按需独立布局，保留页面原有的返回和操作行为。
 - UI 改版以 Material 3 设计规范为依据。先梳理页面的主要任务、信息层级、操作位置和不同宽度下的排版，可以重新设计布局，不限于替换组件。保留用户已确认的设计与业务行为，检查明暗主题、窄屏大字号和宽屏效果。
 
-- 测试包默认在本地构建，不主动触发 GitHub Actions 测试构建。Android 默认使用 `flutter build apk --debug --target-platform android-arm64`，保留独立的 `.debug` 包名。正式 APK 同样只打包 `arm64-v8a`。
+- Android 日常调试优先复用 M2102J2SC 上运行的 Debug 版。先用 `adb devices -l` 核对机型和当前设备地址，复用已有 Flutter 会话，或用 `flutter attach -d <设备地址> --app-id io.github.zam157.zaix.debug` 接入。普通 Dart 改动优先热重载，确认成功后再告知用户。连接失败先排查，不默认重新打包或改用其他手机。
+- 需要原生构建、安装包或用户明确要求时，测试包默认在本地构建，不主动触发 GitHub Actions 测试构建。Android 默认使用 `flutter build apk --debug --target-platform android-arm64`，保留独立的 `.debug` 包名。正式 APK 同样只打包 `arm64-v8a`。
 - 每次打正式包前，在 `pubspec.yaml` 中按 SemVer 递增版本。相对上一正式版，兼容修复升 PATCH，兼容新功能升 MINOR，不兼容变更升 MAJOR，低位归零。同步递增 `+` 后的 Android `versionCode`，打包后核对 APK 的版本名和版本码。Debug 包不触发升版。
 - 在仓库根目录运行 `flutter pub get`、`flutter analyze --no-fatal-infos` 和 `flutter test`。局部改动可先运行 `flutter test test/<文件名>_test.dart`。Flutter 版本以 [发布工作流](.github/workflows/build_release.yml) 为准。
 - 现有页面用 GetX 绑定控制器，业务逻辑放在控制器或服务，官方接口集中在 `lib/requests/`。新增页面先确认它属于主路由还是内容子路由，并沿用 [AppNavigator](lib/routes/app_navigator.dart) 的入口。
