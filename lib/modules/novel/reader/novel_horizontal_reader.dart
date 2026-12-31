@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:zai_x/app/log.dart';
-import 'package:get/get.dart';
+
 import 'package:zai_x/app/i18n.dart';
 
 class NovelHorizontalReader extends StatefulWidget {
@@ -26,8 +26,7 @@ class NovelHorizontalReader extends StatefulWidget {
   State<NovelHorizontalReader> createState() => _NovelHorizontalReaderState();
 }
 
-class _NovelHorizontalReaderState extends State<NovelHorizontalReader>
-    with WidgetsBindingObserver {
+class _NovelHorizontalReaderState extends State<NovelHorizontalReader> {
   List<List<String>> textPages = [];
   Size _lastSize = const Size(0, 0);
   TextStyle textStyle = const TextStyle();
@@ -39,37 +38,26 @@ class _NovelHorizontalReaderState extends State<NovelHorizontalReader>
 
   int index = 0;
 
-  @override
-  void initState() {
-    super.initState();
-    _lastSize = Get.size;
-    WidgetsBinding.instance.addObserver(this);
-    resetText();
-  }
+  int _pagination = 0;
 
   @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    super.dispose();
-  }
-
-  @override
-  void didChangeMetrics() {
-    if (_lastSize != Get.size) {
-      _lastSize = Get.size;
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final size = MediaQuery.sizeOf(context);
+    if (_lastSize != size) {
+      _lastSize = size;
       resetText();
     }
   }
 
   void resetText() {
+    _pagination++;
     text = widget.text;
     textStyle = widget.style;
 
     padding = widget.padding ?? EdgeInsets.zero;
-    maxWidth = Get.width - padding.left - padding.right;
-    maxHeight = Get.height -
-        //AppStyle.statusBarHeight -
-        //AppStyle.bottomBarHeight -
+    maxWidth = _lastSize.width - padding.left - padding.right;
+    maxHeight = _lastSize.height -
         padding.top -
         padding.bottom;
     if (text.isEmpty) {
@@ -116,6 +104,7 @@ class _NovelHorizontalReaderState extends State<NovelHorizontalReader>
     int maxLine = (maxHeight / chineseCharSize.height).floor();
     // 在新线程中进行分页
 
+    final request = _pagination;
     var pages = await compute(
       splitText,
       ComputeParameter(
@@ -130,6 +119,7 @@ class _NovelHorizontalReaderState extends State<NovelHorizontalReader>
         spaceWidth: spaceCharSize.width,
       ),
     );
+    if (!mounted || request != _pagination) return;
     Log.d("耗时:${DateTime.now().millisecondsSinceEpoch - startTime}ms".i18n);
     Log.d("页数:${pages.length}".i18n);
     widget.onPageChanged?.call(index, pages.length);

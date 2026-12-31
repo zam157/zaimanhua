@@ -90,11 +90,11 @@ class NovelReaderPage extends GetView<NovelReaderController> {
                               controller.setShowControls();
                             },
                             child: controller.isPicture.value
-                                ? buildPicture()
+                                ? buildPicture(context)
                                 : (controller.direction.value ==
                                         ReaderDirection.kUpToDown
-                                    ? buildVertical()
-                                    : buildHorizontal()),
+                                    ? buildVertical(context)
+                                    : buildHorizontal(context)),
                           ),
                         ),
                       ),
@@ -180,7 +180,7 @@ class NovelReaderPage extends GetView<NovelReaderController> {
     );
   }
 
-  Widget buildHorizontal() {
+  Widget buildHorizontal(BuildContext context) {
     return ChapterPull(
       reduceMotion: controller.settings.eInkMode.value,
       onPrevious: controller.forwardChapter,
@@ -198,7 +198,7 @@ class NovelReaderPage extends GetView<NovelReaderController> {
               .novelThemes[controller.settings.novelReaderTheme.value]!.last,
         ),
         padding: AppStyle.edgeInsetsA12.copyWith(
-          top: AppStyle.statusBarHeight + 12,
+          top: MediaQuery.paddingOf(context).top + 12,
           bottom: (controller.settings.novelReaderShowStatus.value ? 24 : 12),
         ),
         onPageChanged: (i, m) {
@@ -209,12 +209,12 @@ class NovelReaderPage extends GetView<NovelReaderController> {
     );
   }
 
-  Widget buildVertical() {
+  Widget buildVertical(BuildContext context) {
     return SizedBox(
       height: double.infinity,
       child: Padding(
         padding: EdgeInsets.only(
-          top: AppStyle.statusBarHeight,
+          top: MediaQuery.paddingOf(context).top,
         ),
         child: Padding(
           padding: AppStyle.edgeInsetsA12.copyWith(
@@ -247,10 +247,10 @@ class NovelReaderPage extends GetView<NovelReaderController> {
     );
   }
 
-  Widget buildPicture() {
+  Widget buildPicture(BuildContext context) {
     return Padding(
       padding: EdgeInsets.only(
-        top: AppStyle.statusBarHeight,
+        top: MediaQuery.paddingOf(context).top,
       ),
       child: ChapterPull(
         reduceMotion: controller.settings.eInkMode.value,
@@ -276,7 +276,7 @@ class NovelReaderPage extends GetView<NovelReaderController> {
                     child: GestureDetector(
                       onDoubleTap: () {
                         DialogUtils.showImageViewer(
-                            i, controller.pictures.toList());
+                            i, controller.pictures.toList(), context: context);
                       },
                       child: controller.isLocal
                           ? LocalImage(
@@ -300,7 +300,7 @@ class NovelReaderPage extends GetView<NovelReaderController> {
                   return GestureDetector(
                     onDoubleTap: () {
                       DialogUtils.showImageViewer(
-                          i, controller.pictures.toList());
+                          i, controller.pictures.toList(), context: context);
                     },
                     child: controller.isLocal
                         ? LocalImage(

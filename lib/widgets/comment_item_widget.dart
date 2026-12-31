@@ -84,7 +84,7 @@ class CommentItemWidget extends StatelessWidget {
                             }),
                           Text(item.content.i18n,
                               style: theme.textTheme.bodyLarge),
-                          if (item.images.isNotEmpty) _images(item),
+                          if (item.images.isNotEmpty) _images(context, item),
                           Wrap(alignment: WrapAlignment.end, children: [
                             TextButton.icon(
                                 onPressed: () => AppNavigator.toAddComment(
@@ -145,11 +145,11 @@ class CommentItemWidget extends StatelessWidget {
                                 TextSpan(text: '：${parent.content}'.i18n)
                               ])),
                           if (parent.images.isNotEmpty)
-                            _images(parent, quoted: true)
+                            _images(context, parent, quoted: true)
                         ])))));
   }
 
-  Widget _images(CommentItem comment, {bool quoted = false}) {
+  Widget _images(BuildContext context, CommentItem comment, {bool quoted = false}) {
     final base =
         'https://images.${quoted ? 'idmzj' : 'zaimanhua'}.com/commentImg/${comment.objId % 500}/';
     final urls = comment.images.map((f) => '$base$f').toList();
@@ -165,7 +165,7 @@ class CommentItemWidget extends StatelessWidget {
         child: Wrap(spacing: 6, runSpacing: 6, children: [
           for (final (index, file) in comment.images.indexed)
             InkWell(
-                onTap: () => DialogUtils.showImageViewer(index, urls),
+                onTap: () => DialogUtils.showImageViewer(index, urls, context: context),
                 child: NetImage('$base${thumbnail(file)}',
                     width: 96, height: 96, borderRadius: 12))
         ]));

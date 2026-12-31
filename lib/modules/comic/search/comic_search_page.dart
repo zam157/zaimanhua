@@ -59,7 +59,7 @@ class ComicSearchPage extends StatelessWidget {
                 () => Offstage(
                   offstage: !controller.ai.visible.value,
                   child: Container(
-                    color: Get.theme.scaffoldBackgroundColor,
+                    color: Theme.of(context).scaffoldBackgroundColor,
                     child: AiSearchResultView(
                       session: controller.ai,
                       onOpen: AppNavigator.toComicDetail,
@@ -78,7 +78,7 @@ class ComicSearchPage extends StatelessWidget {
                       controller.suggestions.isNotEmpty,
                   onBack: controller.dismissSuggestions,
                   child: Container(
-                      color: Get.theme.scaffoldBackgroundColor,
+                      color: Theme.of(context).scaffoldBackgroundColor,
                       child: SearchSuggestionView(
                         dismissMatches: controller.showHotWord.value
                             ? controller.dismissSuggestions

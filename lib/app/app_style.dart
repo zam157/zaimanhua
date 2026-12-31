@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:zai_x/app/app_color.dart';
-import 'package:get/get.dart';
 
 class AppStyle {
   // Keep this inside the scrollable so the gap scrolls away under the tabs.
@@ -124,11 +123,4 @@ class AppStyle {
 
   static final radius24 = BorderRadius.circular(24);
   static final radius32 = BorderRadius.circular(32);
-
-  /// 顶部状态栏的高度
-  static double get statusBarHeight => MediaQuery.of(Get.context!).padding.top;
-
-  /// 底部导航条的高度
-  static double get bottomBarHeight =>
-      MediaQuery.of(Get.context!).padding.bottom;
 }

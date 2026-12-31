@@ -57,6 +57,12 @@ flutter run -d <设备ID>
 - 阅读器退出时会检查详情页是否仍在内容栈，并处理部分 Android 设备的重复返回事件。改导航时覆盖正常返回、系统返回和详情页随阅读器一起被弹出的场景。
 - 列表、详情可复用 [BasePageController](../lib/app/controller/base_controller.dart) 的加载和错误状态。跨页面更新先查看 [EventBus](../lib/app/event_bus.dart) 的已有事件，例如章节完成和书架刷新。
 
+### 逐步减少 GetX 依赖
+
+页面内的主题、尺寸和安全区从当前 BuildContext 获取。临时状态由组件持有，随页面销毁，参考 [图片预览](../lib/widgets/image_viewer.dart) 和[独立测试](../test/image_viewer_test.dart)。资讯控制器打开图片仍需通过 DialogUtils 获取全局上下文。
+
+后续按模块替换响应式状态。单值用 ValueNotifier，多字段联动用 ChangeNotifier，页面负责释放监听。先明确控制器属于页面还是应用，再通过构造参数传入依赖。最后在 AppNavigator 内替换主路由和内容子路由，验证预测性返回、键鼠返回、阅读器退出和主题切换后再移除 GetMaterialApp 与 GetxHost。
+
 ## 常见任务入口
 
 | 任务 | 优先查看 | 相关测试 |
