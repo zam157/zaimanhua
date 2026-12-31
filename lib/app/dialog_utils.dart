@@ -14,6 +14,7 @@ class DialogUtils {
   /// - `cancel` 取消按钮内容，留空为取消
   static Future<bool> showAlertDialog(
     String content, {
+    BuildContext? context,
     String title = '',
     String confirm = '',
     String cancel = '',
@@ -22,7 +23,7 @@ class DialogUtils {
     List<Widget>? actions,
   }) async {
     var result = await showDialog<bool>(
-      context: Get.context!,
+      context: context ?? Get.context!,
       builder: (context) => AlertDialog(
         scrollable: true,
         title: title.isEmpty ? null : Text(title),

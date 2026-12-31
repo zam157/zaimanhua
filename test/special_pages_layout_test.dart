@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:zai_x/app/material_region.dart';
 import 'package:zai_x/app/getx_host.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,7 +8,8 @@ import 'package:zai_x/app/i18n.dart';
 import 'package:zai_x/models/comic/comic_topic_model.dart';
 import 'package:zai_x/modules/comic/special/special_list_controller.dart';
 import 'package:zai_x/modules/comic/special/special_list_page.dart';
-import 'package:zai_x/modules/comic/special_detail/special_detail_controller.dart';
+import 'package:zai_x/requests/comic_request.dart';
+import 'package:zai_x/services/comic_providers.dart';
 import 'package:zai_x/modules/comic/special_detail/special_detail_page.dart';
 import 'package:zai_x/services/local_storage_service.dart';
 import 'package:zai_x/services/user_service.dart';
@@ -81,14 +83,17 @@ void main() {
     for (final size in _sizes) {
       await tester.binding.setSurfaceSize(size);
       AppI18n.useTraditional = size.width == 320;
-      final controller = _DetailController();
       await tester.pumpWidget(
-        _app(
-          size,
-          SpecialDetailPage(605, fromList: true, controller: controller),
+        ProviderScope(
+          overrides: [comicRequestProvider.overrideWithValue(_TopicRequest())],
+          child: _app(size, const Scaffold(body: Text('origin'))),
         ),
       );
-      await controller.loadData();
+      Navigator.of(tester.element(find.text('origin'))).push(
+        MaterialPageRoute<void>(
+          builder: (_) => const SpecialDetailPage(605, fromList: true),
+        ),
+      );
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: '$size');
       expect(find.text('国庆补漫画啦！完结漫画专场'.i18n), findsOneWidget);
@@ -111,9 +116,6 @@ void main() {
         findsOneWidget,
       );
 
-      await tester.tap(find.text('全部专题'.i18n));
-      expect(controller.listOpened, 1);
-
       await tester.drag(find.byType(CustomScrollView), const Offset(0, -2000));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: '$size scrolled');
@@ -127,6 +129,11 @@ void main() {
         ),
         findsOneWidget,
       );
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, 2000));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('全部专题'.i18n));
+      await tester.pumpAndSettle();
+      expect(find.text('origin'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     }
   });
@@ -155,14 +162,11 @@ class _ListController extends SpecialListController {
   void open(ComicTopic item) => opened.add(item.id);
 }
 
-class _DetailController extends SpecialDetailController {
-  _DetailController() : super(605, fromList: true);
-
-  int listOpened = 0;
-
+class _TopicRequest extends ComicRequest {
   @override
-  Future<void> loadData() async {
-    final result = ComicTopicDetail.fromJson({
+  Future<ComicTopicDetail> topicDetail({required int id}) async {
+    expect(id, 605);
+    return ComicTopicDetail.fromJson({
       'comicList': [
         {
           'comic_id': 77926,
@@ -187,13 +191,5 @@ class _DetailController extends SpecialDetailController {
         'summary': '国庆就来补完结漫画和大长篇！',
       },
     });
-    UserService.instance.subscribedComicIds.addAll([
-      for (final comic in result.comics)
-        if (comic.subscribed) comic.comicId,
-    ]);
-    detail.value = result;
   }
-
-  @override
-  void openList() => listOpened++;
 }

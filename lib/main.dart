@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/app/upstream_license.dart';
 import 'package:flutter/services.dart';
@@ -83,7 +84,7 @@ void main() async {
     UserService.logoutStream.listen((_) => SubscribeNotifyScheduler.apply());
   }
 
-  runApp(const DMZJApp());
+  runApp(const ProviderScope(child: DMZJApp()));
 
   // App 回到前景时补领一次任务奖励；要留着参照，不然监听会被回收
   _appLifecycleListener = AppLifecycleListener(

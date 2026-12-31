@@ -28,7 +28,7 @@ flutter run -d <设备ID>
 
 | 路径 | 职责 |
 | --- | --- |
-| [lib/modules/](../lib/modules/) | 按业务划分的页面与 GetX 控制器，常见配对是 `*_page.dart` 或 `*_view.dart` 加 `*_controller.dart`。 |
+| [lib/modules/](../lib/modules/) | 按业务划分页面。已迁移模块使用 `*_provider.dart`，旧模块仍有 GetX 控制器。 |
 | [lib/routes/](../lib/routes/) | 路由常量、页面绑定、导航帮助方法和资讯链接分流。 |
 | [lib/services/](../lib/services/) | 应用设置、账户生命周期、Hive、本地索引、AI、下载和更新。 |
 | [lib/requests/](../lib/requests/) | 各业务的官方 API 请求。共享 Dio 客户端、端点和鉴权逻辑在 `requests/common/`。 |
@@ -61,7 +61,14 @@ flutter run -d <设备ID>
 
 页面内的主题、尺寸和安全区从当前 BuildContext 获取。临时状态由组件持有，随页面销毁，参考 [图片预览](../lib/widgets/image_viewer.dart) 和[独立测试](../test/image_viewer_test.dart)。资讯控制器打开图片仍需通过 DialogUtils 获取全局上下文。
 
-后续按模块替换响应式状态。单值用 ValueNotifier，多字段联动用 ChangeNotifier，页面负责释放监听。先明确控制器属于页面还是应用，再通过构造参数传入依赖。最后在 AppNavigator 内替换主路由和内容子路由，验证预测性返回、键鼠返回、阅读器退出和主题切换后再移除 GetMaterialApp 与 GetxHost。
+应用在 [main.dart](../lib/main.dart) 的根节点创建 ProviderScope。共享状态使用 flutter_riverpod，不依赖代码生成。页面内的展开、焦点等临时状态可用 setState 或 ValueNotifier。
+
+- [作者详情](../lib/modules/comic/author_detail/author_detail_provider.dart) 用 FutureProvider.autoDispose.family 按作者 ID 共享请求。最后一个监听者离开后释放状态。页面通过 ref.watch 渲染，失败时由用户触发 ref.invalidate 重试。不要在 build 中启动请求或创建服务实例。
+- [专题详情](../lib/modules/comic/special_detail/special_detail_provider.dart) 在异步请求完成后检查 ref.mounted 和账号，再同步订阅。登录后需要等新数据才能操作时，使用 ref.refresh(provider.future)。多步可变业务状态优先考虑 AsyncNotifier。
+- [共享依赖](../lib/services/comic_providers.dart) 暂时复用已有 UserService。旧订阅集合会原地修改，转换为不可变快照后按作品 ID 监听。不要在 Provider 中重复初始化或销毁 GetX 持有的服务。
+- [专项测试](../test/comic_discovery_providers_test.dart) 使用 ProviderContainer.test 或 ProviderScope.overrides 替换接口与账号服务，验证请求隔离、释放、重试、登录和订阅同步。布局回归另见 material_remaining_test.dart 和 special_pages_layout_test.dart。
+
+后续按模块迁移列表分页、控制器和共享服务。最后通过 AppNavigator 迁移主路由和内容子路由，验证预测性返回、键鼠返回、阅读器退出和主题切换后再移除 GetMaterialApp 与 GetxHost。当前保留双层 Navigator 和 Hive 数据格式。
 
 ## 常见任务入口
 

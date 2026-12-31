@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:zai_x/app/getx_host.dart';
 import 'package:zai_x/widgets/status/app_error_widget.dart';
 import 'package:zai_x/models/comic/author_model.dart';
@@ -15,7 +16,7 @@ import 'package:zai_x/modules/user/comment/user_comment_page.dart';
 import 'package:zai_x/modules/user/comment/user_comment_controller.dart';
 import 'package:zai_x/modules/user/subscribe/novel/novel_subscribe_controller.dart';
 import 'package:zai_x/modules/user/subscribe/novel/novel_subscribe_view.dart';
-import 'package:zai_x/modules/comic/author_detail/author_detail_controller.dart';
+import 'package:zai_x/modules/comic/author_detail/author_detail_provider.dart';
 import 'package:zai_x/modules/comic/author_detail/author_detail_page.dart';
 import 'package:zai_x/modules/comic/category_detail/category_detail_controller.dart';
 import 'package:zai_x/modules/comic/category_detail/category_detail_page.dart';
@@ -162,19 +163,11 @@ Future<void> display(
   if (preview != null) await capturePreview(tester, preview, size.width);
 }
 
-class _Author extends ComicAuthorDetailController {
-  _Author() : super(1);
-  @override
-  void loadData() {
-    detail.value = ComicAuthorModel(
-      nickname: "作者的笔名可能会特别长",
-      cover: "",
-      data: [
-        ComicAuthorComicModel(id: 1, name: "作品甲", cover: "", status: "连载中"),
-      ],
-    );
-  }
-}
+final _author = ComicAuthorModel(
+  nickname: "作者的笔名可能会特别长",
+  cover: "",
+  data: [ComicAuthorComicModel(id: 1, name: "作品甲", cover: "", status: "连载中")],
+);
 
 class _Center extends UserCenterController {
   _Center() : super(1);
@@ -504,7 +497,6 @@ void main() {
       addTearDown(() => tester.binding.setSurfaceSize(null));
       await preparePreview(tester);
       Get.put(UserService());
-      Get.put<ComicAuthorDetailController>(_Author(), tag: "1");
       Get.put<UserCenterController>(_Center(), tag: "1");
       Get.put<NovelSubscribeController>(_Subscriptions());
       for (int i = 0; i < 3; i++) {
@@ -520,7 +512,12 @@ void main() {
         for (final entry in <String, Widget>{
           'comic-category': CategoryDetailPage(0, controller: _Comics()),
           'novel-category': NovelCategoryDetailPage(0, controller: _Novels()),
-          'author': ComicAuthorDetailPage(1),
+          'author': ProviderScope(
+            overrides: [
+              comicAuthorProvider(1).overrideWith((ref) async => _author),
+            ],
+            child: const ComicAuthorDetailPage(1),
+          ),
           'related': Scaffold(
             body: ComicDetailRelatedPage(
               ComicRelatedModel(
