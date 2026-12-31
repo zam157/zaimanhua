@@ -122,14 +122,11 @@ void main() {
             child: RepaintBoundary(key: previewKey, child: child!)),
         home: Scaffold(
             body: Builder(
-                builder: (context) => ReaderViewPointPreview(reader,
-                    onOpen: () => showReaderViewPoints(context, reader)))),
+                builder: (context) => IconButton(
+                    icon: const Icon(Icons.forum_outlined),
+                    onPressed: () => showReaderViewPoints(context, reader)))),
       ));
-      expect(find.text('第11条'), findsNothing);
-      await capturePreview(tester, 'viewpoint-end', width);
-      await tester.ensureVisible(find.text('查看更多'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('查看更多'));
+      await tester.tap(find.byIcon(Icons.forum_outlined));
       await tester.pumpAndSettle();
       await capturePreview(tester, 'viewpoints', width);
       reader.settings.comicReaderOldViewPoint.value = true;
@@ -137,7 +134,7 @@ void main() {
       expect(find.text('第11条'), findsOneWidget);
       reader.viewPoints.clear();
       await tester.pumpAndSettle();
-      expect(find.text('暂无吐槽'), findsNWidgets(2));
+      expect(find.text('暂无吐槽'), findsOneWidget);
       final field = find.byType(modern.TextField);
       await tester.enterText(field, '保留草稿');
       tester.view.viewInsets =

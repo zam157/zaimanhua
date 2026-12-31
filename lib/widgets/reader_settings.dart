@@ -226,10 +226,7 @@ class ComicReaderSettings extends StatelessWidget {
                 settings.setComicReaderShowStatus),
             if (reader.supportsComments)
               _toggle('显示吐槽'.i18n, settings.comicReaderShowViewPoint.value,
-                  (value) {
-                settings.setComicReaderShowViewPoint(value);
-                reader.setShowViewPoint(value);
-              }),
+                  settings.setComicReaderShowViewPoint),
           ]),
           _Group('翻页操作'.i18n, [
             _toggle('操作反转'.i18n, settings.comicReaderLeftHandMode.value,

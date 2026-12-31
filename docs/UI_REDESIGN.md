@@ -91,8 +91,8 @@
 - 第二批改造[阅读设置面板](../lib/widgets/reader_settings.dart)。漫画区分单作品和通用设置，小说提供即时排版预览。与全局设置共用[方向、排版和字体管理控件](../lib/widgets/reading_options.dart)。宽屏分栏，窄屏或大字模式单列滚动。
 - 运行 `flutter test --dart-define=ACTIVITY_PREVIEW=true test/reader_settings_test.dart`，检查 `build/comic-settings-390.png` 和 `build/novel-settings-390.png`。真机补测亮度跟随系统、导入字体和全屏切换。
 
-- 第三批覆盖[章末吐槽预览与抽屉](../lib/widgets/reader_view_points.dart)。章末显示前十条，抽屉保留列表和标签两种布局。只有发布成功才自动关闭，发送失败时保留输入。刷新期间保留同章内容，切章时忽略旧请求。
-- 运行 `flutter test --dart-define=ACTIVITY_PREVIEW=true test/reader_view_points_test.dart` 生成 `build/viewpoint-end-390.png` 和 `build/viewpoints-390.png`。实机复核登录后发送、输入法遮挡和关闭后返回原页。阅读器换章使用 `chapter_transition.dart` 的边缘指示器和入场动画。保留各阅读模式的手势门槛，按实际阅读方向显示，墨水屏和系统减少动效时关闭入场动画。
+- 第三批覆盖[吐槽抽屉](../lib/widgets/reader_view_points.dart)。吐槽仅从阅读器底栏打开，不占用漫画页码。抽屉保留列表和标签两种布局。只有发布成功才自动关闭，发送失败时保留输入。刷新期间保留同章内容，切章时忽略旧请求。
+- 运行 `flutter test --dart-define=ACTIVITY_PREVIEW=true test/reader_view_points_test.dart` 生成 `build/viewpoints-390.png`。实机复核登录后发送、输入法遮挡和关闭后返回原页。阅读器换章使用 `chapter_transition.dart` 的边缘指示器和入场动画。保留各阅读模式的手势门槛，按实际阅读方向显示，墨水屏和系统减少动效时关闭入场动画。
 
 ### 收尾核查与回归入口
 

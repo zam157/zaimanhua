@@ -93,8 +93,7 @@ void main() {
     reader.onDelete();
   });
 
-  test(
-      'last image on the second side of a spread completes before the comments page',
+  test('last spread ends with the final image and completes when visible',
       () async {
     final request = _ChapterRequest()
       ..pending = Future.value(_chapter(pageCount: 19));
@@ -103,6 +102,7 @@ void main() {
     await _settleReader();
     reader.dualPageActive.value = true;
     reader.buildPageGroups();
+    expect(reader.pageGroups.last, [17, 18]);
     reader.currentIndex.value = 17;
     reader.onPageImageLoaded(reader.pageGeneration, 18);
     await Future<void>.delayed(Duration.zero);
@@ -207,7 +207,8 @@ void main() {
     expect(reader.detail.value.pageUrls[9], 'page-9');
     await reader.resumeImages(const Duration(hours: 1));
     expect(reader.detail.value.pageUrls[9], 'renewed');
-    expect(reader.detail.value.pageUrls.last, 'TC');
+    expect(reader.detail.value.pageUrls, hasLength(20));
+    expect(reader.detail.value.pageUrls.last, 'page-19');
     expect(reader.currentIndex.value, 7);
     expect(reader.preloadPageController, same(pager));
     expect(reader.imageRetry.value, 2);
@@ -231,13 +232,15 @@ void main() {
     reader.onDelete();
   });
 
-  test('comment page resumes at the last comic image', () async {
+  test('legacy comment page resumes at the last comic image', () async {
     await save(21);
     settings.comicReaderShowViewPoint.value = true;
     final reader = _Reader(_ChapterRequest());
     reader.loadDetail();
     await _settleReader();
     expect(reader.currentIndex.value, 19);
+    expect(reader.detail.value.pageUrls, hasLength(20));
+    expect(reader.pageGroups.last, [19]);
     expect(db.getComicHistory(7)!.page, 20);
     reader.onDelete();
   });
@@ -295,8 +298,7 @@ void main() {
     expect(db.getComicHistory(7)!.page, 8);
   });
 
-  test('entering the comment page saves the last image, not a synthetic page',
-      () async {
+  test('out-of-range progress is saved at the last image', () async {
     final reader = _Reader(_ChapterRequest());
     reader.loadDetail();
     await _settleReader();

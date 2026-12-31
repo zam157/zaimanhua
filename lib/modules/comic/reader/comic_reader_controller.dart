@@ -364,7 +364,7 @@ class ComicReaderController extends BaseController with WidgetsBindingObserver {
           ? DBService.instance.getComicHistory(comicId)
           : null;
       if (his != null && his.chapterId == chapterId && his.page != 0) {
-        // 最后一页也是有效进度。吐槽页或图片数量变化时停在最后一张图，
+        // 最后一页也是有效进度。旧版吐槽页记录或图片数量变化时停在最后一张图，
         // 不能把越界位置一律重置为第一页。
         initialIndex = (his.page - 1).clamp(0, result.pageUrls.length - 1);
       } else {
@@ -376,9 +376,6 @@ class ComicReaderController extends BaseController with WidgetsBindingObserver {
         initialIndex = result.pageUrls.isEmpty ? 0 : result.pageUrls.length - 1;
       }
       currentIndex.value = initialIndex;
-      if (supportsComments && settings.comicReaderShowViewPoint.value) {
-        result.pageUrls.add("TC");
-      }
 
       detail.value = result;
       buildPageGroups();
@@ -454,13 +451,13 @@ class ComicReaderController extends BaseController with WidgetsBindingObserver {
                 ))
             .timeout(const Duration(seconds: 10));
         if (!current()) return;
-        final count = chapter.pageUrls.where((url) => url != 'TC').length;
-        // Preserve page indices, the optional comments page and mounted images.
+        final count = chapter.pageUrls.length;
+        // Preserve page indices and mounted images.
         if (!fresh.isLocal &&
             fresh.chapterId == chapter.chapterId &&
             fresh.comicId == chapter.comicId &&
             fresh.pageUrls.length == count &&
-            fresh.pageUrls.every((url) => url.isNotEmpty && url != 'TC')) {
+            fresh.pageUrls.every((url) => url.isNotEmpty)) {
           chapter.pageUrls.setRange(0, count, fresh.pageUrls);
         }
       } catch (_) {
@@ -505,7 +502,7 @@ class ComicReaderController extends BaseController with WidgetsBindingObserver {
       _prefetchedChapters[item.chapterId] = result;
       for (var url in result.pageUrls.take(2)) {
         if (isClosed) return;
-        if (url.isEmpty || url == "TC") {
+        if (url.isEmpty) {
           continue;
         }
         try {
@@ -712,9 +709,7 @@ class ComicReaderController extends BaseController with WidgetsBindingObserver {
       pageGroups.value = groups;
       return;
     }
-    // 吐槽頁固定單獨成組
-    var hasViewPoint = urls.last == "TC";
-    var imageCount = hasViewPoint ? urls.length - 1 : urls.length;
+    final imageCount = urls.length;
     var i = 0;
     if (coverAlone && imageCount > 0) {
       groups.add([0]);
@@ -728,9 +723,6 @@ class ComicReaderController extends BaseController with WidgetsBindingObserver {
         groups.add([i]);
         i += 1;
       }
-    }
-    if (hasViewPoint) {
-      groups.add([urls.length - 1]);
     }
     pageGroups.value = groups;
   }
@@ -875,7 +867,7 @@ class ComicReaderController extends BaseController with WidgetsBindingObserver {
         _completionRecorded) {
       return;
     }
-    final count = detail.value.pageUrls.where((url) => url != 'TC').length;
+    final count = detail.value.pageUrls.length;
     if (count == 0 || !_loadedPages.contains(count - 1)) return;
     bool visible;
     if (direction.value == ReaderDirection.kUpToDown) {
@@ -901,24 +893,6 @@ class ComicReaderController extends BaseController with WidgetsBindingObserver {
     }));
   }
 
-  void setShowViewPoint(bool value) {
-    if (!supportsComments) return;
-    if (value) {
-      if (!detail.value.pageUrls.contains("TC")) {
-        detail.update((val) {
-          val!.pageUrls.add("TC");
-        });
-      }
-    } else {
-      if (detail.value.pageUrls.contains("TC")) {
-        detail.update((val) {
-          val!.pageUrls.remove("TC");
-        });
-      }
-    }
-    buildPageGroups();
-  }
-
   void uploadHistory() {
     var chapter = chapters[chapterIndex.value];
     // 尚未载入、读取失败或正在换话时，没有可保存的实际阅读位置。
@@ -929,7 +903,7 @@ class ComicReaderController extends BaseController with WidgetsBindingObserver {
         detail.value.chapterId != chapter.chapterId) {
       return;
     }
-    final imageCount = detail.value.pageUrls.where((url) => url != "TC").length;
+    final imageCount = detail.value.pageUrls.length;
     if (imageCount == 0) return;
     if (externalSource != null) {
       unawaited(externalSource!

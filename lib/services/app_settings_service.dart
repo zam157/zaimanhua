@@ -213,7 +213,7 @@ class AppSettingsService extends GetxController {
         .setValue(LocalStorageService.kComicReaderShowStatus, value);
   }
 
-  /// 漫画阅读尾页显示观点/吐槽
+  /// 漫画阅读器底栏显示吐槽入口
   RxBool comicReaderShowViewPoint = true.obs;
   void setComicReaderShowViewPoint(bool value) {
     comicReaderShowViewPoint.value = value;

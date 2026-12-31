@@ -213,9 +213,7 @@ class ComicReaderPage extends GetView<ComicReaderController> {
       final pageCount = dual ? groups.length : detail.pageUrls.length;
       final chapter = controller.chapterIndex.value;
       return ComicReaderViewport(
-        zoomEnabled: index >= 0 &&
-            index < detail.pageUrls.length &&
-            detail.pageUrls[index] != 'TC',
+        zoomEnabled: index >= 0 && index < detail.pageUrls.length,
         resetToken: (
           direction,
           dual,
@@ -243,7 +241,7 @@ class ComicReaderPage extends GetView<ComicReaderController> {
           final pages = dual ? groups[adjacent] : [adjacent];
           final first = pages.first;
           final urls = detail.pageUrls;
-          if (first >= urls.length || urls[first] == 'TC') return null;
+          if (first >= urls.length) return null;
           final child =
               buildPageGroup(pages, urls, reverse, reportLoaded: false);
           return (pageKey: (detail.chapterId, first), child: child);
@@ -352,11 +350,6 @@ class ComicReaderPage extends GetView<ComicReaderController> {
     if (pages.isEmpty || pages.first >= urls.length) {
       return const SizedBox();
     }
-    if (pages.length == 1 &&
-        pages.first == urls.length - 1 &&
-        urls.last == "TC") {
-      return buildViewPoints();
-    }
     // 對開：右到左閱讀時，較前的一頁放在右邊
     return ComicPageImages(
       images: [
@@ -406,9 +399,6 @@ class ComicReaderPage extends GetView<ComicReaderController> {
       itemCount: urls.length,
       itemPositionsListener: controller.itemPositionsListener,
       itemBuilder: (_, i) {
-        if (urls[i] == "TC") {
-          return buildViewPoints(shrinkWrap: true);
-        }
         return buildPageImage(urls[i], i, vertical: true);
       },
     );
@@ -430,10 +420,6 @@ class ComicReaderPage extends GetView<ComicReaderController> {
     if (controller.showControls.value) controller.setShowControls();
     showReaderViewPoints(Get.context!, controller);
   }
-
-  Widget buildViewPoints({bool shrinkWrap = false}) =>
-      ReaderViewPointPreview(controller,
-          onOpen: _showComments, shrinkWrap: shrinkWrap);
 
   Widget buildConnectivity() {
     var connectivityType = controller.connectivityType.value;

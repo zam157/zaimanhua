@@ -25,56 +25,6 @@ Future<void> showReaderViewPoints(
           MaterialRegion(transparent: true, child: _ViewPointSheet(reader)),
     );
 
-class ReaderViewPointPreview extends StatelessWidget {
-  const ReaderViewPointPreview(this.reader,
-      {super.key, required this.onOpen, this.shrinkWrap = false});
-  final ComicReaderController reader;
-  final VoidCallback onOpen;
-  final bool shrinkWrap;
-
-  @override
-  Widget build(BuildContext context) => MaterialRegion(
-        transparent: true,
-        child: Center(
-          heightFactor: shrinkWrap ? 1 : null,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 640),
-            child: SingleChildScrollView(
-              physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 32),
-              child: Obx(() {
-                final items = reader.viewPoints;
-                final empty = items.isEmpty;
-                return Column(mainAxisSize: MainAxisSize.min, children: [
-                  _Heading(items.length),
-                  const SizedBox(height: 20),
-                  if (!empty)
-                    _Bubbles(items.take(10), centered: true)
-                  else if (reader.viewPointsLoading.value)
-                    const AppLoaddingWidget()
-                  else if (reader.viewPointsFailed.value)
-                    TextButton.icon(
-                      onPressed: reader.loadViewPoints,
-                      icon: const Icon(Icons.refresh_rounded),
-                      label: Text('加载失败，请重试'.i18n),
-                    )
-                  else
-                    Text('暂无吐槽'.i18n),
-                  const SizedBox(height: 20),
-                  FilledButton.tonalIcon(
-                    onPressed: onOpen,
-                    icon: Icon(
-                        empty ? Icons.edit_outlined : Icons.forum_outlined),
-                    label: Text(empty ? '发表吐槽'.i18n : '查看更多'.i18n),
-                  ),
-                ]);
-              }),
-            ),
-          ),
-        ),
-      );
-}
-
 class _Heading extends StatelessWidget {
   const _Heading(this.count);
   final int count;
@@ -96,16 +46,14 @@ class _Heading extends StatelessWidget {
 }
 
 class _Bubbles extends StatelessWidget {
-  const _Bubbles(this.items, {this.centered = false});
+  const _Bubbles(this.items);
   final Iterable<ComicViewPointModel> items;
-  final bool centered;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     return Wrap(
-      alignment: centered ? WrapAlignment.center : WrapAlignment.start,
       spacing: 8,
       runSpacing: 8,
       children: [
@@ -117,8 +65,6 @@ class _Bubbles extends StatelessWidget {
             ),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
             child: Text(item.content.i18n,
-                maxLines: centered ? 3 : null,
-                overflow: centered ? TextOverflow.ellipsis : null,
                 style: theme.textTheme.bodyMedium
                     ?.copyWith(color: colors.onSecondaryContainer)),
           ),

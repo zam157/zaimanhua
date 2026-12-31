@@ -39,7 +39,7 @@ class LocalStorageService extends GetxService {
   /// 漫画阅读显示状态信息
   static const String kComicReaderShowStatus = "ComicReaderShowStatus";
 
-  /// 漫画阅读尾页显示观点/吐槽
+  /// 漫画阅读器底栏显示吐槽入口
   static const String kComicReaderShowViewPoint = "ComicReaderShowViewPoint";
 
   /// 启用旧版吐槽
