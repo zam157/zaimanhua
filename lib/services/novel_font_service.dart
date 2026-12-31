@@ -1,17 +1,19 @@
+import 'package:zai_x/app/app_container.dart';
+
 import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/services.dart';
 import 'package:zai_x/app/log.dart';
-import 'package:get/get.dart';
 import 'package:path_provider/path_provider.dart';
 
 // ignore: depend_on_referenced_packages
 import 'package:path/path.dart' as p;
 import 'package:zai_x/app/i18n.dart';
 
-class NovelFontService extends GetxService {
-  static NovelFontService get instance => Get.find<NovelFontService>();
+class NovelFontService {
+  static NovelFontService get instance =>
+      appContainer.read(novelFontServiceProvider);
 
   static const String systemFontFamily = '';
   static final RegExp _installedFontNamePattern = RegExp(r'^\d{13}_(.+)$');
@@ -142,11 +144,7 @@ class NovelFontService extends GetxService {
     try {
       final bytes = await file.readAsBytes();
       final loader = FontLoader(getFontFamily(fontPath)!)
-        ..addFont(
-          Future.value(
-            ByteData.sublistView(bytes),
-          ),
-        );
+        ..addFont(Future.value(ByteData.sublistView(bytes)));
       await loader.load();
       _loadedFontPaths.add(fontPath);
     } catch (e) {
@@ -164,3 +162,7 @@ class NovelFontService extends GetxService {
     return fontDir;
   }
 }
+
+final novelFontServiceProvider = Provider<NovelFontService>(
+  (ref) => NovelFontService(),
+);

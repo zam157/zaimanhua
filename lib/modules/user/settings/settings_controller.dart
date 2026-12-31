@@ -1,18 +1,19 @@
+import 'package:zai_x/app/controller/screen_controller.dart';
+import 'package:signals_flutter/signals_flutter.dart';
 import 'package:extended_image/extended_image.dart';
 import 'package:zai_x/services/app_settings_service.dart';
 import 'package:zai_x/services/local_storage_service.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:zai_x/app/i18n.dart';
 import 'package:zai_x/services/notification_service.dart';
 import 'package:zai_x/services/subscribe_notify_scheduler.dart';
 import 'package:zai_x/services/subscribe_notify_service.dart';
 import 'package:zai_x/services/user_service.dart';
 
-class SettingsController extends GetxController {
+class SettingsController extends ScreenController {
   final settings = AppSettingsService.instance;
-  var imageCacheSize = "正在计算缓存...".i18n.obs;
-  var novelCacheSize = "正在计算缓存...".i18n.obs;
+  var imageCacheSize = Signal("正在计算缓存...".i18n);
+  var novelCacheSize = Signal("正在计算缓存...".i18n);
 
   /// 订阅更新提醒开关
   void setSubscribeNotify(bool value) async {

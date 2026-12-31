@@ -1,3 +1,6 @@
+import 'package:zai_x/routes/app_navigator.dart';
+import 'package:signals_flutter/signals_flutter.dart';
+
 import 'dart:io';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
@@ -20,14 +23,14 @@ import 'package:zai_x/widgets/reader_controls.dart';
 import 'package:zai_x/widgets/reader_view_points.dart';
 import 'package:zai_x/widgets/reader_settings.dart';
 import 'package:zai_x/widgets/status/app_error_widget.dart';
-import 'package:get/get.dart';
 import 'package:preload_page_view/preload_page_view.dart';
 import 'package:remixicon/remixicon.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 import 'package:zai_x/app/i18n.dart';
 
-class ComicReaderPage extends GetView<ComicReaderController> {
-  const ComicReaderPage({super.key});
+class ComicReaderPage extends StatelessWidget {
+  const ComicReaderPage({super.key, required this.controller});
+  final ComicReaderController controller;
 
   Widget _readerBody(Widget child) {
     // Chapter boundaries and zoom own the reader's edge gestures.
@@ -73,98 +76,118 @@ class ComicReaderPage extends GetView<ComicReaderController> {
         data: AppStyle.darkTheme,
         child: Scaffold(
           resizeToAvoidBottomInset: false,
-          body: _readerBody(Stack(
-            children: [
-              Obx(() => ChapterTransition(
+          body: _readerBody(
+            Stack(
+              children: [
+                SignalBuilder(
+                  builder: (_) => ChapterTransition(
                     chapter: controller.chapterIndex.value,
                     direction: controller.direction.value,
                     loading: controller.pageLoadding.value,
                     failed: controller.pageError.value,
                     reduceMotion: controller.settings.eInkMode.value,
                     child: buildReadingArea(context),
-                  )),
-              Obx(
-                () => Offstage(
-                  offstage: !controller.pageError.value,
-                  child: AppErrorWidget(
-                    errorMsg: controller.errorMsg.value,
-                    onRefresh: () => controller.loadDetail(),
                   ),
                 ),
-              ),
-              Positioned(
-                right: 0,
-                bottom: 0,
-                child: Obx(
-                  () => Offstage(
-                    offstage: !controller.settings.comicReaderShowStatus.value,
-                    child: Container(
-                      decoration: const BoxDecoration(
-                        color: Colors.black38,
-                        borderRadius: BorderRadius.only(
-                          topLeft: Radius.circular(8),
+                SignalBuilder(
+                  builder: (_) => Offstage(
+                    offstage: !controller.pageError.value,
+                    child: AppErrorWidget(
+                      errorMsg: controller.errorMsg.value,
+                      onRefresh: () => controller.loadDetail(),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  right: 0,
+                  bottom: 0,
+                  child: SignalBuilder(
+                    builder: (_) => Offstage(
+                      offstage:
+                          !controller.settings.comicReaderShowStatus.value,
+                      child: Container(
+                        decoration: const BoxDecoration(
+                          color: Colors.black38,
+                          borderRadius: BorderRadius.only(
+                            topLeft: Radius.circular(8),
+                          ),
                         ),
-                      ),
-                      padding:
-                          AppStyle.edgeInsetsA12.copyWith(top: 4, bottom: 4),
-                      child: Obx(
-                        () => Row(
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          children: [
-                            buildConnectivity(),
-                            buildBattery(),
-                            Container(
-                              constraints: const BoxConstraints(maxWidth: 100),
-                              child: Text(
-                                controller.detail.value.chapterTitle.i18n,
-                                overflow: TextOverflow.ellipsis,
-                                style:
-                                    const TextStyle(fontSize: 12, height: 1.0),
+                        padding: AppStyle.edgeInsetsA12.copyWith(
+                          top: 4,
+                          bottom: 4,
+                        ),
+                        child: SignalBuilder(
+                          builder: (_) => Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              buildConnectivity(),
+                              buildBattery(),
+                              Container(
+                                constraints: const BoxConstraints(
+                                  maxWidth: 100,
+                                ),
+                                child: Text(
+                                  controller.detail.value.chapterTitle.i18n,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    height: 1.0,
+                                  ),
+                                ),
                               ),
-                            ),
-                            AppStyle.hGap8,
-                            Text(
-                              buildPageLabel(),
-                              style: const TextStyle(fontSize: 12, height: 1.0),
-                            ),
-                          ],
+                              AppStyle.hGap8,
+                              Text(
+                                buildPageLabel(),
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  height: 1.0,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
-              ),
-              Obx(() {
-                final index = controller.chapterIndex.value;
-                final source = controller.externalSource;
-                final showComments =
-                    controller.settings.comicReaderShowViewPoint.value &&
+                SignalBuilder(
+                  builder: (_) {
+                    final index = controller.chapterIndex.value;
+                    final source = controller.externalSource;
+                    final showComments =
+                        controller.settings.comicReaderShowViewPoint.value &&
                         controller.supportsComments;
-                return ReaderControls(
-                  brightness: Theme.of(context).brightness,
-                  book: controller.comicTitle.i18n,
-                  visible: controller.showControls.value,
-                  reduceMotion: controller.settings.eInkMode.value,
-                  title: controller.chapters[index].chapterTitle.i18n,
-                  onBack: Get.back,
-                  hide: controller.hideControls,
-                  previous: controller.forwardChapter,
-                  next: controller.nextChapter,
-                  directory: controller.showMenu,
-                  settings: () {
-                    controller.setShowControls();
-                    showReaderSettings(
-                        context, ComicReaderSettings(controller));
+                    return ReaderControls(
+                      brightness: Theme.of(context).brightness,
+                      book: controller.comicTitle.i18n,
+                      visible: controller.showControls.value,
+                      reduceMotion: controller.settings.eInkMode.value,
+                      title: controller.chapters[index].chapterTitle.i18n,
+                      onBack: AppNavigator.pop,
+                      hide: controller.hideControls,
+                      previous: controller.forwardChapter,
+                      next: controller.nextChapter,
+                      directory: controller.showMenu,
+                      settings: () {
+                        controller.setShowControls();
+                        showReaderSettings(
+                          context,
+                          ComicReaderSettings(controller),
+                        );
+                      },
+                      favorite: source?.favorite.value,
+                      toggleFavorite: source?.toggleFavorite,
+                      comments: showComments ? _showComments : null,
+                      commentCount: showComments
+                          ? controller.viewPoints.length
+                          : 0,
+                      progress: SignalBuilder(builder: (_) => _progress()),
+                    );
                   },
-                  favorite: source?.favorite.value,
-                  toggleFavorite: source?.toggleFavorite,
-                  comments: showComments ? _showComments : null,
-                  commentCount: showComments ? controller.viewPoints.length : 0,
-                  progress: Obx(_progress),
-                );
-              }),
-            ],
-          )),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -172,92 +195,96 @@ class ComicReaderPage extends GetView<ComicReaderController> {
 
   Widget buildReadingArea(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
-    return Obx(() {
-      final detail = controller.detail.value;
-      final direction = controller.direction.value;
-      final vertical = direction == ReaderDirection.kUpToDown;
-      // An empty list would consume initialScrollIndex before the chapter arrives.
-      if (detail.pageUrls.isEmpty ||
-          controller.pageLoadding.value ||
-          controller.pageError.value) {
-        return const SizedBox.shrink();
-      }
-      final animateZoom = !controller.settings.eInkMode.value;
-      final zone = controller.settings.comicReaderTapZone.value / 100;
-      void onTap(double x) {
-        if (x < zone) {
-          controller.forwardPageByInput();
-        } else if (x > 1 - zone) {
-          controller.nextPageByInput();
-        } else {
-          controller.setShowControls();
+    return SignalBuilder(
+      builder: (_) {
+        final detail = controller.detail.value;
+        final direction = controller.direction.value;
+        final vertical = direction == ReaderDirection.kUpToDown;
+        // An empty list would consume initialScrollIndex before the chapter arrives.
+        if (detail.pageUrls.isEmpty ||
+            controller.pageLoadding.value ||
+            controller.pageError.value) {
+          return const SizedBox.shrink();
         }
-      }
+        final animateZoom = !controller.settings.eInkMode.value;
+        final zone = controller.settings.comicReaderTapZone.value / 100;
+        void onTap(double x) {
+          if (x < zone) {
+            controller.forwardPageByInput();
+          } else if (x > 1 - zone) {
+            controller.nextPageByInput();
+          } else {
+            controller.setShowControls();
+          }
+        }
 
-      if (vertical) {
-        return ComicStripViewport(
-          zoomEnabled: true,
+        if (vertical) {
+          return ComicStripViewport(
+            zoomEnabled: true,
+            animateZoom: animateZoom,
+            onPrevious: controller.forwardChapter,
+            onNext: controller.nextChapter,
+            onTap: onTap,
+            builder: (_, scrollLocked) =>
+                SignalBuilder(builder: (_) => buildVertical(scrollLocked)),
+          );
+        }
+
+        final index = controller.currentIndex.value;
+        final reverse = direction == ReaderDirection.kRightToLeft;
+        final dual = controller.isDualPaging;
+        final groups = controller.pageGroups.toList();
+        final page = dual ? controller.currentGroupIndex : index;
+        final pageCount = dual ? groups.length : detail.pageUrls.length;
+        final chapter = controller.chapterIndex.value;
+        return ComicReaderViewport(
+          zoomEnabled: index >= 0 && index < detail.pageUrls.length,
+          resetToken: (direction, dual, controller.coverAlone, size),
+          pageKey: (
+            detail.chapterId,
+            dual && page < groups.length ? groups[page].first : index,
+          ),
           animateZoom: animateZoom,
-          onPrevious: controller.forwardChapter,
-          onNext: controller.nextChapter,
+          reverse: reverse,
+          onPreviousPage: page > 0 || chapter > 0
+              ? () => controller.forwardPage(anime: false)
+              : null,
+          onNextPage:
+              page < pageCount - 1 || chapter < controller.chapters.length - 1
+              ? () => controller.nextPage(anime: false)
+              : null,
+          atFirstPage: page == 0,
+          atLastPage: page == pageCount - 1,
+          previewBuilder: (next) {
+            final adjacent = page + (next ? 1 : -1);
+            if (adjacent < 0 || adjacent >= pageCount) return null;
+            final pages = dual ? groups[adjacent] : [adjacent];
+            final first = pages.first;
+            final urls = detail.pageUrls;
+            if (first >= urls.length) return null;
+            final child = buildPageGroup(
+              pages,
+              urls,
+              reverse,
+              reportLoaded: false,
+            );
+            return (pageKey: (detail.chapterId, first), child: child);
+          },
           onTap: onTap,
-          builder: (_, scrollLocked) => Obx(() => buildVertical(scrollLocked)),
+          builder: (_, scrollLocked, decoratePage) => SignalBuilder(
+            builder: (_) => buildHorizontal(scrollLocked, decoratePage),
+          ),
         );
-      }
-
-      final index = controller.currentIndex.value;
-      final reverse = direction == ReaderDirection.kRightToLeft;
-      final dual = controller.isDualPaging;
-      final groups = controller.pageGroups.toList();
-      final page = dual ? controller.currentGroupIndex : index;
-      final pageCount = dual ? groups.length : detail.pageUrls.length;
-      final chapter = controller.chapterIndex.value;
-      return ComicReaderViewport(
-        zoomEnabled: index >= 0 && index < detail.pageUrls.length,
-        resetToken: (
-          direction,
-          dual,
-          controller.coverAlone,
-          size,
-        ),
-        pageKey: (
-          detail.chapterId,
-          dual && page < groups.length ? groups[page].first : index,
-        ),
-        animateZoom: animateZoom,
-        reverse: reverse,
-        onPreviousPage: page > 0 || chapter > 0
-            ? () => controller.forwardPage(anime: false)
-            : null,
-        onNextPage:
-            page < pageCount - 1 || chapter < controller.chapters.length - 1
-                ? () => controller.nextPage(anime: false)
-                : null,
-        atFirstPage: page == 0,
-        atLastPage: page == pageCount - 1,
-        previewBuilder: (next) {
-          final adjacent = page + (next ? 1 : -1);
-          if (adjacent < 0 || adjacent >= pageCount) return null;
-          final pages = dual ? groups[adjacent] : [adjacent];
-          final first = pages.first;
-          final urls = detail.pageUrls;
-          if (first >= urls.length) return null;
-          final child =
-              buildPageGroup(pages, urls, reverse, reportLoaded: false);
-          return (pageKey: (detail.chapterId, first), child: child);
-        },
-        onTap: onTap,
-        builder: (_, scrollLocked, decoratePage) => Obx(
-          () => buildHorizontal(scrollLocked, decoratePage),
-        ),
-      );
-    });
+      },
+    );
   }
 
   Widget buildHorizontal(
-      bool scrollLocked, ComicReaderPageDecorator decoratePage) {
-    // 響應式讀取必須留在 Obx 的 build 期間：LayoutBuilder 的 builder 於 layout 階段
-    // 才執行，屆時的 .value 讀取不會被外層 Obx 追蹤，故先在此取值再往下傳。
+    bool scrollLocked,
+    ComicReaderPageDecorator decoratePage,
+  ) {
+    // 響應式讀取必須留在 Watch 的 build 期間：LayoutBuilder 的 builder 於 layout 階段
+    // 才執行，屆時的 .value 讀取不會被外層 Watch 追蹤，故先在此取值再往下傳。
     var mode = controller.dualPageMode;
     var dualActive = controller.isDualPaging;
     var groups = controller.pageGroups.toList();
@@ -281,48 +308,51 @@ class ComicReaderPage extends GetView<ComicReaderController> {
           return const SizedBox.shrink();
         }
         final pager = controller.preloadPageController;
-        return Obx(() => ChapterSwipeBoundary(
-              key: ValueKey(generation),
-              reduceMotion: controller.settings.eInkMode.value,
-              enabled: !scrollLocked && !controller.pageLoadding.value,
+        return SignalBuilder(
+          builder: (_) => ChapterSwipeBoundary(
+            key: ValueKey(generation),
+            reduceMotion: controller.settings.eInkMode.value,
+            enabled: !scrollLocked && !controller.pageLoadding.value,
+            reverse: reverse,
+            canGoPrevious: controller.currentIndex.value == 0,
+            canGoNext: dualActive
+                ? controller.currentGroupIndex == groups.length - 1
+                : controller.currentIndex.value == urls.length - 1,
+            onPrevious: () => controller.forwardChapter(toLastPage: true),
+            onNext: controller.nextChapter,
+            child: PreloadPageView.builder(
+              key: ObjectKey(pager),
+              controller: pager,
+              onPageChanged: (e) {
+                if (controller.isClosed ||
+                    generation != controller.pageGeneration ||
+                    pager != controller.preloadPageController) {
+                  return;
+                }
+                if (dualActive && e < groups.length) {
+                  controller.currentIndex.value = groups[e].first;
+                } else {
+                  controller.currentIndex.value = e;
+                }
+                controller.markCompletedIfVisible();
+              },
               reverse: reverse,
-              canGoPrevious: controller.currentIndex.value == 0,
-              canGoNext: dualActive
-                  ? controller.currentGroupIndex == groups.length - 1
-                  : controller.currentIndex.value == urls.length - 1,
-              onPrevious: () => controller.forwardChapter(toLastPage: true),
-              onNext: controller.nextChapter,
-              child: PreloadPageView.builder(
-                key: ObjectKey(pager),
-                controller: pager,
-                onPageChanged: (e) {
-                  if (controller.isClosed ||
-                      generation != controller.pageGeneration ||
-                      pager != controller.preloadPageController) {
-                    return;
-                  }
-                  if (dualActive && e < groups.length) {
-                    controller.currentIndex.value = groups[e].first;
-                  } else {
-                    controller.currentIndex.value = e;
-                  }
-                  controller.markCompletedIfVisible();
-                },
-                reverse: reverse,
-                physics:
-                    scrollLocked ? const NeverScrollableScrollPhysics() : null,
-                itemCount: dualActive ? groups.length : urls.length,
-                preloadPagesCount: preload,
-                itemBuilder: (_, i) {
-                  if (dualActive && i >= groups.length) return const SizedBox();
-                  final pages = dualActive ? groups[i] : [i];
-                  return decoratePage(
-                    (detail.chapterId, pages.first),
-                    buildPageGroup(pages, urls, reverse),
-                  );
-                },
-              ),
-            ));
+              physics: scrollLocked
+                  ? const NeverScrollableScrollPhysics()
+                  : null,
+              itemCount: dualActive ? groups.length : urls.length,
+              preloadPagesCount: preload,
+              itemBuilder: (_, i) {
+                if (dualActive && i >= groups.length) return const SizedBox();
+                final pages = dualActive ? groups[i] : [i];
+                return decoratePage((
+                  detail.chapterId,
+                  pages.first,
+                ), buildPageGroup(pages, urls, reverse));
+              },
+            ),
+          ),
+        );
       },
     );
   }
@@ -345,8 +375,12 @@ class ComicReaderPage extends GetView<ComicReaderController> {
   }
 
   /// 單頁或雙頁對開
-  Widget buildPageGroup(List<int> pages, List<String> urls, bool reverse,
-      {bool reportLoaded = true}) {
+  Widget buildPageGroup(
+    List<int> pages,
+    List<String> urls,
+    bool reverse, {
+    bool reportLoaded = true,
+  }) {
     if (pages.isEmpty || pages.first >= urls.length) {
       return const SizedBox();
     }
@@ -360,8 +394,12 @@ class ComicReaderPage extends GetView<ComicReaderController> {
     );
   }
 
-  Widget buildPageImage(String url, int page,
-      {bool vertical = false, bool reportLoaded = true}) {
+  Widget buildPageImage(
+    String url,
+    int page, {
+    bool vertical = false,
+    bool reportLoaded = true,
+  }) {
     final generation = controller.pageGeneration;
     final loaded = reportLoaded
         ? () => controller.onPageImageLoaded(generation, page)
@@ -371,11 +409,13 @@ class ComicReaderPage extends GetView<ComicReaderController> {
     final placeholderHeight = vertical ? 200.0 : null;
     final chapter = controller.detail.value;
     return chapter.isLocal
-        ? LocalImage(url,
+        ? LocalImage(
+            url,
             key: ValueKey('$generation:$page:$url'),
             fit: fit,
             placeholderHeight: placeholderHeight,
-            onLoaded: loaded)
+            onLoaded: loaded,
+          )
         : NetImage(
             url,
             headers: controller.imageHeaders,
@@ -418,7 +458,7 @@ class ComicReaderPage extends GetView<ComicReaderController> {
   void _showComments() {
     if (!controller.supportsComments) return;
     if (controller.showControls.value) controller.setShowControls();
-    showReaderViewPoints(Get.context!, controller);
+    showReaderViewPoints(AppNavigator.context!, controller);
   }
 
   Widget buildConnectivity() {
@@ -461,15 +501,9 @@ class ComicReaderPage extends GetView<ComicReaderController> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Icon(
-          icon,
-          size: 12,
-        ),
+        Icon(icon, size: 12),
         AppStyle.hGap4,
-        Text(
-          name,
-          style: const TextStyle(fontSize: 12, height: 1.0),
-        ),
+        Text(name, style: const TextStyle(fontSize: 12, height: 1.0)),
         AppStyle.hGap8,
       ],
     );

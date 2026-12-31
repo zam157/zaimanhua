@@ -1,3 +1,7 @@
+import 'package:flutter/services.dart';
+import 'package:zai_x/app/controller/screen_controller.dart';
+import 'package:signals_flutter/signals_flutter.dart';
+
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -9,32 +13,30 @@ import 'package:zai_x/app/event_bus.dart';
 import 'package:zai_x/app/utils.dart';
 import 'package:zai_x/modules/comic/home/comic_home_page.dart';
 import 'package:zai_x/modules/user/local_history/local_history_page.dart';
-import 'package:zai_x/modules/news/home/news_home_controller.dart';
 import 'package:zai_x/modules/news/home/news_home_page.dart';
-import 'package:zai_x/modules/novel/home/novel_home_controller.dart';
 import 'package:zai_x/modules/novel/home/novel_home_page.dart';
 import 'package:zai_x/modules/user/user_home_page.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:zai_x/app/i18n.dart';
 import 'package:zai_x/services/local_storage_service.dart';
 import 'package:zai_x/modules/hitomi/hitomi_page.dart';
 
-class IndexController extends GetxController {
-  final index = 0.obs;
-  final hitomiEnabled = false.obs;
+class IndexController extends ScreenController {
+  final index = Signal(0);
+  final hitomiEnabled = Signal(false);
   // Keep route IDs stable while positioning the optional source after comics.
   List<int> get navigationOrder => [0, if (hitomiEnabled.value) 5, 1, 2, 3, 4];
   Future<void> setHitomiEnabled(bool enabled) async {
-    await LocalStorageService.instance.settingsBox
-        .put('HitomiEnabledV1', enabled);
+    await LocalStorageService.instance.settingsBox.put(
+      'HitomiEnabledV1',
+      enabled,
+    );
     if (!enabled && index.value == 5) setIndex(4);
     hitomiEnabled.value = enabled;
     if (!enabled) pages[5] = const SizedBox();
   }
 
-  Route<dynamic>? contentRoute;
-  final showContent = false.obs;
+  final showContent = Signal(false);
   final GlobalKey indexKey = GlobalKey();
 
   /// 双击退出Flag
@@ -48,31 +50,43 @@ class IndexController extends GetxController {
     const SizedBox(),
     const SizedBox(),
     const SizedBox(),
-    const UserHomePage(),
+    const SizedBox(),
     const SizedBox(),
   ];
+  Widget _userPage() => UserHomePage(
+    onUnlock: () async {
+      await setHitomiEnabled(true);
+      if (!isClosed) setIndex(5);
+    },
+  );
+
   @override
   void onInit() {
-    hitomiEnabled.value = LocalStorageService.instance.settingsBox
-            .get('HitomiEnabledV1', defaultValue: false) ==
+    hitomiEnabled.value =
+        LocalStorageService.instance.settingsBox.get(
+          'HitomiEnabledV1',
+          defaultValue: false,
+        ) ==
         true;
     Future.delayed(Duration.zero, showFirstRun);
     super.onInit();
   }
 
   @override
-  void onClose() {}
+  void onClose() {
+    doubleClickTimer?.cancel();
+  }
 
   void setIndex(int i) {
     if (i == 5 && !hitomiEnabled.value) return;
     if (i == 1 && pages[i] is SizedBox) {
-      Get.put(NewsHomeController());
       pages[i] = const NewsHomePage();
     } else if (i == 2 && pages[i] is SizedBox) {
-      Get.put(NovelHomeController());
       pages[i] = NovelHomePage();
     } else if (i == 3 && pages[i] is SizedBox) {
       pages[i] = const LocalHistoryPage(primary: true);
+    } else if (i == 4 && pages[i] is SizedBox) {
+      pages[i] = _userPage();
     } else if (i == 5 && pages[i] is SizedBox) {
       pages[i] = HitomiPage(onHide: () => setHitomiEnabled(false));
     }
@@ -98,7 +112,7 @@ class IndexController extends GetxController {
   void setDoubleExitFlag() {
     if (doubleClickExit) {
       doubleClickTimer?.cancel();
-      Get.back();
+      SystemNavigator.pop();
       return;
     }
     doubleClickExit = true;

@@ -2,12 +2,10 @@ import 'dart:async';
 
 import 'package:zai_x/app/controller/base_controller.dart';
 import 'package:zai_x/models/novel/recommend_model.dart';
-import 'package:zai_x/modules/novel/home/novel_home_controller.dart';
 import 'package:zai_x/requests/novel_request.dart';
 import 'package:zai_x/routes/app_navigator.dart';
 
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 import 'package:zai_x/app/i18n.dart';
 
@@ -24,19 +22,13 @@ class NovelRecommendController extends BasePageController<NovelRecommendModel> {
   void openDetail(NovelRecommendItemModel item) {
     //漫画=1
     if (item.type == null || item.type == 2) {
-      AppNavigator.toNovelDetail(
-        item.objId ?? item.id ?? 0,
-      );
+      AppNavigator.toNovelDetail(item.objId ?? item.id ?? 0);
     } else if (item.type == 1) {
       //专题=5
-      AppNavigator.toComicDetail(
-        item.objId ?? 0,
-      );
+      AppNavigator.toComicDetail(item.objId ?? 0);
     } else if (item.type == 5) {
       //专题=5
-      AppNavigator.toSpecialDetail(
-        item.objId ?? 0,
-      );
+      AppNavigator.toSpecialDetail(item.objId ?? 0);
     } else if (item.type == 6) {
       //网页=6
       AppNavigator.toWebView(item.url ?? "");
@@ -54,18 +46,14 @@ class NovelRecommendController extends BasePageController<NovelRecommendModel> {
       //社区=13
       //直接跳转至网页
       launchUrlString(
-          "http://m.forum.idmzj.com/thread/detail?tid=${item.objId}");
+        "http://m.forum.idmzj.com/thread/detail?tid=${item.objId}",
+      );
     } else if (item.type == 18) {
       //专题合集=18
       AppNavigator.toSpecialList();
     } else {
       SmartDialog.showToast("未知类型，无法跳转".i18n);
     }
-  }
-
-  void toLatest() {
-    var homeController = Get.find<NovelHomeController>();
-    homeController.tabController.animateTo(1);
   }
 
   void toMySubscribe() {}

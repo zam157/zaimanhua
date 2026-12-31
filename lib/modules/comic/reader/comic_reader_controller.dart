@@ -1,3 +1,6 @@
+import 'package:zai_x/routes/app_navigator.dart';
+import 'package:signals_flutter/signals_flutter.dart';
+
 import 'dart:async';
 import 'dart:io';
 
@@ -25,12 +28,12 @@ import 'package:zai_x/services/reader_volume_key_service.dart';
 import 'package:zai_x/services/reading_stats_service.dart';
 import 'package:zai_x/services/user_service.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:preload_page_view/preload_page_view.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 import 'package:zai_x/widgets/reader_directory.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 import 'package:zai_x/app/i18n.dart';
+
 import 'comic_reader_source.dart';
 
 class ComicReaderController extends BaseController with WidgetsBindingObserver {
@@ -64,8 +67,9 @@ class ComicReaderController extends BaseController with WidgetsBindingObserver {
   final settings = AppSettingsService.instance;
 
   /// 预加载控制器
-  PreloadPageController preloadPageController =
-      PreloadPageController(keepPage: false);
+  PreloadPageController preloadPageController = PreloadPageController(
+    keepPage: false,
+  );
 
   void _preparePager() {
     final previous = preloadPageController;
@@ -88,8 +92,9 @@ class ComicReaderController extends BaseController with WidgetsBindingObserver {
       ItemPositionsListener.create();
 
   /// 章节详情
-  Rx<ComicChapterDetail> detail =
-      Rx<ComicChapterDetail>(ComicChapterDetail.empty());
+  Signal<ComicChapterDetail> detail = Signal<ComicChapterDetail>(
+    ComicChapterDetail.empty(),
+  );
 
   /// 连接信息监听
   StreamSubscription<List<ConnectivityResult>>? connectivitySubscription;
@@ -100,10 +105,10 @@ class ComicReaderController extends BaseController with WidgetsBindingObserver {
   /// 当处于放大图片时，锁定滑动手势
 
   /// 当前章节索引
-  var chapterIndex = 0.obs;
+  var chapterIndex = Signal(0);
 
   /// 当前页面
-  var currentIndex = 0.obs;
+  var currentIndex = Signal(0);
 
   /// 初始化
   var initialIndex = 0;
@@ -118,22 +123,24 @@ class ComicReaderController extends BaseController with WidgetsBindingObserver {
   var openAtLastPage = false;
 
   /// 雙頁對開目前是否生效（由畫面寬度與設定共同決定）
-  var dualPageActive = false.obs;
+  var dualPageActive = Signal(false);
 
   /// 頁面分組：雙頁時每組最多 2 頁，單頁時每組 1 頁
-  var pageGroups = <List<int>>[].obs;
+  var pageGroups = ListSignal<List<int>>([]);
 
   /// 是否显示控制器
-  var showControls = false.obs;
+  var showControls = Signal(false);
 
   /// 阅读方向
-  var direction = 0.obs;
+  var direction = Signal(0);
 
-  final preferences = const ComicReaderPreferences().obs;
+  final preferences = Signal(const ComicReaderPreferences());
   ComicReaderPreferencesStore get _preferencesStore =>
-      ComicReaderPreferencesStore(LocalStorageService.instance.settingsBox,
-          namespace: externalSource?.preferencesNamespace ??
-              'ComicReaderPreferencesV1');
+      ComicReaderPreferencesStore(
+        LocalStorageService.instance.settingsBox,
+        namespace:
+            externalSource?.preferencesNamespace ?? 'ComicReaderPreferencesV1',
+      );
   int get dualPageMode =>
       preferences.value.dualPage ?? settings.comicReaderDualPage.value;
   bool get coverAlone =>
@@ -151,17 +158,20 @@ class ComicReaderController extends BaseController with WidgetsBindingObserver {
   bool get pageAnimation => settings.comicReaderPageAnimation.value;
 
   /// 观点、吐槽
-  RxList<ComicViewPointModel> viewPoints = RxList<ComicViewPointModel>();
+  ListSignal<ComicViewPointModel> viewPoints = ListSignal<ComicViewPointModel>(
+    [],
+  );
 
   /// 连接类型
-  Rx<ConnectivityResult> connectivityType =
-      Rx<ConnectivityResult>(ConnectivityResult.other);
+  Signal<ConnectivityResult> connectivityType = Signal<ConnectivityResult>(
+    ConnectivityResult.other,
+  );
 
   /// 电量信息
-  Rx<int> batteryLevel = 0.obs;
+  Signal<int> batteryLevel = Signal(0);
 
   /// 显示电量
-  RxBool showBattery = true.obs;
+  Signal<bool> showBattery = Signal(true);
 
   @override
   void onInit() {
@@ -188,7 +198,7 @@ class ComicReaderController extends BaseController with WidgetsBindingObserver {
     );
 
     // 翻到接近本话结尾时先把下一话准备好
-    _pageWorker = ever(currentIndex, (_) {
+    _stopPageListener = currentIndex.subscribe((_) {
       maybePrefetchNextChapter();
       markCompletedIfVisible();
     });
@@ -213,8 +223,9 @@ class ComicReaderController extends BaseController with WidgetsBindingObserver {
         return;
       }
       var battery = Battery();
-      batterySubscription =
-          battery.onBatteryStateChanged.listen((BatteryState state) async {
+      batterySubscription = battery.onBatteryStateChanged.listen((
+        BatteryState state,
+      ) async {
         try {
           var level = await battery.batteryLevel;
           batteryLevel.value = level;
@@ -233,8 +244,9 @@ class ComicReaderController extends BaseController with WidgetsBindingObserver {
   /// 初始化连接状态
   void initConnectivity() async {
     var connectivity = Connectivity();
-    connectivitySubscription =
-        connectivity.onConnectivityChanged.listen((results) {
+    connectivitySubscription = connectivity.onConnectivityChanged.listen((
+      results,
+    ) {
       final result = _pickConnectivityType(results);
       //提醒
       if (connectivityType.value != result &&
@@ -243,8 +255,9 @@ class ComicReaderController extends BaseController with WidgetsBindingObserver {
       }
       connectivityType.value = result;
     });
-    connectivityType.value =
-        _pickConnectivityType(await connectivity.checkConnectivity());
+    connectivityType.value = _pickConnectivityType(
+      await connectivity.checkConnectivity(),
+    );
   }
 
   ConnectivityResult _pickConnectivityType(List<ConnectivityResult> results) {
@@ -262,7 +275,7 @@ class ComicReaderController extends BaseController with WidgetsBindingObserver {
     imageRetry.dispose();
     _loadGeneration++;
     _layoutGeneration++;
-    _pageWorker?.dispose();
+    _stopPageListener?.call();
     _prefetchedChapters.clear();
     WakelockPlus.disable().catchError((e) => Log.logPrint(e));
     settings.restoreSystemBrightness();
@@ -287,17 +300,14 @@ class ComicReaderController extends BaseController with WidgetsBindingObserver {
   /// 除了让服务器上的进度更接近实际，官方「累计观看十分钟漫画」这类任务
   /// 也可能是靠回传的间隔在算时间，只在开合章节时传两次是不够的。
   Timer? _historyTimer;
-  Worker? _pageWorker;
+  void Function()? _stopPageListener;
 
   void _startHistoryTimer() {
     _historyTimer?.cancel();
-    _historyTimer = Timer.periodic(
-      const Duration(seconds: 60),
-      (_) {
-        if (isClosed) return;
-        uploadHistory();
-      },
-    );
+    _historyTimer = Timer.periodic(const Duration(seconds: 60), (_) {
+      if (isClosed) return;
+      uploadHistory();
+    });
   }
 
   void _saveReadingTime() {
@@ -315,12 +325,16 @@ class ComicReaderController extends BaseController with WidgetsBindingObserver {
       return;
     }
 
-    final visible = items.where((position) =>
-        position.itemTrailingEdge > 0 && position.itemLeadingEdge < 1);
+    final visible = items.where(
+      (position) =>
+          position.itemTrailingEdge > 0 && position.itemLeadingEdge < 1,
+    );
     if (visible.isEmpty) return;
     var index = visible
-        .reduce((ItemPosition min, ItemPosition position) =>
-            position.itemTrailingEdge < min.itemTrailingEdge ? position : min)
+        .reduce(
+          (ItemPosition min, ItemPosition position) =>
+              position.itemTrailingEdge < min.itemTrailingEdge ? position : min,
+        )
         .index;
 
     currentIndex.value = index;
@@ -349,7 +363,8 @@ class ComicReaderController extends BaseController with WidgetsBindingObserver {
       }
       loadViewPoints();
 
-      var result = cached ??
+      var result =
+          cached ??
           await (externalSource?.load() ??
               request.chapterDetail(
                 comicId: comicId,
@@ -368,8 +383,10 @@ class ComicReaderController extends BaseController with WidgetsBindingObserver {
         // 不能把越界位置一律重置为第一页。
         initialIndex = (his.page - 1).clamp(0, result.pageUrls.length - 1);
       } else {
-        initialIndex = (externalSource?.readPage() ?? 0)
-            .clamp(0, result.pageUrls.length - 1);
+        initialIndex = (externalSource?.readPage() ?? 0).clamp(
+          0,
+          result.pageUrls.length - 1,
+        );
       }
       if (openAtLastPage) {
         openAtLastPage = false;
@@ -443,13 +460,14 @@ class ComicReaderController extends BaseController with WidgetsBindingObserver {
         identical(chapter, detail.value);
     if (renew) {
       try {
-        final fresh = await (externalSource?.load() ??
-                request.chapterDetail(
-                  comicId: comicId,
-                  chapterId: chapter.chapterId,
-                  useHD: settings.comicReaderHD.value,
-                ))
-            .timeout(const Duration(seconds: 10));
+        final fresh =
+            await (externalSource?.load() ??
+                    request.chapterDetail(
+                      comicId: comicId,
+                      chapterId: chapter.chapterId,
+                      useHD: settings.comicReaderHD.value,
+                    ))
+                .timeout(const Duration(seconds: 10));
         if (!current()) return;
         final count = chapter.pageUrls.length;
         // Preserve page indices and mounted images.
@@ -534,8 +552,8 @@ class ComicReaderController extends BaseController with WidgetsBindingObserver {
     prefetchNextChapter();
   }
 
-  final viewPointsLoading = false.obs;
-  final viewPointsFailed = false.obs;
+  final viewPointsLoading = Signal(false);
+  final viewPointsFailed = Signal(false);
   int _viewPointRequest = 0;
   int? _viewPointChapter;
 
@@ -552,8 +570,10 @@ class ComicReaderController extends BaseController with WidgetsBindingObserver {
     viewPointsLoading.value = true;
     viewPointsFailed.value = false;
     try {
-      final result =
-          await request.viewPoints(comicId: comicId, chapterId: chapterId);
+      final result = await request.viewPoints(
+        comicId: comicId,
+        chapterId: chapterId,
+      );
       if (!current()) return;
       result.sort((a, b) => b.num.value.compareTo(a.num.value));
       viewPoints.value = result;
@@ -591,7 +611,7 @@ class ComicReaderController extends BaseController with WidgetsBindingObserver {
   void showMenu() {
     setShowControls();
     showReaderDirectory(
-      Get.context!,
+      AppNavigator.context!,
       count: chapters.length,
       current: chapterIndex.value,
       title: (i) => chapters[i].chapterTitle.i18n,
@@ -761,8 +781,11 @@ class ComicReaderController extends BaseController with WidgetsBindingObserver {
     }
     currentIndex.value = pageGroups[group].first;
     anime && pageAnimation
-        ? preloadPageController.animateToPage(group,
-            duration: const Duration(milliseconds: 200), curve: Curves.linear)
+        ? preloadPageController.animateToPage(
+            group,
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.linear,
+          )
         : preloadPageController.jumpToPage(group);
   }
 
@@ -782,8 +805,11 @@ class ComicReaderController extends BaseController with WidgetsBindingObserver {
     }
     if (!preloadPageController.hasClients) return;
     anime && pageAnimation
-        ? preloadPageController.animateToPage(page,
-            duration: const Duration(milliseconds: 200), curve: Curves.linear)
+        ? preloadPageController.animateToPage(
+            page,
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.linear,
+          )
         : preloadPageController.jumpToPage(page);
   }
 
@@ -798,9 +824,11 @@ class ComicReaderController extends BaseController with WidgetsBindingObserver {
 
   void _savePreferences(ComicReaderPreferences value) {
     preferences.value = value;
-    unawaited(_preferencesStore
-        .write(comicId, value)
-        .catchError((e) => Log.logPrint(e)));
+    unawaited(
+      _preferencesStore
+          .write(comicId, value)
+          .catchError((e) => Log.logPrint(e)),
+    );
   }
 
   void setDualPageMode(int value) {
@@ -818,7 +846,8 @@ class ComicReaderController extends BaseController with WidgetsBindingObserver {
     final page = currentIndex.value;
     preferences.value = const ComicReaderPreferences();
     unawaited(
-        _preferencesStore.reset(comicId).catchError((e) => Log.logPrint(e)));
+      _preferencesStore.reset(comicId).catchError((e) => Log.logPrint(e)),
+    );
     direction.value = isLongComic
         ? ReaderDirection.kUpToDown
         : settings.comicReaderDirection.value;
@@ -871,26 +900,30 @@ class ComicReaderController extends BaseController with WidgetsBindingObserver {
     if (count == 0 || !_loadedPages.contains(count - 1)) return;
     bool visible;
     if (direction.value == ReaderDirection.kUpToDown) {
-      visible = itemPositionsListener.itemPositions.value.any((p) =>
-          p.index == count - 1 &&
-          p.itemTrailingEdge > 0 &&
-          p.itemTrailingEdge <= 1.01);
+      visible = itemPositionsListener.itemPositions.value.any(
+        (p) =>
+            p.index == count - 1 &&
+            p.itemTrailingEdge > 0 &&
+            p.itemTrailingEdge <= 1.01,
+      );
     } else {
       visible = isDualPaging
           ? pageGroups.isNotEmpty &&
-              pageGroups[currentGroupIndex].contains(count - 1)
+                pageGroups[currentGroupIndex].contains(count - 1)
           : currentIndex.value == count - 1;
     }
     if (!visible) return;
     _completionRecorded = true;
     final generation = _loadGeneration;
     final service = _completion ?? ComicCompletionService.current();
-    unawaited(service
-        .setChapters(comicId, [detail.value.chapterId], completed: true)
-        .catchError((e) {
-      if (generation == _loadGeneration) _completionRecorded = false;
-      Log.logPrint(e);
-    }));
+    unawaited(
+      service
+          .setChapters(comicId, [detail.value.chapterId], completed: true)
+          .catchError((e) {
+            if (generation == _loadGeneration) _completionRecorded = false;
+            Log.logPrint(e);
+          }),
+    );
   }
 
   void uploadHistory() {
@@ -906,9 +939,11 @@ class ComicReaderController extends BaseController with WidgetsBindingObserver {
     final imageCount = detail.value.pageUrls.length;
     if (imageCount == 0) return;
     if (externalSource != null) {
-      unawaited(externalSource!
-          .writePage(currentIndex.value.clamp(0, imageCount - 1))
-          .catchError((e) => Log.logPrint(e)));
+      unawaited(
+        externalSource!
+            .writePage(currentIndex.value.clamp(0, imageCount - 1))
+            .catchError((e) => Log.logPrint(e)),
+      );
       return;
     }
     UserService.instance.updateComicHistory(
@@ -925,8 +960,9 @@ class ComicReaderController extends BaseController with WidgetsBindingObserver {
   void _markChapterRead(int chapterId) async {
     if (externalSource != null) return;
     try {
-      var changed =
-          await DBService.instance.markComicChaptersRead(comicId, [chapterId]);
+      var changed = await DBService.instance.markComicChaptersRead(comicId, [
+        chapterId,
+      ]);
       if (changed) {
         ReadingStatsService.recordChapter(AppConstant.kTypeComic);
         EventBus.instance.emit(EventBus.kUpdatedComicHistory, comicId);
@@ -938,10 +974,7 @@ class ComicReaderController extends BaseController with WidgetsBindingObserver {
 
   /// 进入全屏
   void setFull() {
-    SystemChrome.setEnabledSystemUIMode(
-      SystemUiMode.manual,
-      overlays: [],
-    );
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.manual, overlays: []);
   }
 
   /// 进入全屏edgeToEdge模式
@@ -950,12 +983,14 @@ class ComicReaderController extends BaseController with WidgetsBindingObserver {
       SystemUiMode.edgeToEdge,
       overlays: SystemUiOverlay.values,
     );
-    SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.light,
-      systemNavigationBarColor: Colors.transparent,
-      systemNavigationBarIconBrightness: Brightness.light,
-    ));
+    SystemChrome.setSystemUIOverlayStyle(
+      const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.light,
+        systemNavigationBarColor: Colors.transparent,
+        systemNavigationBarIconBrightness: Brightness.light,
+      ),
+    );
   }
 
   /// 退出全屏

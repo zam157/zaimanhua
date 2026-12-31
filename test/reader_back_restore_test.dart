@@ -1,6 +1,6 @@
+import 'package:zai_x/routes/app_route.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get/get.dart';
 import 'package:zai_x/models/comic/detail_info.dart';
 import 'package:zai_x/routes/app_navigator.dart';
 import 'package:zai_x/routes/route_path.dart';
@@ -8,33 +8,29 @@ import 'package:zai_x/routes/route_path.dart';
 /// 阅读器(主路由)关闭后，内容区(子路由)必须还停在漫画详情页。
 void main() {
   Widget buildApp() {
-    return GetMaterialApp(
+    return MaterialApp(
+      navigatorKey: AppNavigator.rootKey,
       initialRoute: '/',
-      getPages: [
-        GetPage(
-          name: '/',
-          page: () => Stack(
-            children: [
-              const Scaffold(body: Center(child: Text('BOOKSHELF'))),
-              Navigator(
-                key: AppNavigator.subNavigatorKey,
-                initialRoute: '/',
-                observers: [_TestSubObserver()],
-                onGenerateRoute: (settings) => GetPageRoute(
-                  settings: settings,
-                  page: () => settings.name == RoutePath.kComicDetail
-                      ? const Scaffold(body: Center(child: Text('DETAIL')))
-                      : const SizedBox.shrink(),
-                ),
+      routes: {
+        '/': (_) => Stack(
+          children: [
+            const Scaffold(body: Center(child: Text('BOOKSHELF'))),
+            Navigator(
+              key: AppNavigator.subNavigatorKey,
+              initialRoute: '/',
+              observers: [_TestSubObserver()],
+              onGenerateRoute: (settings) => AppRoute(
+                settings: settings,
+                page: () => settings.name == RoutePath.kComicDetail
+                    ? const Scaffold(body: Center(child: Text('DETAIL')))
+                    : const SizedBox.shrink(),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
-        GetPage(
-          name: RoutePath.kComicReader,
-          page: () => const Scaffold(body: Center(child: Text('READER'))),
-        ),
-      ],
+        RoutePath.kComicReader: (_) =>
+            const Scaffold(body: Center(child: Text('READER'))),
+      },
     );
   }
 
@@ -69,11 +65,11 @@ void main() {
     await openReader(tester);
     expect(find.text('READER'), findsOneWidget);
 
-    Get.back();
+    AppNavigator.pop();
     await tester.pumpAndSettle();
 
     expect(find.text('DETAIL'), findsOneWidget);
-    expect(AppNavigator.subNavigatorKey!.currentState!.canPop(), isTrue);
+    expect(AppNavigator.subNavigatorKey.currentState!.canPop(), isTrue);
   });
 
   testWidgets('详情页被一起退掉时会自动补回来', (tester) async {
@@ -85,8 +81,8 @@ void main() {
     await openReader(tester);
 
     // 模拟「一次返回退掉两层」：阅读器 + 子路由的详情页
-    AppNavigator.subNavigatorKey!.currentState!.pop();
-    Get.back();
+    AppNavigator.subNavigatorKey.currentState!.pop();
+    AppNavigator.pop();
     await tester.pumpAndSettle();
 
     expect(find.text('DETAIL'), findsOneWidget);

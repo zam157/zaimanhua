@@ -1,7 +1,9 @@
+import 'package:zai_x/app/controller/screen_controller.dart';
+import 'package:collection/collection.dart';
+import 'package:signals_flutter/signals_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/app/material_region.dart';
 import 'package:zai_x/widgets/page_app_bar.dart';
-import 'package:get/get.dart';
 import 'package:zai_x/app/i18n.dart';
 import 'package:zai_x/models/user/user_exam_model.dart';
 import 'package:zai_x/modules/user/level/user_exam_controller.dart';
@@ -9,77 +11,93 @@ import 'package:zai_x/services/ai/ai_exam_solver.dart';
 import 'package:zai_x/services/user_exam_service.dart';
 
 /// AI 一键答题的进度、检查与成绩
-class UserExamPage extends GetView<UserExamController> {
-  const UserExamPage({super.key});
+class UserExamPage extends ControllerScreen<UserExamController> {
+  final bool reviewFirst;
+
+  const UserExamPage({super.controller, this.reviewFirst = false, super.key});
 
   static String formatScore(num score) => score == score.roundToDouble()
       ? "${score.round()}"
       : score.toStringAsFixed(1);
 
   static String difficultyLabel(int difficulty) => switch (difficulty) {
-        1 => "送分题",
-        3 => "地狱题",
-        _ => "正常题",
-      };
+    1 => "送分题",
+    3 => "地狱题",
+    _ => "正常题",
+  };
 
   @override
+  State<UserExamPage> createState() => _UserExamPageState();
+}
+
+class _UserExamPageState extends ScreenState<UserExamPage, UserExamController> {
+  @override
+  UserExamController createController() =>
+      UserExamController(reviewFirst: widget.reviewFirst);
+  @override
   Widget build(BuildContext context) {
-    return Obx(() {
-      final stage = controller.stage.value;
-      final busy = stage == UserExamStage.running ||
-          stage == UserExamStage.reviewing ||
-          stage == UserExamStage.submitting;
-      return PopScope(
-        canPop: !busy,
-        onPopInvokedWithResult: (didPop, result) {
-          if (!didPop) controller.confirmLeave();
-        },
-        child: Scaffold(
-          appBar: PageAppBar(title: "AI 一键答题".i18n),
-          body: MaterialRegion(
+    return SignalBuilder(
+      builder: (_) {
+        final stage = controller.stage.value;
+        final busy =
+            stage == UserExamStage.running ||
+            stage == UserExamStage.reviewing ||
+            stage == UserExamStage.submitting;
+        return PopScope(
+          canPop: !busy,
+          onPopInvokedWithResult: (didPop, result) {
+            if (!didPop) controller.confirmLeave();
+          },
+          child: Scaffold(
+            appBar: PageAppBar(title: "AI 一键答题".i18n),
+            body: MaterialRegion(
               child: switch (stage) {
-            UserExamStage.running ||
-            UserExamStage.submitting =>
-              _progress(context),
-            UserExamStage.reviewing => _review(context),
-            UserExamStage.done => _done(context),
-            UserExamStage.failed => _failed(context),
-          }),
-          bottomNavigationBar: stage == UserExamStage.reviewing
-              ? MaterialRegion(
-                  child: SafeArea(
+                UserExamStage.running ||
+                UserExamStage.submitting => _progress(context),
+                UserExamStage.reviewing => _review(context),
+                UserExamStage.done => _done(context),
+                UserExamStage.failed => _failed(context),
+              },
+            ),
+            bottomNavigationBar: stage == UserExamStage.reviewing
+                ? MaterialRegion(
+                    child: SafeArea(
                       top: false,
                       child: Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-                          child: Wrap(
-                              alignment: WrapAlignment.center,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              spacing: 12,
-                              runSpacing: 8,
-                              children: [
-                                Obx(() => Text(
-                                    "剩余 ${_clock(controller.secondsLeft.value)}"
-                                        .i18n,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .titleMedium
-                                        ?.copyWith(
-                                            color:
-                                                controller.secondsLeft.value <
-                                                        120
-                                                    ? Theme.of(context)
-                                                        .colorScheme
-                                                        .error
-                                                    : null))),
-                                FilledButton.icon(
-                                    onPressed: controller.confirmSubmit,
-                                    icon: const Icon(Icons.send_outlined),
-                                    label: Text("交卷".i18n))
-                              ]))))
-              : null,
-        ),
-      );
-    });
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                        child: Wrap(
+                          alignment: WrapAlignment.center,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 12,
+                          runSpacing: 8,
+                          children: [
+                            SignalBuilder(
+                              builder: (_) => Text(
+                                "剩余 ${_clock(controller.secondsLeft.value)}"
+                                    .i18n,
+                                style: Theme.of(context).textTheme.titleMedium
+                                    ?.copyWith(
+                                      color: controller.secondsLeft.value < 120
+                                          ? Theme.of(context).colorScheme.error
+                                          : null,
+                                    ),
+                              ),
+                            ),
+                            FilledButton.icon(
+                              onPressed: controller.confirmSubmit,
+                              icon: const Icon(Icons.send_outlined),
+                              label: Text("交卷".i18n),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  )
+                : null,
+          ),
+        );
+      },
+    );
   }
 
   static String _clock(int seconds) {
@@ -96,11 +114,7 @@ class UserExamPage extends GetView<UserExamController> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const SizedBox(
-              width: 40,
-              height: 40,
-              child: LoadingIndicator(),
-            ),
+            const SizedBox(width: 40, height: 40, child: LoadingIndicator()),
             const SizedBox(height: 20),
             Text(
               controller.stageText.value.i18n,
@@ -112,7 +126,8 @@ class UserExamPage extends GetView<UserExamController> {
               "通常需要一两分钟，请留在这个页面".i18n,
               textAlign: TextAlign.center,
               style: theme.textTheme.bodySmall?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
           ],
         ),
@@ -123,9 +138,11 @@ class UserExamPage extends GetView<UserExamController> {
   Widget _review(BuildContext context) {
     final draft = controller.draft.value!;
     final unsure = controller.answers
-        .where((e) =>
-            e.confidence < AiExamSolver.recheckBelow &&
-            !controller.edited.contains(e.questionId))
+        .where(
+          (e) =>
+              e.confidence < AiExamSolver.recheckBelow &&
+              !controller.edited.contains(e.questionId),
+        )
         .length;
     return _sheet(
       context,
@@ -145,8 +162,9 @@ class UserExamPage extends GetView<UserExamController> {
     final result = controller.score.value!;
     final draft = controller.draft.value!;
     final left = UserExamService.instance.remainingToday;
-    final color =
-        result.passed ? theme.colorScheme.primary : theme.colorScheme.error;
+    final color = result.passed
+        ? theme.colorScheme.primary
+        : theme.colorScheme.error;
     final header = Container(
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.fromLTRB(18, 20, 18, 18),
@@ -157,7 +175,7 @@ class UserExamPage extends GetView<UserExamController> {
       child: Column(
         children: [
           Text(
-            "${formatScore(result.score)} 分".i18n,
+            "${UserExamPage.formatScore(result.score)} 分".i18n,
             style: theme.textTheme.displaySmall?.copyWith(
               fontWeight: FontWeight.w700,
               color: color,
@@ -184,13 +202,18 @@ class UserExamPage extends GetView<UserExamController> {
           Text(
             "下面是 AI 这次的作答（官方不公布正确答案）".i18n,
             style: theme.textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant),
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
         ],
       ),
     );
-    return _sheet(context, draft.paper.questions,
-        editable: false, header: header);
+    return _sheet(
+      context,
+      draft.paper.questions,
+      editable: false,
+      header: header,
+    );
   }
 
   Widget _failed(BuildContext context) {
@@ -232,14 +255,14 @@ class UserExamPage extends GetView<UserExamController> {
   }
 
   Widget _notice(BuildContext context, String text) => Container(
-        margin: const EdgeInsets.only(bottom: 12),
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.secondaryContainer,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Text(text, style: Theme.of(context).textTheme.bodySmall),
-      );
+    margin: const EdgeInsets.only(bottom: 12),
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(
+      color: Theme.of(context).colorScheme.secondaryContainer,
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: Text(text, style: Theme.of(context).textTheme.bodySmall),
+  );
 
   Widget _sheet(
     BuildContext context,
@@ -247,25 +270,36 @@ class UserExamPage extends GetView<UserExamController> {
     required bool editable,
     required Widget header,
   }) {
-    return LayoutBuilder(builder: (context, constraints) {
-      final inset =
-          constraints.maxWidth > 760 ? (constraints.maxWidth - 720) / 2 : 16.0;
-      return ListView.builder(
-        padding: EdgeInsets.fromLTRB(inset, 12, inset, 24),
-        itemCount: questions.length + 1,
-        itemBuilder: (context, index) {
-          if (index == 0) return header;
-          final question = questions[index - 1];
-          return Obx(() {
-            final answer = controller.answers
-                .firstWhereOrNull((e) => e.questionId == question.id);
-            return _question(context, index, question, answer,
-                editable: editable,
-                edited: controller.edited.contains(question.id));
-          });
-        },
-      );
-    });
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final inset = constraints.maxWidth > 760
+            ? (constraints.maxWidth - 720) / 2
+            : 16.0;
+        return ListView.builder(
+          padding: EdgeInsets.fromLTRB(inset, 12, inset, 24),
+          itemCount: questions.length + 1,
+          itemBuilder: (context, index) {
+            if (index == 0) return header;
+            final question = questions[index - 1];
+            return SignalBuilder(
+              builder: (_) {
+                final answer = controller.answers.firstWhereOrNull(
+                  (e) => e.questionId == question.id,
+                );
+                return _question(
+                  context,
+                  index,
+                  question,
+                  answer,
+                  editable: editable,
+                  edited: controller.edited.contains(question.id),
+                );
+              },
+            );
+          },
+        );
+      },
+    );
   }
 
   Widget _question(
@@ -283,10 +317,10 @@ class UserExamPage extends GetView<UserExamController> {
     final badgeColor = edited
         ? primary
         : confidence >= 0.8
-            ? theme.colorScheme.primary
-            : confidence >= AiExamSolver.recheckBelow
-                ? theme.colorScheme.tertiary
-                : theme.colorScheme.error;
+        ? theme.colorScheme.primary
+        : confidence >= AiExamSolver.recheckBelow
+        ? theme.colorScheme.tertiary
+        : theme.colorScheme.error;
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
@@ -309,10 +343,11 @@ class UserExamPage extends GetView<UserExamController> {
                 number.toString().padLeft(2, "0"),
                 style: TextStyle(fontWeight: FontWeight.w700, color: primary),
               ),
-              _tag(context, difficultyLabel(question.difficulty).i18n),
-              if (question.multiple) ...[
-                _tag(context, "多选".i18n),
-              ],
+              _tag(
+                context,
+                UserExamPage.difficultyLabel(question.difficulty).i18n,
+              ),
+              if (question.multiple) ...[_tag(context, "多选".i18n)],
               if (answer != null)
                 Text(
                   edited
@@ -350,55 +385,58 @@ class UserExamPage extends GetView<UserExamController> {
     final icon = question.multiple
         ? (selected ? Icons.check_box : Icons.check_box_outline_blank)
         : (selected
-            ? Icons.radio_button_checked
-            : Icons.radio_button_unchecked);
+              ? Icons.radio_button_checked
+              : Icons.radio_button_unchecked);
     return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 3),
-        child: Material(
-            color: selected
-                ? theme.colorScheme.secondaryContainer
-                : theme.colorScheme.surface,
-            clipBehavior: Clip.antiAlias,
-            borderRadius: BorderRadius.circular(16),
-            child: InkWell(
-              onTap: editable ? () => controller.toggle(question, index) : null,
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(icon,
-                        size: 20,
-                        color: selected
-                            ? primary
-                            : Theme.of(context).colorScheme.onSurfaceVariant),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        "${UserExamAnswer.optionLetter(index)}. "
-                        "${question.options[index].i18n}",
-                        style: TextStyle(
-                          color: selected ? primary : null,
-                          fontWeight: selected ? FontWeight.w600 : null,
-                        ),
-                      ),
-                    ),
-                  ],
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Material(
+        color: selected
+            ? theme.colorScheme.secondaryContainer
+            : theme.colorScheme.surface,
+        clipBehavior: Clip.antiAlias,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          onTap: editable ? () => controller.toggle(question, index) : null,
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  icon,
+                  size: 20,
+                  color: selected
+                      ? primary
+                      : Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
-              ),
-            )));
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    "${UserExamAnswer.optionLetter(index)}. "
+                    "${question.options[index].i18n}",
+                    style: TextStyle(
+                      color: selected ? primary : null,
+                      fontWeight: selected ? FontWeight.w600 : null,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   Widget _tag(BuildContext context, String text) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(4),
-          border: Border.all(
-              color: Theme.of(context)
-                  .colorScheme
-                  .onSurfaceVariant
-                  .withValues(alpha: .5)),
-        ),
-        child: Text(text, style: const TextStyle(fontSize: 11)),
-      );
+    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(4),
+      border: Border.all(
+        color: Theme.of(context).colorScheme.onSurfaceVariant
+            .withValues(alpha: .5),
+      ),
+    ),
+    child: Text(text, style: const TextStyle(fontSize: 11)),
+  );
 }

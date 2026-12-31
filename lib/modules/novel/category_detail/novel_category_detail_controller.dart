@@ -1,9 +1,10 @@
+import 'package:collection/collection.dart';
+import 'package:signals_flutter/signals_flutter.dart';
 import 'package:zai_x/app/controller/base_controller.dart';
 import 'package:zai_x/models/novel/category_filter_model.dart';
 import 'package:zai_x/models/novel/category_novel_model.dart';
 import 'package:zai_x/requests/novel_request.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:zai_x/app/i18n.dart';
 
 class NovelCategoryDetailController
@@ -11,7 +12,8 @@ class NovelCategoryDetailController
   final int id;
   NovelCategoryDetailController(this.id);
   final NovelRequest request = NovelRequest();
-  RxList<NovelCategoryFilterModel> filters = RxList<NovelCategoryFilterModel>();
+  ListSignal<NovelCategoryFilterModel> filters =
+      ListSignal<NovelCategoryFilterModel>([]);
 
   @override
   void onInit() {
@@ -20,14 +22,18 @@ class NovelCategoryDetailController
   }
 
   String getTitle() {
-    var items = filters.where((x) => x.selectId.value != 0 && x.title != "排序".i18n);
+    var items = filters.where(
+      (x) => x.selectId.value != 0 && x.title != "排序".i18n,
+    );
 
     if (items.isEmpty) {
       return "全部小说".i18n;
     } else {
       return items
-          .map((e) =>
-              e.items.firstWhere((x) => x.tagId == e.selectId.value).tagName)
+          .map(
+            (e) =>
+                e.items.firstWhere((x) => x.tagId == e.selectId.value).tagName,
+          )
           .join("-");
     }
   }
@@ -75,10 +81,18 @@ class NovelCategoryDetailController
       var sort = filters.first.selectId.value;
       var status = filters[1].selectId.value;
       var cateId =
-          filters.firstWhereOrNull((x) => x.title == "题材".i18n)?.selectId.value ?? 0;
+          filters
+              .firstWhereOrNull((x) => x.title == "题材".i18n)
+              ?.selectId
+              .value ??
+          0;
 
       return await request.categoryNovel(
-          cateId: cateId, status: status, sort: sort, page: page - 1);
+        cateId: cateId,
+        status: status,
+        sort: sort,
+        page: page - 1,
+      );
     }
   }
 }

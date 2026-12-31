@@ -1,8 +1,7 @@
+import 'package:zai_x/app/controller/screen_controller.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:get/get.dart';
 
-class UserSubscribeController extends GetxController
-    with GetSingleTickerProviderStateMixin {
+class UserSubscribeController extends TabScreenController {
   final int type;
   UserSubscribeController(this.type);
   late TabController tabController;
@@ -10,7 +9,10 @@ class UserSubscribeController extends GetxController
   @override
   void onInit() {
     tabController = TabController(
-        length: 2, vsync: this, initialIndex: type.clamp(0, 1).toInt());
+      length: 2,
+      vsync: vsync,
+      initialIndex: type.clamp(0, 1).toInt(),
+    );
 
     super.onInit();
   }

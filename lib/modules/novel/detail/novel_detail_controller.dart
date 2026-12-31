@@ -1,3 +1,6 @@
+import 'package:collection/collection.dart';
+import 'package:signals_flutter/signals_flutter.dart';
+
 import 'dart:async';
 
 import 'package:zai_x/app/app_constant.dart';
@@ -13,7 +16,6 @@ import 'package:zai_x/routes/app_navigator.dart';
 import 'package:zai_x/services/db_service.dart';
 import 'package:zai_x/services/user_service.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:zai_x/app/i18n.dart';
 
 class NovelDetailControler extends BaseController {
@@ -23,15 +25,17 @@ class NovelDetailControler extends BaseController {
   final NovelRequest request = NovelRequest();
   final UserRequest userRequest = UserRequest();
 
-  Rx<NovelDetailInfo> detail = Rx<NovelDetailInfo>(NovelDetailInfo.empty());
+  Signal<NovelDetailInfo> detail = Signal<NovelDetailInfo>(
+    NovelDetailInfo.empty(),
+  );
 
-  var expandDescription = false.obs;
+  var expandDescription = Signal(false);
 
   /// 是否已订阅
-  var subscribeStatus = false.obs;
+  var subscribeStatus = Signal(false);
 
   /// 阅读记录
-  Rx<NovelHistory?> history = Rx<NovelHistory?>(null);
+  Signal<NovelHistory?> history = Signal<NovelHistory?>(null);
 
   /// 更新小说记录
   StreamSubscription<dynamic>? updateNovelSubscription;
@@ -47,8 +51,9 @@ class NovelDetailControler extends BaseController {
       },
     );
     // 从本地读取订阅状态
-    subscribeStatus.value =
-        UserService.instance.subscribedNovelIds.contains(novelId);
+    subscribeStatus.value = UserService.instance.subscribedNovelIds.contains(
+      novelId,
+    );
     getHistory();
     loadDetail();
     loadSubscribeStatus();
@@ -80,7 +85,7 @@ class NovelDetailControler extends BaseController {
     var novelHistory = DBService.instance.getNovelHistory(novelId);
     if (novelHistory != null) {
       history.value = novelHistory;
-      history.update((val) {});
+      history.set(history.peek(), force: true);
     }
   }
 
@@ -104,8 +109,9 @@ class NovelDetailControler extends BaseController {
   Future loadChapter() async {
     try {
       var result = await request.novelChapter(novelId: novelId);
-      detail.value.volume.value =
-          result.map((e) => NovelDetailVolume.fromJson(e)).toList();
+      detail.value.volume.value = result
+          .map((e) => NovelDetailVolume.fromJson(e))
+          .toList();
     } catch (e) {
       SmartDialog.showToast("无法读取小说章节:$e".i18n);
     }
@@ -145,8 +151,9 @@ class NovelDetailControler extends BaseController {
   /// 订阅
   void subscribe() async {
     var result = await (subscribeStatus.value
-        ? UserService.instance
-            .cancelSubscribe([novelId], AppConstant.kTypeNovel)
+        ? UserService.instance.cancelSubscribe([
+            novelId,
+          ], AppConstant.kTypeNovel)
         : UserService.instance.addSubscribe([novelId], AppConstant.kTypeNovel));
     if (result) {
       subscribeStatus.value = !subscribeStatus.value;

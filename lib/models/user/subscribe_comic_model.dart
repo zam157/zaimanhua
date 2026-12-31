@@ -1,6 +1,6 @@
-import 'dart:convert';
+import 'package:signals_flutter/signals_flutter.dart';
 
-import 'package:get/get.dart';
+import 'dart:convert';
 
 T? asT<T>(dynamic value) {
   if (value is T) {
@@ -37,8 +37,9 @@ class UserSubscribeComicItemModel {
         comicPy: asT<String>(json['comic_py'])!,
         status: asT<String>(json['status'])!,
         readingRecord: ReadingRecord.fromJson(
-            asT<Map<String, dynamic>>(json['readingRecord']) ?? {}),
-        hasNew: (asT<int>(json['sub_readed']) == 0).obs,
+          asT<Map<String, dynamic>>(json['readingRecord']) ?? {},
+        ),
+        hasNew: Signal((asT<int>(json['sub_readed']) == 0)),
       );
 
   int id;
@@ -52,8 +53,8 @@ class UserSubscribeComicItemModel {
   String status;
   ReadingRecord readingRecord;
 
-  var isChecked = false.obs;
-  var hasNew = false.obs;
+  var isChecked = Signal(false);
+  var hasNew = Signal(false);
 
   /// 更新時間排序鍵。
   ///
@@ -69,17 +70,17 @@ class UserSubscribeComicItemModel {
   }
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'id': id,
-        'title': title,
-        'cover': cover,
-        'sub_readed': subReaded,
-        'last_update_chapter_id': lastUpdateChapterId,
-        'last_update_chapter_name': lastUpdateChapterName,
-        'last_updatetime': lastUpdateTime,
-        'comic_py': comicPy,
-        'status': status,
-        'readingRecord': readingRecord,
-      };
+    'id': id,
+    'title': title,
+    'cover': cover,
+    'sub_readed': subReaded,
+    'last_update_chapter_id': lastUpdateChapterId,
+    'last_update_chapter_name': lastUpdateChapterName,
+    'last_updatetime': lastUpdateTime,
+    'comic_py': comicPy,
+    'status': status,
+    'readingRecord': readingRecord,
+  };
 }
 
 class ReadingRecord {
@@ -98,18 +99,18 @@ class ReadingRecord {
   });
 
   factory ReadingRecord.fromJson(Map<String, dynamic> json) => ReadingRecord(
-        typeName: asT<String>(json['type_name']) ?? '',
-        uid: asT<int>(json['uid']) ?? 0,
-        source: asT<int>(json['source']) ?? 0,
-        bizId: asT<int>(json['biz_id']) ?? 0,
-        chapterId: asT<int>(json['chapter_id']) ?? 0,
-        viewingTime: asT<int>(json['viewing_time']) ?? 0,
-        record: asT<int>(json['record']) ?? 0,
-        volumeId: asT<int>(json['volume_id']) ?? 0,
-        totalNum: asT<int>(json['total_num']) ?? 0,
-        chapterName: asT<String>(json['chapter_name']) ?? '',
-        volumeName: asT<String>(json['volume_name']) ?? '',
-      );
+    typeName: asT<String>(json['type_name']) ?? '',
+    uid: asT<int>(json['uid']) ?? 0,
+    source: asT<int>(json['source']) ?? 0,
+    bizId: asT<int>(json['biz_id']) ?? 0,
+    chapterId: asT<int>(json['chapter_id']) ?? 0,
+    viewingTime: asT<int>(json['viewing_time']) ?? 0,
+    record: asT<int>(json['record']) ?? 0,
+    volumeId: asT<int>(json['volume_id']) ?? 0,
+    totalNum: asT<int>(json['total_num']) ?? 0,
+    chapterName: asT<String>(json['chapter_name']) ?? '',
+    volumeName: asT<String>(json['volume_name']) ?? '',
+  );
 
   String typeName;
   int uid;
@@ -129,16 +130,16 @@ class ReadingRecord {
   }
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'type_name': typeName,
-        'uid': uid,
-        'source': source,
-        'biz_id': bizId,
-        'chapter_id': chapterId,
-        'viewing_time': viewingTime,
-        'record': record,
-        'volume_id': volumeId,
-        'total_num': totalNum,
-        'chapter_name': chapterName,
-        'volume_name': volumeName,
-      };
+    'type_name': typeName,
+    'uid': uid,
+    'source': source,
+    'biz_id': bizId,
+    'chapter_id': chapterId,
+    'viewing_time': viewingTime,
+    'record': record,
+    'volume_id': volumeId,
+    'total_num': totalNum,
+    'chapter_name': chapterName,
+    'volume_name': volumeName,
+  };
 }

@@ -6,7 +6,7 @@
 
 - 最近阅读独立成组。仅有一本或只能排一列时切换为左图右文，避免单封面占满首屏。管理模式在底部集中提供已选数量、收藏、取消订阅和完成操作。
 
-- 保留 GetMaterialApp 和原有 TabController，在应用根节点同时注册两种 Material 本地化委托。导航器上层统一提供 material_ui 主题，迁移区域使用 MaterialRegion 提供画布，GetX 依赖的原生组件继续使用宿主主题。
+- 应用根节点使用 material_ui 的 MaterialApp 和 GlobalMaterialLocalizations.delegates。主路由、内容子路由、对话框和抽屉继承同一套主题。
 - 已接入最近阅读、漫画订阅卡片、阅读状态、筛选与批量管理。书架页签仍使用宿主控制器，历史按钮使用新版组件。小说订阅列表和阅读器留在后续阶段。
 - 运行 `flutter test --dart-define=SHELF_PREVIEW=true test/material_shelf_test.dart` 可用内置分类插画生成 `build/shelf-*.png`。模拟数据与账号无关。桌面截图仅包含扣除侧栏后的实际书架区域。常规测试不导出图片。
 
@@ -66,10 +66,10 @@
 
 ## 3. material_ui 迁移路线
 
-项目要求 Flutter 3.50 和 Dart 3.14 或更高版本。页面、Scaffold、TabController 和测试均使用 material_ui。GetX 4 仍依赖 Flutter 旧主题和本地化类型，相关导入集中在 [GetxHost](../lib/app/getx_host.dart)。应用入口将宿主亮度传给导航器上层的 MaterialUiTheme，嵌套区域继承最近的 material_ui 主题。
+项目要求 Flutter 3.50 和 Dart 3.14 或更高版本。页面、Scaffold、TabController 和测试均使用 material_ui。应用入口使用 [MaterialUiTheme](../lib/app/material_region.dart) 的明暗主题，嵌套区域继承最近的 material_ui 主题。
 
 1. **独立验证入口**。把 material_ui 声明为直接依赖，先验证现有锁定版本和本地、发版 Flutter SDK。用独立预览入口建立新版 MaterialApp、主题和本地化，渲染一组书架组件。保留生产入口。参考 [官方迁移说明](https://pub.dev/packages/material_ui)。
-2. **验证新旧边界**。当前 GetX 仍使用旧 Material 类型。分别验证主题切换、zh_CN / zh_TW、SmartDialog、弹出菜单、Get.back、内容子导航和全屏阅读器返回。官方 MaterialUiCompatibilityBridge 用于新版主题向旧组件传递主题和本地化，不能直接把新版 ThemeData 传给旧 GetMaterialApp。先验证旧宿主中显式提供新版主题与本地化的区域；若弹层脱离主题范围，保留预览入口，先解决宿主集成。
+2. **验证弹层与导航**。分别验证主题切换、zh_CN / zh_TW、SmartDialog、弹出菜单、内容子导航和全屏阅读器返回。检查弹层继承的主题和本地化，返回时先关闭最上层的菜单或弹窗。
 3. **分模块迁移**。按页面迁移 import、主题和本地化；同一文件需要两种类型时显式加前缀，将转换集中在边界。业务控制器、Hive、接口和路由标识保持不动。跨页弹层、刷新组件和第三方列表需要单独验证。仅在新入口通过导航回归后切换生产根节点，保留旧入口供回退。
 4. **收尾**。清理无调用的旧主题、重复样式和兼容层。仍依赖旧库的第三方组件保留必要桥接，记录移除条件。迁移工具的批量修改独立提交，不和视觉改动混在一起。
 
@@ -109,7 +109,7 @@
 | 账号与互动 | [个人资料](../lib/modules/user/profile/profile_edit_page.dart)、[用户主页](../lib/modules/user/center/user_center_page.dart)、[用户评论](../lib/modules/user/comment/user_comment_page.dart) | 关注、编辑、评论分类与作品跳转 |
 | 统计与任务 | [阅读统计](../lib/modules/user/stats/reading_stats_page.dart)、[任务中心](../lib/modules/user/task/task_center_page.dart)、[用户等级](../lib/modules/user/level/user_level_page.dart)、[答题](../lib/modules/user/level/user_exam_page.dart) | 清除统计确认、任务领取、答题计时和交卷确认 |
 
-以上 14 个页面已接入 PageAppBar 或 TabAppBar。范围不含测试子路由和空路由。加载失败时使用 [AppErrorWidget](../lib/widgets/status/app_error_widget.dart)，与空状态共用图标、说明和操作区布局。保留 GetX、WebView 插件边界。分类与书架复用 [LibraryGrid](../lib/widgets/library_grid.dart)，按容器宽度和文字缩放计算列数。用户主页与个人评论共用 [CommentActivityCard](../lib/modules/user/comment/comment_activity_card.dart)，分别读取点赞和回复计数。
+以上 14 个页面已接入 PageAppBar 或 TabAppBar。范围不含测试子路由和空路由。加载失败时使用 [AppErrorWidget](../lib/widgets/status/app_error_widget.dart)，与空状态共用图标、说明和操作区布局。保留 WebView 插件边界。分类与书架复用 [LibraryGrid](../lib/widgets/library_grid.dart)，按容器宽度和文字缩放计算列数。用户主页与个人评论共用 [CommentActivityCard](../lib/modules/user/comment/comment_activity_card.dart)，分别读取点赞和回复计数。
 
 AI 搜索按可用宽度切换一列或两列。应用更新、通用确认、编辑、主题选择、分享、关于与输入弹窗均继承全局主题。相关推荐和资讯设置使用子导航上的 Material 3 抽屉，分享仍使用主导航。
 
@@ -119,7 +119,7 @@ AI 搜索按可用宽度切换一列或两列。应用更新、通用确认、�
 
 | 阶段 | 交付范围 | 进入下一阶段的条件 |
 | --- | --- | --- |
-| 0 基线和兼容性 | 固定离线样本、当前截图、组件预览入口。验证新版主题、GetX、弹层和语言切换 | 打开详情、显示弹层、返回书架无异常，现有入口仍可用 |
+| 0 基线和兼容性 | 固定离线样本、当前截图、组件预览入口。验证新版主题、弹层和语言切换 | 打开详情、显示弹层、返回书架无异常，现有入口仍可用 |
 | 1 书架样板 | 颜色、文字、卡片、状态标签、筛选、空态、骨架和管理模式 | 手机和桌面预览可对照，书架密度与状态层级确认，排序、批量选择和滚动通过 |
 | 2 导航和发现 | 底栏、侧栏、页签、搜索、漫画与小说推荐、轮播、更新、分类、排行、专题和资讯 | 窗口缩放不丢页签和位置，短栏目不拉伸，排行榜顺序和收藏点击正确 |
 | 3 详情和个人中心 | 漫画与小说详情、章节、评论、历史、下载、登录、设置、外部源列表 | 继续阅读是详情页主操作。登录失效、离线、下载失败、确认和撤销路径可用 |

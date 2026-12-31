@@ -1,3 +1,7 @@
+import 'package:zai_x/app/controller/screen_controller.dart';
+import 'package:collection/collection.dart';
+import 'package:signals_flutter/signals_flutter.dart';
+
 import 'dart:async';
 
 import 'package:zai_x/app/event_bus.dart';
@@ -8,23 +12,22 @@ import 'package:zai_x/routes/app_navigator.dart';
 import 'package:zai_x/services/novel_download_service.dart';
 import 'package:zai_x/services/db_service.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:zai_x/app/i18n.dart';
 
-class NovelDownloadedDetailController extends GetxController {
+class NovelDownloadedDetailController extends ScreenController {
   final NovelDownloadedItem info;
   NovelDownloadedDetailController(this.info);
 
   /// 阅读记录
-  Rx<NovelHistory?> history = Rx<NovelHistory?>(null);
+  Signal<NovelHistory?> history = Signal<NovelHistory?>(null);
 
   /// 更新漫画记录
   StreamSubscription<dynamic>? updateNovelSubscription;
 
   /// 编辑模式
-  var editMode = false.obs;
+  var editMode = Signal(false);
 
-  RxSet<NovelDetailChapter> selectItems = RxSet<NovelDetailChapter>();
+  SetSignal<NovelDetailChapter> selectItems = SetSignal<NovelDetailChapter>({});
 
   @override
   void onInit() {
@@ -52,7 +55,7 @@ class NovelDownloadedDetailController extends GetxController {
     var novelHistory = DBService.instance.getNovelHistory(info.novelId);
     if (novelHistory != null) {
       history.value = novelHistory;
-      history.update((val) {});
+      history.set(history.peek(), force: true);
     }
   }
 
@@ -163,8 +166,11 @@ class NovelDownloadedDetailController extends GetxController {
 
   void delete() {
     for (var item in selectItems) {
-      NovelDownloadService.instance
-          .deleteChapter(info.novelId, item.volumeId, item.chapterId);
+      NovelDownloadService.instance.deleteChapter(
+        info.novelId,
+        item.volumeId,
+        item.chapterId,
+      );
     }
     exitEditMode();
     SmartDialog.showToast("删除成功".i18n);

@@ -1,3 +1,6 @@
+import 'package:zai_x/routes/app_navigator.dart';
+import 'package:signals_flutter/signals_flutter.dart';
+
 import 'dart:io';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
@@ -19,12 +22,12 @@ import 'package:zai_x/widgets/net_image.dart';
 import 'package:zai_x/widgets/reader_controls.dart';
 import 'package:zai_x/widgets/reader_settings.dart';
 import 'package:zai_x/widgets/status/app_error_widget.dart';
-import 'package:get/get.dart';
 import 'package:remixicon/remixicon.dart';
 import 'package:zai_x/app/i18n.dart';
 
-class NovelReaderPage extends GetView<NovelReaderController> {
-  const NovelReaderPage({super.key});
+class NovelReaderPage extends StatelessWidget {
+  const NovelReaderPage({super.key, required this.controller});
+  final NovelReaderController controller;
 
   Color get color =>
       AppColor.novelThemes[controller.settings.novelReaderTheme.value]!.last;
@@ -69,21 +72,24 @@ class NovelReaderPage extends GetView<NovelReaderController> {
       autofocus: true,
       child: Theme(
         data: AppStyle.darkTheme,
-        child: Obx(
-          () => Scaffold(
+        child: SignalBuilder(
+          builder: (_) => Scaffold(
             resizeToAvoidBottomInset: false,
             backgroundColor: AppColor
-                .novelThemes[controller.settings.novelReaderTheme.value]!.first,
-            body: _readerBody(Stack(
-              children: [
-                Obx(() => ChapterTransition(
+                .novelThemes[controller.settings.novelReaderTheme.value]!
+                .first,
+            body: _readerBody(
+              Stack(
+                children: [
+                  SignalBuilder(
+                    builder: (_) => ChapterTransition(
                       chapter: controller.chapterIndex.value,
                       direction: controller.direction.value,
                       loading: controller.pageLoadding.value,
                       failed: controller.pageError.value,
                       reduceMotion: controller.settings.eInkMode.value,
-                      child: Obx(
-                        () => Offstage(
+                      child: SignalBuilder(
+                        builder: (_) => Offstage(
                           offstage: controller.content.value.isEmpty,
                           child: GestureDetector(
                             onTap: () {
@@ -92,88 +98,91 @@ class NovelReaderPage extends GetView<NovelReaderController> {
                             child: controller.isPicture.value
                                 ? buildPicture(context)
                                 : (controller.direction.value ==
-                                        ReaderDirection.kUpToDown
-                                    ? buildVertical(context)
-                                    : buildHorizontal(context)),
+                                          ReaderDirection.kUpToDown
+                                      ? buildVertical(context)
+                                      : buildHorizontal(context)),
                           ),
                         ),
                       ),
-                    )),
-                Positioned.fill(
-                  child: Row(
-                    children: [
-                      Expanded(
-                        flex: 1,
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.translucent,
-                          onTap: () {
-                            controller.leftHandMode
-                                ? controller.nextPage()
-                                : controller.forwardPage();
-                          },
-                          child: Container(
-                            width: double.infinity,
-                            height: double.infinity,
-                            color: Colors.transparent,
-                          ),
-                        ),
-                      ),
-                      Expanded(
-                        flex: 8,
-                        child: Container(),
-                      ),
-                      Expanded(
-                        flex: 1,
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.translucent,
-                          onTap: () {
-                            controller.leftHandMode
-                                ? controller.forwardPage()
-                                : controller.nextPage();
-                          },
-                          child: Container(
-                            width: double.infinity,
-                            height: double.infinity,
-                            color: Colors.transparent,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Obx(
-                  () => Offstage(
-                    offstage: !controller.pageError.value,
-                    child: AppErrorWidget(
-                      errorMsg: controller.errorMsg.value,
-                      onRefresh: () => controller.loadContent(),
                     ),
                   ),
-                ),
-                buildBottomStatus(),
-                Obx(() {
-                  final index = controller.chapterIndex.value;
-                  return ReaderControls(
-                    brightness: Theme.of(context).brightness,
-                    book: controller.novelTitle.i18n,
-                    visible: controller.showControls.value,
-                    reduceMotion: controller.settings.eInkMode.value,
-                    title: controller.chapters[index].chapterName.i18n,
-                    onBack: Get.back,
-                    hide: controller.hideControls,
-                    previous: controller.forwardChapter,
-                    next: controller.nextChapter,
-                    directory: controller.showMenu,
-                    settings: () {
-                      controller.setShowControls();
-                      showReaderSettings(
-                          context, NovelReaderSettings(controller));
+                  Positioned.fill(
+                    child: Row(
+                      children: [
+                        Expanded(
+                          flex: 1,
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.translucent,
+                            onTap: () {
+                              controller.leftHandMode
+                                  ? controller.nextPage()
+                                  : controller.forwardPage();
+                            },
+                            child: Container(
+                              width: double.infinity,
+                              height: double.infinity,
+                              color: Colors.transparent,
+                            ),
+                          ),
+                        ),
+                        Expanded(flex: 8, child: Container()),
+                        Expanded(
+                          flex: 1,
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.translucent,
+                            onTap: () {
+                              controller.leftHandMode
+                                  ? controller.forwardPage()
+                                  : controller.nextPage();
+                            },
+                            child: Container(
+                              width: double.infinity,
+                              height: double.infinity,
+                              color: Colors.transparent,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  SignalBuilder(
+                    builder: (_) => Offstage(
+                      offstage: !controller.pageError.value,
+                      child: AppErrorWidget(
+                        errorMsg: controller.errorMsg.value,
+                        onRefresh: () => controller.loadContent(),
+                      ),
+                    ),
+                  ),
+                  buildBottomStatus(),
+                  SignalBuilder(
+                    builder: (_) {
+                      final index = controller.chapterIndex.value;
+                      return ReaderControls(
+                        brightness: Theme.of(context).brightness,
+                        book: controller.novelTitle.i18n,
+                        visible: controller.showControls.value,
+                        reduceMotion: controller.settings.eInkMode.value,
+                        title: controller.chapters[index].chapterName.i18n,
+                        onBack: AppNavigator.pop,
+                        hide: controller.hideControls,
+                        previous: controller.forwardChapter,
+                        next: controller.nextChapter,
+                        directory: controller.showMenu,
+                        settings: () {
+                          controller.setShowControls();
+                          showReaderSettings(
+                            context,
+                            NovelReaderSettings(controller),
+                          );
+                        },
+                        progress: SignalBuilder(builder: (_) => _progress()),
+                      );
                     },
-                    progress: Obx(_progress),
-                  );
-                }),
-              ],
-            )),
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
       ),
@@ -195,7 +204,8 @@ class NovelReaderPage extends GetView<NovelReaderController> {
           fontSize: controller.settings.novelReaderFontSize.value.toDouble(),
           height: controller.settings.novelReaderLineSpacing.value,
           color: AppColor
-              .novelThemes[controller.settings.novelReaderTheme.value]!.last,
+              .novelThemes[controller.settings.novelReaderTheme.value]!
+              .last,
         ),
         padding: AppStyle.edgeInsetsA12.copyWith(
           top: MediaQuery.paddingOf(context).top + 12,
@@ -213,9 +223,7 @@ class NovelReaderPage extends GetView<NovelReaderController> {
     return SizedBox(
       height: double.infinity,
       child: Padding(
-        padding: EdgeInsets.only(
-          top: MediaQuery.paddingOf(context).top,
-        ),
+        padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
         child: Padding(
           padding: AppStyle.edgeInsetsA12.copyWith(
             bottom: (controller.settings.novelReaderShowStatus.value ? 32 : 12),
@@ -232,8 +240,8 @@ class NovelReaderPage extends GetView<NovelReaderController> {
                 style: TextStyle(
                   fontFamily: controller.settings.novelReaderFontFamily,
                   fontWeight: FontWeight.w500,
-                  fontSize:
-                      controller.settings.novelReaderFontSize.value.toDouble(),
+                  fontSize: controller.settings.novelReaderFontSize.value
+                      .toDouble(),
                   height: controller.settings.novelReaderLineSpacing.value,
                   color: AppColor
                       .novelThemes[controller.settings.novelReaderTheme.value]!
@@ -249,9 +257,7 @@ class NovelReaderPage extends GetView<NovelReaderController> {
 
   Widget buildPicture(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.only(
-        top: MediaQuery.paddingOf(context).top,
-      ),
+      padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
       child: ChapterPull(
         reduceMotion: controller.settings.eInkMode.value,
         onPrevious: controller.forwardChapter,
@@ -276,7 +282,10 @@ class NovelReaderPage extends GetView<NovelReaderController> {
                     child: GestureDetector(
                       onDoubleTap: () {
                         DialogUtils.showImageViewer(
-                            i, controller.pictures.toList(), context: context);
+                          i,
+                          controller.pictures.toList(),
+                          context: context,
+                        );
                       },
                       child: controller.isLocal
                           ? LocalImage(
@@ -290,7 +299,8 @@ class NovelReaderPage extends GetView<NovelReaderController> {
                             ),
                     ),
                   );
-                })
+                },
+              )
             : ListView.separated(
                 controller: controller.scrollController,
                 itemCount: controller.pictures.length,
@@ -300,7 +310,10 @@ class NovelReaderPage extends GetView<NovelReaderController> {
                   return GestureDetector(
                     onDoubleTap: () {
                       DialogUtils.showImageViewer(
-                          i, controller.pictures.toList(), context: context);
+                        i,
+                        controller.pictures.toList(),
+                        context: context,
+                      );
                     },
                     child: controller.isLocal
                         ? LocalImage(
@@ -313,7 +326,8 @@ class NovelReaderPage extends GetView<NovelReaderController> {
                             progress: true,
                           ),
                   );
-                }),
+                },
+              ),
       ),
     );
   }
@@ -342,13 +356,13 @@ class NovelReaderPage extends GetView<NovelReaderController> {
       right: 8,
       left: 8,
       bottom: 4,
-      child: Obx(
-        () => Offstage(
+      child: SignalBuilder(
+        builder: (_) => Offstage(
           offstage: !controller.settings.novelReaderShowStatus.value,
           child: Container(
             padding: AppStyle.edgeInsetsA12.copyWith(top: 4, bottom: 4),
-            child: Obx(
-              () => Row(
+            child: SignalBuilder(
+              builder: (_) => Row(
                 children: [
                   buildConnectivity(),
                   buildBattery(),
@@ -423,7 +437,10 @@ class NovelReaderPage extends GetView<NovelReaderController> {
         Text(
           name,
           style: TextStyle(
-              fontSize: 12, height: 1.0, color: color.withValues(alpha: .6)),
+            fontSize: 12,
+            height: 1.0,
+            color: color.withValues(alpha: .6),
+          ),
         ),
         AppStyle.hGap8,
       ],
@@ -460,7 +477,10 @@ class NovelReaderPage extends GetView<NovelReaderController> {
           Text(
             "电量 $battery%".i18n,
             style: TextStyle(
-                fontSize: 12, height: 1.0, color: color.withValues(alpha: .6)),
+              fontSize: 12,
+              height: 1.0,
+              color: color.withValues(alpha: .6),
+            ),
           ),
           AppStyle.hGap8,
         ],

@@ -6,7 +6,7 @@ import 'package:zai_x/app/dialog_utils.dart';
 import 'package:zai_x/widgets/image_viewer.dart';
 
 void main() {
-  testWidgets('Image preview opens, pages and closes without GetX', (
+  testWidgets('Image preview opens, pages and closes in isolation', (
     tester,
   ) async {
     await tester.pumpWidget(

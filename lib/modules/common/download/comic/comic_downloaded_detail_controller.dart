@@ -1,3 +1,7 @@
+import 'package:zai_x/app/controller/screen_controller.dart';
+import 'package:collection/collection.dart';
+import 'package:signals_flutter/signals_flutter.dart';
+
 import 'dart:async';
 import 'dart:io';
 
@@ -14,24 +18,24 @@ import 'package:zai_x/services/cbz_export_service.dart';
 import 'package:zai_x/services/comic_download_service.dart';
 import 'package:zai_x/services/db_service.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:zai_x/app/i18n.dart';
 import 'package:zai_x/app/utils.dart';
 
-class ComicDownloadedDetailController extends GetxController {
+class ComicDownloadedDetailController extends ScreenController {
   final ComicDownloadedItem info;
   ComicDownloadedDetailController(this.info);
 
   /// 阅读记录
-  Rx<ComicHistory?> history = Rx<ComicHistory?>(null);
+  Signal<ComicHistory?> history = Signal<ComicHistory?>(null);
 
   /// 更新漫画记录
   StreamSubscription<dynamic>? updateComicSubscription;
 
   /// 编辑模式
-  var editMode = false.obs;
+  var editMode = Signal(false);
 
-  RxSet<ComicDetailChapterItem> selectItems = RxSet<ComicDetailChapterItem>();
+  SetSignal<ComicDetailChapterItem> selectItems =
+      SetSignal<ComicDetailChapterItem>({});
 
   @override
   void onInit() {
@@ -59,7 +63,7 @@ class ComicDownloadedDetailController extends GetxController {
     var comicHistory = DBService.instance.getComicHistory(info.comicId);
     if (comicHistory != null) {
       history.value = comicHistory;
-      history.update((val) {});
+      history.set(history.peek(), force: true);
     }
   }
 
@@ -196,8 +200,10 @@ class ComicDownloadedDetailController extends GetxController {
     }
     var chapters = <ComicDownloadInfo>[];
     for (var item in selectItems) {
-      var download = ComicDownloadService.instance
-          .getDownloadInfo(info.comicId, item.chapterId);
+      var download = ComicDownloadService.instance.getDownloadInfo(
+        info.comicId,
+        item.chapterId,
+      );
       if (download != null) {
         chapters.add(download);
       }

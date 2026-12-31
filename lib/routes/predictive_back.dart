@@ -1,9 +1,8 @@
+import 'package:zai_x/routes/app_route.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:zai_x/routes/app_navigator.dart';
-import 'package:zai_x/modules/index/index_controller.dart';
 
 part 'predictive_back_scope.dart';
 
@@ -31,9 +30,7 @@ class _PredictiveBackState extends State<PredictiveBack>
     with WidgetsBindingObserver {
   ModalRoute<dynamic>? _active;
   _PredictiveBackScopeState? _control;
-  Route<dynamic>? get _content => Get.isRegistered<IndexController>()
-      ? Get.find<IndexController>().contentRoute
-      : null;
+  Route<dynamic>? get _content => AppNavigator.contentRoute;
 
   @override
   void initState() {
@@ -56,7 +53,7 @@ class _PredictiveBackState extends State<PredictiveBack>
     if (event.isButtonEvent ||
         _active != null ||
         SmartDialog.checkExist() ||
-        Get.defaultTransition != Transition.cupertino ||
+        AppRoute.reduceMotion ||
         MediaQuery.maybeDisableAnimationsOf(context) == true) {
       return false;
     }
@@ -77,7 +74,7 @@ class _PredictiveBackState extends State<PredictiveBack>
       control.drag(event.progress);
       return true;
     }
-    if ((route is! GetPageRoute &&
+    if ((route is! AppRoute &&
             !(route is PopupRoute && route.barrierDismissible)) ||
         !route.popGestureEnabled) {
       return false;
@@ -116,7 +113,8 @@ class _PredictiveBackState extends State<PredictiveBack>
     if (route == null) return;
     final control = _control;
     _control = null;
-    final current = route.isCurrent &&
+    final current =
+        route.isCurrent &&
         !SmartDialog.checkExist() &&
         (widget.root.top?.isFirst == true ? _content : widget.root.top) ==
             route;

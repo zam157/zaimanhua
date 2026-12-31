@@ -40,13 +40,16 @@ class ComicRecommendController extends BasePageController<ComicRecommendModel> {
   Future<void> refreshGuoman() async {
     try {
       var index = list.indexWhere((x) => x.categoryId == 52);
-      var result =
-          await request.refreshRecommend(111, size: 6, page: list[index].page);
+      var result = await request.refreshRecommend(
+        111,
+        size: 6,
+        page: list[index].page,
+      );
 
       if (index != -1) {
         list[index].data = result;
         list[index].page++;
-        list.refresh();
+        list.set(list.peek(), force: true);
       }
     } catch (e) {
       Log.logPrint(e);
@@ -63,7 +66,7 @@ class ComicRecommendController extends BasePageController<ComicRecommendModel> {
       if (index != -1) {
         list[index].data = result;
         list[index].page++;
-        list.refresh();
+        list.set(list.peek(), force: true);
       }
     } catch (e) {
       Log.logPrint(e);
@@ -89,13 +92,16 @@ class ComicRecommendController extends BasePageController<ComicRecommendModel> {
   Future<void> refreshHot() async {
     try {
       var index = list.indexWhere((x) => x.categoryId == 54);
-      var result =
-          await request.refreshRecommend(112, page: list[index].page, size: 6);
+      var result = await request.refreshRecommend(
+        112,
+        page: list[index].page,
+        size: 6,
+      );
 
       if (index != -1) {
         list[index].data = result;
         list[index].page++;
-        list.refresh();
+        list.set(list.peek(), force: true);
       }
     } catch (e) {
       Log.logPrint(e);
@@ -105,14 +111,10 @@ class ComicRecommendController extends BasePageController<ComicRecommendModel> {
   void openDetail(ComicRecommendItemModel item) {
     //漫画=1
     if (item.type == null || item.type == 1) {
-      AppNavigator.toComicDetail(
-        item.objId ?? item.id ?? 0,
-      );
+      AppNavigator.toComicDetail(item.objId ?? item.id ?? 0);
     } else if (item.type == 5) {
       //专题=5
-      AppNavigator.toSpecialDetail(
-        item.objId ?? 0,
-      );
+      AppNavigator.toSpecialDetail(item.objId ?? 0);
     } else if (item.type == 6) {
       //网页=6
       AppNavigator.toWebView(item.url ?? "");

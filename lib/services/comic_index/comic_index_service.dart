@@ -1,3 +1,5 @@
+import 'package:signals_flutter/signals_flutter.dart';
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -7,7 +9,6 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/services.dart' show rootBundle;
-import 'package:get/get.dart';
 // ignore: depend_on_referenced_packages
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -68,13 +69,13 @@ class ComicIndexMeta {
   final String file;
 
   Map<String, dynamic> toJson() => {
-        'format': 1,
-        'version': version,
-        'count': count,
-        'generatedAt': generatedAt,
-        'bytes': bytes,
-        'file': file,
-      };
+    'format': 1,
+    'version': version,
+    'count': count,
+    'generatedAt': generatedAt,
+    'bytes': bytes,
+    'file': file,
+  };
 }
 
 enum ComicIndexUpdateResult { updated, upToDate, skipped, busy, failed }
@@ -90,19 +91,22 @@ class ComicIndexService {
     Future<Directory> Function()? supportDirectory,
     DateTime Function()? clock,
     Future<bool> Function()? unmetered,
-  })  : _dio = dio ??
-            Dio(
-              BaseOptions(
-                connectTimeout: const Duration(seconds: 8),
-                receiveTimeout: const Duration(seconds: 30),
-              ),
-            ),
-        _supportDirectory = supportDirectory ?? getApplicationSupportDirectory,
-        _clock = clock ?? DateTime.now,
-        _unmetered = unmetered ?? _isUnmetered {
+  }) : _dio =
+           dio ??
+           Dio(
+             BaseOptions(
+               connectTimeout: const Duration(seconds: 8),
+               receiveTimeout: const Duration(seconds: 30),
+             ),
+           ),
+       _supportDirectory = supportDirectory ?? getApplicationSupportDirectory,
+       _clock = clock ?? DateTime.now,
+       _unmetered = unmetered ?? _isUnmetered {
     try {
-      enabled.value =
-          LocalStorageService.instance.getValue<bool>(_kEnabled, true);
+      enabled.value = LocalStorageService.instance.getValue<bool>(
+        _kEnabled,
+        true,
+      );
     } catch (e) {
       Log.logPrint(e);
     }
@@ -117,13 +121,12 @@ class ComicIndexService {
     required Future<Directory> Function() supportDirectory,
     required DateTime Function() clock,
     Future<bool> Function()? unmetered,
-  }) =>
-      ComicIndexService._(
-        dio: dio,
-        supportDirectory: supportDirectory,
-        clock: clock,
-        unmetered: unmetered ?? () async => true,
-      );
+  }) => ComicIndexService._(
+    dio: dio,
+    supportDirectory: supportDirectory,
+    clock: clock,
+    unmetered: unmetered ?? () async => true,
+  );
 
   static const String assetPath = 'assets/comic_index/comic_index.tsv.gz';
   static const String assetMetaPath = 'assets/comic_index/comic_index.json';
@@ -163,9 +166,9 @@ class ComicIndexService {
   static const String _kLastFailure = 'ComicIndexLastFailure';
 
   /// 搜索时是否附上本地索引的结果
-  final RxBool enabled = true.obs;
-  final Rx<ComicIndexInfo?> info = Rx<ComicIndexInfo?>(null);
-  final RxBool updating = false.obs;
+  final Signal<bool> enabled = Signal(true);
+  final Signal<ComicIndexInfo?> info = Signal<ComicIndexInfo?>(null);
+  final Signal<bool> updating = Signal(false);
 
   ComicIndex? _index;
   Future<ComicIndex?>? _loading;
@@ -210,8 +213,10 @@ class ComicIndexService {
     }
     try {
       final data = await rootBundle.load(assetPath);
-      final bytes =
-          data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+      final bytes = data.buffer.asUint8List(
+        data.offsetInBytes,
+        data.lengthInBytes,
+      );
       final index = await Isolate.run(() => ComicIndex.decodeGzip(bytes));
       _adopt(index, downloaded: false);
       return _index;
@@ -341,7 +346,8 @@ class ComicIndexService {
       final indexFile = await _localFile(indexFileName);
       if (!await metaFile.exists() || !await indexFile.exists()) return null;
       return ComicIndexMeta.fromJson(
-          jsonDecode(await metaFile.readAsString()) as Map<String, dynamic>);
+        jsonDecode(await metaFile.readAsString()) as Map<String, dynamic>,
+      );
     } catch (e) {
       Log.logPrint(e);
       return null;
@@ -388,8 +394,11 @@ class ComicIndexService {
   }
 
   Future<List<int>> _fetchBytes(String url) async {
-    final data =
-        await _get<List<int>>(url, ResponseType.bytes, downloadTimeout);
+    final data = await _get<List<int>>(
+      url,
+      ResponseType.bytes,
+      downloadTimeout,
+    );
     if (data.isEmpty) {
       throw const FormatException('漫画索引下载失败');
     }

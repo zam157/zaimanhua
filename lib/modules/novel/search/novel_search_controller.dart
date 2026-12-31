@@ -1,3 +1,5 @@
+import 'package:signals_flutter/signals_flutter.dart';
+
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -9,7 +11,6 @@ import 'package:zai_x/requests/novel_request.dart';
 import 'package:zai_x/services/ai/ai_search_models.dart';
 import 'package:zai_x/services/ai/ai_search_session.dart';
 import 'package:zai_x/services/search_history_service.dart';
-import 'package:get/get.dart';
 
 class NovelSearchController extends BasePageController<NovelSearchModel> {
   final String keyword;
@@ -20,14 +21,14 @@ class NovelSearchController extends BasePageController<NovelSearchModel> {
   final NovelRequest request = NovelRequest();
 
   String _keyword = "";
-  RxMap<int, String> hotWords = <int, String>{}.obs;
-  var showHotWord = true.obs;
+  MapSignal<int, String> hotWords = MapSignal<int, String>({});
+  var showHotWord = Signal(true);
 
   /// 搜索历史
-  final searchHistory = <String>[].obs;
+  final searchHistory = ListSignal<String>([]);
 
   /// 依输入内容从本机资料给的建议
-  final suggestions = <LocalSearchSuggestion>[].obs;
+  final suggestions = ListSignal<LocalSearchSuggestion>([]);
 
   /// AI 搜索（没有内建 AI 服务的建置不显示开关）
   final ai = AiSearchSession(AiSearchKind.novel);
@@ -45,7 +46,7 @@ class NovelSearchController extends BasePageController<NovelSearchModel> {
   }
 
   void loadHistory() {
-    searchHistory.assignAll(
+    searchHistory.value = List.of(
       SearchHistoryService.get(AppConstant.kTypeNovel, ai: _aiMode),
     );
   }
@@ -53,9 +54,11 @@ class NovelSearchController extends BasePageController<NovelSearchModel> {
   /// 输入变化时更新建议；清空输入就回到历史列表
   void onKeywordChanged(String text) {
     // AI 模式输入的是描述，不比对书名
-    suggestions.assignAll(_aiMode
-        ? const <LocalSearchSuggestion>[]
-        : SearchHistoryService.suggest(AppConstant.kTypeNovel, text));
+    suggestions.value = List.of(
+      _aiMode
+          ? const <LocalSearchSuggestion>[]
+          : SearchHistoryService.suggest(AppConstant.kTypeNovel, text),
+    );
     if (text.isEmpty) {
       showHotWord.value = true;
     }
@@ -80,8 +83,11 @@ class NovelSearchController extends BasePageController<NovelSearchModel> {
   }
 
   Future<void> removeHistory(String text) async {
-    await SearchHistoryService.remove(AppConstant.kTypeNovel, text,
-        ai: _aiMode);
+    await SearchHistoryService.remove(
+      AppConstant.kTypeNovel,
+      text,
+      ai: _aiMode,
+    );
     loadHistory();
   }
 
@@ -121,6 +127,7 @@ class NovelSearchController extends BasePageController<NovelSearchModel> {
 
   @override
   void onClose() {
+    searchController.dispose();
     ai.dispose();
     super.onClose();
   }

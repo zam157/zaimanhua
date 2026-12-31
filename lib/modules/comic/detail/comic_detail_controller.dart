@@ -1,3 +1,6 @@
+import 'package:collection/collection.dart';
+import 'package:signals_flutter/signals_flutter.dart';
+
 import 'dart:async';
 
 import 'package:zai_x/app/app_constant.dart';
@@ -17,7 +20,6 @@ import 'package:zai_x/services/comic_completion_service.dart';
 import 'package:zai_x/services/local_storage_service.dart';
 import 'package:zai_x/services/user_service.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:zai_x/app/i18n.dart';
 
 class ComicDetailControler extends BaseController {
@@ -27,22 +29,24 @@ class ComicDetailControler extends BaseController {
   final ComicRequest request = ComicRequest();
   final UserRequest userRequest = UserRequest();
 
-  Rx<ComicDetailInfo> detail = Rx<ComicDetailInfo>(ComicDetailInfo.empty());
+  Signal<ComicDetailInfo> detail = Signal<ComicDetailInfo>(
+    ComicDetailInfo.empty(),
+  );
 
-  var expandDescription = false.obs;
+  var expandDescription = Signal(false);
 
   /// 是否已订阅
-  var subscribeStatus = false.obs;
+  var subscribeStatus = Signal(false);
 
   /// 是否已收藏
   /// 收藏是收藏到本地的，订阅是同步到动漫之家服务器的
-  var favorited = false.obs;
+  var favorited = Signal(false);
 
   /// 阅读记录
-  Rx<ComicHistory?> history = Rx<ComicHistory?>(null);
+  Signal<ComicHistory?> history = Signal<ComicHistory?>(null);
 
   /// 已看过的章节号
-  final readChapterIds = <int>{}.obs;
+  final readChapterIds = SetSignal<int>({});
 
   /// 更新漫画记录
   StreamSubscription<dynamic>? updateComicSubscription;
@@ -59,8 +63,9 @@ class ComicDetailControler extends BaseController {
     );
     favorited.value = DBService.instance.hasComicFavorited(comicId: comicId);
     // 从本地读取订阅状态
-    subscribeStatus.value =
-        UserService.instance.subscribedComicIds.contains(comicId);
+    subscribeStatus.value = UserService.instance.subscribedComicIds.contains(
+      comicId,
+    );
     getHistory();
     loadDetail();
     loadSubscribeStatus();
@@ -92,7 +97,7 @@ class ComicDetailControler extends BaseController {
     var comicHistory = DBService.instance.getComicHistory(comicId);
     if (comicHistory != null) {
       history.value = comicHistory;
-      history.update((val) {});
+      history.set(history.peek(), force: true);
     }
     loadReadChapters();
   }
@@ -109,7 +114,7 @@ class ComicDetailControler extends BaseController {
       }
       box.put(migrationKey, true);
     }
-    readChapterIds.assignAll(ids);
+    readChapterIds.value = Set.of(ids);
   }
 
   bool isChapterRead(int chapterId) => readChapterIds.contains(chapterId);
@@ -117,15 +122,18 @@ class ComicDetailControler extends BaseController {
   /// 长按章节：在已读与未读之间切换
   Future<void> toggleChapterRead(ComicDetailChapterItem item) async {
     if (isChapterRead(item.chapterId)) {
-      await DBService.instance
-          .markComicChaptersUnread(comicId, [item.chapterId]);
-      await ComicCompletionService.current()
-          .setChapters(comicId, [item.chapterId], completed: false);
+      await DBService.instance.markComicChaptersUnread(comicId, [
+        item.chapterId,
+      ]);
+      await ComicCompletionService.current().setChapters(comicId, [
+        item.chapterId,
+      ], completed: false);
       SmartDialog.showToast("已标记为未读".i18n);
     } else {
       await DBService.instance.markComicChaptersRead(comicId, [item.chapterId]);
-      await ComicCompletionService.current()
-          .setChapters(comicId, [item.chapterId], completed: true);
+      await ComicCompletionService.current().setChapters(comicId, [
+        item.chapterId,
+      ], completed: true);
       SmartDialog.showToast("已标记为已读".i18n);
     }
     loadReadChapters();
@@ -144,36 +152,47 @@ class ComicDetailControler extends BaseController {
       if (chapter.chapterId == item.chapterId) break;
     }
     await DBService.instance.markComicChaptersRead(comicId, ids);
-    await ComicCompletionService.current()
-        .setChapters(comicId, ids, completed: true);
+    await ComicCompletionService.current().setChapters(
+      comicId,
+      ids,
+      completed: true,
+    );
     loadReadChapters();
     SmartDialog.showToast("已标记这一话之前的章节为已读".i18n);
   }
 
   /// 清掉这部漫画的已读标记
   Future<void> clearReadChapters() async {
-    await ComicCompletionService.current().setChapters(comicId,
-        detail.value.volumes.expand((v) => v.chapters).map((c) => c.chapterId),
-        completed: false);
-    await DBService.instance
-        .markComicChaptersUnread(comicId, readChapterIds.toList());
+    await ComicCompletionService.current().setChapters(
+      comicId,
+      detail.value.volumes.expand((v) => v.chapters).map((c) => c.chapterId),
+      completed: false,
+    );
+    await DBService.instance.markComicChaptersUnread(
+      comicId,
+      readChapterIds.toList(),
+    );
     loadReadChapters();
     SmartDialog.showToast("已清除已读标记".i18n);
   }
 
   Future<void> refreshV1() async {
     try {
-      var result =
-          await request.comicDetail(comicId: comicId, priorityV1: true);
+      var result = await request.comicDetail(
+        comicId: comicId,
+        priorityV1: true,
+      );
       if (result.volumes.isEmpty) {
         return;
       }
       if (result.isHide && AppSettingsService.instance.collectHideComic.value) {
         favorite();
       }
-      detail.update((val) {
-        val!.volumes = result.volumes;
-      });
+      {
+        final val = detail.peek();
+        val.volumes = result.volumes;
+        detail.set(val, force: true);
+      }
     } catch (e) {
       SmartDialog.showToast("无法获取章节".i18n);
     }
@@ -237,8 +256,9 @@ class ComicDetailControler extends BaseController {
   /// 订阅
   void subscribe() async {
     var result = await (subscribeStatus.value
-        ? UserService.instance
-            .cancelSubscribe([comicId], AppConstant.kTypeComic)
+        ? UserService.instance.cancelSubscribe([
+            comicId,
+          ], AppConstant.kTypeComic)
         : UserService.instance.addSubscribe([comicId], AppConstant.kTypeComic));
     if (result) {
       subscribeStatus.value = !subscribeStatus.value;

@@ -1,3 +1,4 @@
+import 'package:signals_flutter/signals_flutter.dart';
 import 'package:easy_refresh/easy_refresh.dart';
 import 'package:zai_x/widgets/app_refresh.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,8 +8,6 @@ import 'package:zai_x/widgets/status/app_error_widget.dart';
 import 'package:zai_x/widgets/status/app_loadding_widget.dart';
 
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
-
-import 'package:get/get.dart';
 
 class PageGridView extends StatelessWidget {
   final BasePageController pageController;
@@ -36,13 +35,16 @@ class PageGridView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Obx(
-      () => Stack(
+    return SignalBuilder(
+      builder: (_) => Stack(
         children: [
           AppRefresh(
             footer: loadMore
                 ? const MaterialFooter(
-                    clamping: false, infiniteOffset: 70, triggerOffset: 70)
+                    clamping: false,
+                    infiniteOffset: 70,
+                    triggerOffset: 70,
+                  )
                 : null,
             controller: pageController.easyRefreshController,
             refreshOnStart: firstRefresh,
@@ -65,7 +67,8 @@ class PageGridView extends StatelessWidget {
             ),
           ),
           Visibility(
-            visible: (firstRefresh || showPageLoadding) &&
+            visible:
+                (firstRefresh || showPageLoadding) &&
                 pageController.pageLoadding.value,
             child: const AppLoaddingWidget(),
           ),

@@ -1,7 +1,14 @@
+import 'package:zai_x/routes/app_navigator.dart';
+import 'package:zai_x/routes/app_route.dart';
+import 'package:zai_x/modules/index/index_page.dart';
+import 'package:zai_x/app/app_container.dart';
+import 'package:signals_flutter/signals_flutter.dart';
+
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
+import 'package:flutter_riverpod/flutter_riverpod.dart'
+    show UncontrolledProviderScope;
 import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/app/upstream_license.dart';
 import 'package:flutter/services.dart';
@@ -22,7 +29,6 @@ import 'package:zai_x/services/novel_download_service.dart';
 import 'package:zai_x/services/novel_font_service.dart';
 import 'package:zai_x/services/reading_stats_service.dart';
 import 'package:zai_x/services/db_service.dart';
-import 'package:zai_x/app/getx_host.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:zai_x/routes/app_pages.dart';
 import 'package:zai_x/routes/keyboard_back.dart';
@@ -31,14 +37,13 @@ import 'package:zai_x/services/local_storage_service.dart';
 import 'package:zai_x/services/user_service.dart';
 import 'package:zai_x/widgets/status/app_loadding_widget.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:workmanager/workmanager.dart';
 import 'package:zai_x/app/single_instance.dart';
 import 'package:zai_x/services/subscribe_notify_service.dart';
 import 'package:zai_x/services/subscribe_notify_scheduler.dart';
 
-/// Workmanager 背景任務進入點（獨立 isolate，不可依賴主進程的 GetX 服務）
+/// Workmanager 背景任務進入點（獨立 isolate，不可依賴主進程的服務）
 @pragma('vm:entry-point')
 void callbackDispatcher() {
   Workmanager().executeTask((task, inputData) async {
@@ -84,7 +89,9 @@ void main() async {
     UserService.logoutStream.listen((_) => SubscribeNotifyScheduler.apply());
   }
 
-  runApp(const ProviderScope(child: DMZJApp()));
+  runApp(
+    UncontrolledProviderScope(container: appContainer, child: const DMZJApp()),
+  );
 
   // App 回到前景时补领一次任务奖励；要留着参照，不然监听会被回收
   _appLifecycleListener = AppLifecycleListener(
@@ -101,11 +108,11 @@ Future initServices() async {
   Utils.packageInfo = await PackageInfo.fromPlatform();
   //本地存储
   Log.d("Init LocalStorage Service");
-  await Get.put(LocalStorageService()).init();
+  await LocalStorageService.instance.init();
 
   //用户信息
   Log.d("Init User Service");
-  Get.put(UserService()).init();
+  UserService.instance.init();
 
   //注册Hive适配器
   Hive.registerAdapter(ComicHistoryAdapter());
@@ -114,69 +121,69 @@ Future initServices() async {
   Hive.registerAdapter(ComicDownloadInfoAdapter());
   Hive.registerAdapter(NovelDownloadInfoAdapter());
   Hive.registerAdapter(LocalFavoriteAdapter());
-  await Get.put(DBService()).init();
+  await DBService.instance.init();
 
   //DB 就绪后再拉一次远端阅读记录：登录状态是上一步 UserService.init() 读出来的，
   //这里同步可以让换设备后的进度在启动时就合并进本地
   UserService.instance.syncRemoteHistory();
 
   //初始化设置服务
-  await Get.put(NovelFontService()).init();
+  await NovelFontService.instance.init();
 
   //阅读统计（纯本机累计）
-  await Get.put(ReadingStatsService()).init();
+  await ReadingStatsService.instance.init();
 
-  Get.put(AppSettingsService());
+  appContainer.read(appSettingsServiceProvider);
 
   //初始化漫画下载服务
-  Get.put(ComicDownloadService()).init();
+  ComicDownloadService.instance.init();
   //初始化小说下载服务
-  Get.put(NovelDownloadService()).init();
+  NovelDownloadService.instance.init();
 }
 
 class DMZJApp extends StatelessWidget {
-  const DMZJApp({super.key});
+  const DMZJApp({super.key, this.home = const IndexPage()});
+  final Widget home;
   static final _rootObserver = BackRouteObserver();
 
   @override
   Widget build(BuildContext context) {
-    return GetMaterialApp(
-      title: '再漫画X'.i18n,
-      theme: GetxHost.light,
-      darkTheme: GetxHost.dark,
-      themeMode: GetxHost.modes[Get.find<AppSettingsService>().themeMode.value],
-      initialRoute: AppPages.kIndex,
-      // 内容页跑在子路由、叠在首页之上；Material 预设转场会在动画期间铺一层
-      // 不透明底色，返回时就会闪一下空白。改用滑动转场避免这个填色。
-      // E-Ink 模式下墨水屏重绘慢，直接不做转场动画。
-      defaultTransition: AppSettingsService.instance.eInkMode.value
-          ? Transition.noTransition
-          : Transition.cupertino,
-      localizationsDelegates: GetxHost.delegates,
-      // Material/Cupertino 内建文案(如「查看许可」「关闭」)跟随界面语言设置
-      locale: AppI18n.useTraditional
-          ? const Locale("zh", "TW")
-          : const Locale("zh", "CN"),
-      supportedLocales: const [Locale("zh", "CN"), Locale("zh", "TW")],
-      getPages: AppPages.routes,
-      debugShowCheckedModeBanner: false,
-      navigatorObservers: [FlutterSmartDialog.observer, _rootObserver],
-      builder: FlutterSmartDialog.init(
-        loadingBuilder: ((msg) => const AppLoaddingWidget()),
-        //字体大小不跟随系统变化
-        builder: (context, child) => Obx(
-          () => MediaQuery(
-            data: AppSettingsService.instance.useSystemFontSize.value
-                ? MediaQuery.of(context)
-                : MediaQuery.of(context)
-                      .copyWith(textScaler: const TextScaler.linear(1.0)),
-            child: ScrollConfiguration(
-              behavior: AppScrollBehavior(
-                bounce: !AppSettingsService.instance.eInkMode.value,
-              ),
-              child: MaterialUiTheme(
-                brightness: GetxHost.brightness(context),
-                child: ScaffoldMessenger(
+    final settings = AppSettingsService.instance;
+    return SignalBuilder(
+      builder: (_) {
+        // AppI18n is also used outside Flutter. Track the preference here so
+        // changing it rebuilds MaterialApp without replacing its Navigator.
+        settings.appLanguage.value;
+        AppRoute.reduceMotion = settings.eInkMode.value;
+        return MaterialApp(
+          navigatorKey: AppNavigator.rootKey,
+          title: '再漫画X'.i18n,
+          theme: MaterialUiTheme.light,
+          darkTheme: MaterialUiTheme.dark,
+          themeMode: ThemeMode.values[settings.themeMode.value],
+          home: home,
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          // Material/Cupertino 内建文案(如「查看许可」「关闭」)跟随界面语言设置
+          locale: AppI18n.useTraditional
+              ? const Locale("zh", "TW")
+              : const Locale("zh", "CN"),
+          supportedLocales: const [Locale("zh", "CN"), Locale("zh", "TW")],
+          onGenerateRoute: AppPages.generateRoot,
+          debugShowCheckedModeBanner: false,
+          navigatorObservers: [FlutterSmartDialog.observer, _rootObserver],
+          builder: FlutterSmartDialog.init(
+            loadingBuilder: ((msg) => const AppLoaddingWidget()),
+            //字体大小不跟随系统变化
+            builder: (context, child) => SignalBuilder(
+              builder: (_) => MediaQuery(
+                data: AppSettingsService.instance.useSystemFontSize.value
+                    ? MediaQuery.of(context)
+                    : MediaQuery.of(context)
+                          .copyWith(textScaler: const TextScaler.linear(1.0)),
+                child: ScrollConfiguration(
+                  behavior: AppScrollBehavior(
+                    bounce: !AppSettingsService.instance.eInkMode.value,
+                  ),
                   child: KeyboardBack(
                     root: _rootObserver,
                     child: Platform.isAndroid
@@ -187,8 +194,8 @@ class DMZJApp extends StatelessWidget {
               ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }

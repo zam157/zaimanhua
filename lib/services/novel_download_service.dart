@@ -1,3 +1,6 @@
+import 'package:zai_x/app/app_container.dart';
+import 'package:signals_flutter/signals_flutter.dart';
+
 import 'dart:async';
 import 'dart:io';
 
@@ -10,7 +13,6 @@ import 'package:zai_x/models/novel/novel_detail_model.dart';
 
 import 'package:zai_x/services/app_settings_service.dart';
 import 'package:zai_x/services/download_task/novel_downloader.dart';
-import 'package:get/get.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:path_provider/path_provider.dart';
 // ignore: depend_on_referenced_packages
@@ -20,8 +22,9 @@ import 'package:path/path.dart' as p;
 
 /// 小说下载管理
 // TODO 整理代码
-class NovelDownloadService extends GetxService {
-  static NovelDownloadService get instance => Get.find<NovelDownloadService>();
+class NovelDownloadService {
+  static NovelDownloadService get instance =>
+      appContainer.read(novelDownloadServiceProvider);
 
   AppSettingsService settings = AppSettingsService.instance;
 
@@ -39,10 +42,7 @@ class NovelDownloadService extends GetxService {
 
   Future init() async {
     var dir = await getApplicationSupportDirectory();
-    box = await Hive.openBox(
-      "NovelDownload",
-      path: dir.path,
-    );
+    box = await Hive.openBox("NovelDownload", path: dir.path);
     savePath = await getSavePath();
     //监听网络状态
     initConnectivity();
@@ -56,12 +56,14 @@ class NovelDownloadService extends GetxService {
   void initConnectivity() async {
     try {
       var connectivity = Connectivity();
-      connectivitySubscription =
-          connectivity.onConnectivityChanged.listen((results) {
+      connectivitySubscription = connectivity.onConnectivityChanged.listen((
+        results,
+      ) {
         networkChanged(_pickConnectivityType(results));
       });
-      connectivityType =
-          _pickConnectivityType(await connectivity.checkConnectivity());
+      connectivityType = _pickConnectivityType(
+        await connectivity.checkConnectivity(),
+      );
       initTasks();
     } catch (e) {
       Log.logPrint(e);
@@ -138,13 +140,15 @@ class NovelDownloadService extends GetxService {
   }
 
   /// 任务列表
-  RxList<NovelDownloader> taskQueues = RxList<NovelDownloader>();
+  ListSignal<NovelDownloader> taskQueues = ListSignal<NovelDownloader>([]);
 
   /// 已下载完成的
-  RxList<NovelDownloadedItem> downloaded = RxList<NovelDownloadedItem>();
+  ListSignal<NovelDownloadedItem> downloaded = ListSignal<NovelDownloadedItem>(
+    [],
+  );
 
   /// 已下载、下载中的ID
-  RxSet<String> downloadIds = RxSet<String>();
+  SetSignal<String> downloadIds = SetSignal<String>({});
 
   /// 开始下载任务
   void initTasks() async {
@@ -174,9 +178,7 @@ class NovelDownloadService extends GetxService {
         }
       }
 
-      taskQueues.add(
-        NovelDownloader(item, onUpdateTask: onUpdateTask),
-      );
+      taskQueues.add(NovelDownloader(item, onUpdateTask: onUpdateTask));
     }
     updateQueue();
   }
@@ -196,9 +198,11 @@ class NovelDownloadService extends GetxService {
     }
     var taskNum = settings.downloadNovelTaskCount.value;
     var count = taskQueues
-        .where((x) =>
-            x.status == DownloadStatus.downloading ||
-            x.status == DownloadStatus.loadding)
+        .where(
+          (x) =>
+              x.status == DownloadStatus.downloading ||
+              x.status == DownloadStatus.loadding,
+        )
         .length;
 
     currentNum = count;
@@ -349,10 +353,7 @@ class NovelDownloadService extends GetxService {
       volumeOrder: volumeOrder,
       imageUrls: [],
     );
-    await box.put(
-      taskId,
-      info,
-    );
+    await box.put(taskId, info);
     taskQueues.add(NovelDownloader(info, onUpdateTask: onUpdateTask));
     updateQueue();
   }
@@ -409,3 +410,7 @@ class NovelDownloadedItem {
     required this.volumes,
   });
 }
+
+final novelDownloadServiceProvider = Provider<NovelDownloadService>(
+  (ref) => NovelDownloadService(),
+);

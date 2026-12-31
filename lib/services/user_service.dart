@@ -1,3 +1,8 @@
+import 'package:zai_x/routes/app_navigator.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zai_x/app/app_container.dart';
+import 'package:signals_flutter/signals_flutter.dart';
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -17,11 +22,10 @@ import 'package:zai_x/services/local_storage_service.dart';
 import 'package:zai_x/services/app_settings_service.dart';
 import 'package:zai_x/services/notification_service.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:zai_x/app/i18n.dart';
 
-class UserService extends GetxService {
+class UserService {
   static StreamController loginedStreamController =
       StreamController.broadcast();
   static StreamController logoutStreamController = StreamController.broadcast();
@@ -32,12 +36,12 @@ class UserService extends GetxService {
   ///退出登录事件流
   static Stream get logoutStream => logoutStreamController.stream;
 
-  static UserService get instance => Get.find<UserService>();
-  final LocalStorageService storage = Get.find<LocalStorageService>();
+  static UserService get instance => appContainer.read(userServiceProvider);
+  final LocalStorageService storage = LocalStorageService.instance;
   final request = UserRequest();
   LoginResultModel? userAuthInfo;
 
-  Rx<UserProfileModel?> userProfile = Rx<UserProfileModel?>(null);
+  Signal<UserProfileModel?> userProfile = Signal<UserProfileModel?>(null);
 
   String get dmzjToken => userAuthInfo?.token ?? '';
   String get userId => userAuthInfo?.uid.toString() ?? '';
@@ -55,22 +59,22 @@ class UserService extends GetxService {
           .i18n;
 
   /// 是否已经绑定手机号
-  var bindTel = true.obs;
+  var bindTel = Signal(true);
 
   /// 是否已经设置密码
-  var setPwd = true.obs;
+  var setPwd = Signal(true);
 
   /// 是否已经登录
-  var logined = false.obs;
+  var logined = Signal(false);
 
   /// 已经订阅的漫画ID
-  var subscribedComicIds = RxSet<int>();
+  var subscribedComicIds = SetSignal<int>({});
 
   /// 订阅时每个请求最多带几个 ID
   static const int kSubscribeBatch = 50;
 
   /// 已经订阅的小说ID
-  var subscribedNovelIds = RxSet<int>();
+  var subscribedNovelIds = SetSignal<int>({});
 
   void init() {
     var value = storage.getValue(LocalStorageService.kUserAuthInfo, '');
@@ -111,7 +115,10 @@ class UserService extends GetxService {
     if (logined.value) {
       return true;
     }
-    var result = await Get.dialog(const UserLoginDialog());
+    var result = await showDialog<bool>(
+      context: AppNavigator.context!,
+      builder: (_) => const UserLoginDialog(),
+    );
 
     return (result != null && result == true);
   }
@@ -257,9 +264,7 @@ class UserService extends GetxService {
     await AppNotification.show(
       id: AppNotification.kSignInNotifyId,
       title: success ? "签到成功".i18n : "签到失败".i18n,
-      body: success
-          ? "今天的每日签到已经完成".i18n
-          : "${"自动签到没有成功：".i18n}$message",
+      body: success ? "今天的每日签到已经完成".i18n : "${"自动签到没有成功：".i18n}$message",
       channel: NotifyChannel.signIn,
     );
   }
@@ -302,10 +307,7 @@ class UserService extends GetxService {
             ? start + kSubscribeBatch
             : ids.length;
         final batch = ids.sublist(start, end);
-        await request.addSubscribe(
-          ids: batch,
-          type: type,
-        );
+        await request.addSubscribe(ids: batch, type: type);
         if (type == AppConstant.kTypeComic) {
           subscribedComicIds.addAll(batch);
         } else if (type == AppConstant.kTypeNovel) {
@@ -329,10 +331,7 @@ class UserService extends GetxService {
       if (!await login()) {
         return false;
       }
-      await request.removeSubscribe(
-        ids: ids,
-        type: type,
-      );
+      await request.removeSubscribe(ids: ids, type: type);
       if (type == AppConstant.kTypeComic) {
         subscribedComicIds.removeAll(ids);
       } else if (type == AppConstant.kTypeNovel) {
@@ -473,3 +472,5 @@ class UserService extends GetxService {
     return cookies;
   }
 }
+
+final userServiceProvider = Provider<UserService>((ref) => UserService());

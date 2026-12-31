@@ -1,6 +1,8 @@
+import 'package:collection/collection.dart';
+import 'package:signals_flutter/signals_flutter.dart';
+
 import 'dart:convert';
 
-import 'package:get/get.dart';
 import 'package:zai_x/models/comic/comic_tag_table.g.dart';
 
 T? asT<T>(dynamic value) {
@@ -18,13 +20,17 @@ class ComicCategoryFilterModel {
   });
 
   factory ComicCategoryFilterModel.fromJson(Map<String, dynamic> json) {
-    final List<ComicCategoryFilterItemModel>? items =
-        json['items'] is List ? <ComicCategoryFilterItemModel>[] : null;
+    final List<ComicCategoryFilterItemModel>? items = json['items'] is List
+        ? <ComicCategoryFilterItemModel>[]
+        : null;
     if (items != null) {
       for (final dynamic item in json['items']!) {
         if (item != null) {
-          items.add(ComicCategoryFilterItemModel.fromJson(
-              asT<Map<String, dynamic>>(item)!));
+          items.add(
+            ComicCategoryFilterItemModel.fromJson(
+              asT<Map<String, dynamic>>(item)!,
+            ),
+          );
         }
       }
     }
@@ -40,7 +46,7 @@ class ComicCategoryFilterModel {
   /// 分组维度，取值见 [ComicTagDimension]，本地排序分组用 [kComicSortDimension]
   int dimension;
 
-  var selectId = 0.obs;
+  var selectId = Signal(0);
 
   /// 当前选中项
   ComicCategoryFilterItemModel? get selected =>
@@ -52,17 +58,14 @@ class ComicCategoryFilterModel {
   }
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'title': title,
-        'items': items,
-        'dimension': dimension,
-      };
+    'title': title,
+    'items': items,
+    'dimension': dimension,
+  };
 }
 
 class ComicCategoryFilterItemModel {
-  ComicCategoryFilterItemModel({
-    required this.tagId,
-    required this.tagName,
-  });
+  ComicCategoryFilterItemModel({required this.tagId, required this.tagName});
 
   factory ComicCategoryFilterItemModel.fromJson(Map<String, dynamic> json) =>
       ComicCategoryFilterItemModel(
@@ -79,7 +82,7 @@ class ComicCategoryFilterItemModel {
   }
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'tag_id': tagId,
-        'tag_name': tagName,
-      };
+    'tag_id': tagId,
+    'tag_name': tagName,
+  };
 }

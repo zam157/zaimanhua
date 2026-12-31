@@ -16,7 +16,7 @@
 - 需要原生构建、安装包或用户明确要求时，测试包默认在本地构建，不主动触发 GitHub Actions 测试构建。Android 默认使用 `flutter build apk --debug --target-platform android-arm64`，保留独立的 `.debug` 包名。正式 APK 同样只打包 `arm64-v8a`。
 - 每次打正式包前，在 `pubspec.yaml` 中按 SemVer 递增版本。相对上一正式版，兼容修复升 PATCH，兼容新功能升 MINOR，不兼容变更升 MAJOR，低位归零。同步递增 `+` 后的 Android `versionCode`，打包后核对 APK 的版本名和版本码。Debug 包不触发升版。
 - 在仓库根目录运行 `flutter pub get`、`flutter analyze --no-fatal-infos` 和 `flutter test`。局部改动可先运行 `flutter test test/<文件名>_test.dart`。Flutter 版本以 [发布工作流](.github/workflows/build_release.yml) 为准。
-- 按[迁移指引](docs/MAINTAINERS.md#逐步减少-getx-依赖)逐步从 GetX 迁移至无需代码生成的 Riverpod。新增共享状态优先用 Provider，页面局部状态优先用 Flutter 原生能力。未迁移的服务沿用现有生命周期，官方接口集中在 `lib/requests/`。新增页面先确认它属于主路由还是内容子路由，并沿用 [AppNavigator](lib/routes/app_navigator.dart) 的入口。
+- 按[状态与路由指引](docs/MAINTAINERS.md#状态与路由)组织代码。新增共享状态优先用无需代码生成的 Riverpod，页面局部状态优先用 Flutter 原生能力。已有控制器中的细粒度更新沿用 signals_flutter。官方接口集中在 `lib/requests/`。新增页面先确认它属于主路由还是内容子路由，并沿用 [AppNavigator](lib/routes/app_navigator.dart) 的入口。
 - Windows 下用纯 ASCII 路径运行 Flutter 命令。功能优先验证 Android，涉及宽屏、键盘、自更新或平台插件时补做相应平台验证。修改 `lib/` 下运行时代码且已有应用在运行时，普通 UI 或方法改动做 hot reload，初始化或全局状态改动做 hot restart。
 - 界面文字使用简体字面量和 `.i18n`。新增或修改界面文案后运行 `python tools/i18n/gen_dict.py`，检查生成差异。
 

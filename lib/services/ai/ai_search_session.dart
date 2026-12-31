@@ -1,5 +1,5 @@
+import 'package:signals_flutter/signals_flutter.dart';
 import 'package:dio/dio.dart';
-import 'package:get/get.dart';
 import 'package:zai_x/app/app_error.dart';
 import 'package:zai_x/app/log.dart';
 import 'package:zai_x/services/ai/ai_chat_client.dart';
@@ -11,10 +11,12 @@ import 'package:zai_x/services/local_storage_service.dart';
 /// 搜索页 AI 模式的状态（漫画、小说各一份）
 class AiSearchSession {
   AiSearchSession(this.kind, {AiSearchService? service})
-      : _service = service ?? AiSearchService.instance {
+    : _service = service ?? AiSearchService.instance {
     if (available) {
-      final value = LocalStorageService.instance
-          .getValue<dynamic>(LocalStorageService.kAiSearchEnabled, false);
+      final value = LocalStorageService.instance.getValue<dynamic>(
+        LocalStorageService.kAiSearchEnabled,
+        false,
+      );
       enabled.value = value == true;
     }
   }
@@ -26,33 +28,33 @@ class AiSearchSession {
   bool get available => _service.available;
 
   /// AI 模式开关（漫画、小说共用同一个设定）
-  final enabled = false.obs;
+  final enabled = Signal(false);
 
   /// 是否显示 AI 结果区
-  final visible = false.obs;
-  final running = false.obs;
-  final stage = ''.obs;
-  final error = ''.obs;
+  final visible = Signal(false);
+  final running = Signal(false);
+  final stage = Signal('');
+  final error = Signal('');
 
   /// AI 对需求的理解
-  final summary = ''.obs;
-  final conditions = <String>[].obs;
-  final results = <AiSearchResultItem>[].obs;
+  final summary = Signal('');
+  final conditions = ListSignal<String>([]);
+  final results = ListSignal<AiSearchResultItem>([]);
 
   /// false：AI 挑选失败，显示的是依条件排序的候选
-  final reranked = true.obs;
+  final reranked = Signal(true);
 
   /// AI 已经读过几部作品
-  final seen = 0.obs;
+  final seen = Signal(0);
 
   /// 「找更多作品」
-  final hasMore = false.obs;
-  final loadingMore = false.obs;
-  final moreStage = ''.obs;
-  final moreError = ''.obs;
+  final hasMore = Signal(false);
+  final loadingMore = Signal(false);
+  final moreStage = Signal('');
+  final moreError = Signal('');
 
   /// 上一次「找更多作品」没有找到符合的
-  final moreEmpty = false.obs;
+  final moreEmpty = Signal(false);
 
   String _query = '';
   int _generation = 0;
@@ -63,8 +65,10 @@ class AiSearchSession {
     if (!available) return;
     enabled.value = value;
     hide();
-    await LocalStorageService.instance
-        .setValue(LocalStorageService.kAiSearchEnabled, value);
+    await LocalStorageService.instance.setValue(
+      LocalStorageService.kAiSearchEnabled,
+      value,
+    );
   }
 
   Future<void> search(String query) async {
@@ -101,7 +105,7 @@ class AiSearchSession {
         onPlan: (plan) {
           if (!current()) return;
           summary.value = plan.summary;
-          conditions.assignAll(plan.conditions);
+          conditions.value = List.of(plan.conditions);
         },
       );
       if (!current()) return;
@@ -156,8 +160,8 @@ class AiSearchSession {
 
   void _apply(AiSearchRun run) {
     summary.value = run.plan.summary;
-    conditions.assignAll(run.plan.conditions);
-    results.assignAll(run.items);
+    conditions.value = List.of(run.plan.conditions);
+    results.value = List.of(run.items);
     reranked.value = run.reranked;
     seen.value = run.seen;
     hasMore.value = run.hasMore;

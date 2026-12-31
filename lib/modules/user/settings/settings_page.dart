@@ -1,5 +1,7 @@
-import 'dart:async';
+import 'package:zai_x/app/controller/screen_controller.dart';
+import 'package:signals_flutter/signals_flutter.dart';
 
+import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/app/material_region.dart';
@@ -8,431 +10,501 @@ import 'package:zai_x/widgets/tab_appbar.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:zai_x/app/app_color.dart';
 import 'package:zai_x/modules/user/settings/settings_controller.dart';
-import 'package:get/get.dart';
 import 'package:zai_x/app/i18n.dart';
 import 'package:zai_x/services/comic_index/comic_index_service.dart';
 import 'package:zai_x/services/notification_service.dart';
 import 'package:zai_x/services/subscribe_notify_scheduler.dart';
 
-class SettingsPage extends StatelessWidget {
+class SettingsPage extends ControllerScreen<SettingsController> {
   final int index;
-  SettingsPage({required this.index, super.key, SettingsController? controller})
-      : controller = controller ?? Get.put(SettingsController());
-  final SettingsController controller;
+  const SettingsPage({required this.index, super.controller, super.key});
 
   @override
+  State<SettingsPage> createState() => _SettingsPageState();
+}
+
+class _SettingsPageState extends ScreenState<SettingsPage, SettingsController> {
+  int get index => widget.index;
+  @override
+  SettingsController createController() => SettingsController();
+  @override
   Widget build(BuildContext context) => DefaultTabController(
-      length: 4,
-      initialIndex: index,
-      child: Scaffold(
-          appBar: TabAppBar(
-              title: '设置'.i18n,
-              automaticallyImplyLeading: true,
-              tabs: ['常规'.i18n, '漫画'.i18n, '小说'.i18n, '下载'.i18n]),
-          body: MaterialRegion(
-              child: TabBarView(children: [
+    length: 4,
+    initialIndex: index,
+    child: Scaffold(
+      appBar: TabAppBar(
+        title: '设置'.i18n,
+        automaticallyImplyLeading: true,
+        tabs: ['常规'.i18n, '漫画'.i18n, '小说'.i18n, '下载'.i18n],
+      ),
+      body: MaterialRegion(
+        child: TabBarView(
+          children: [
             buildGeneralSettings(),
             buildComicSettings(),
             buildNovelSettings(),
-            buildDownloadSettings()
-          ]))));
+            buildDownloadSettings(),
+          ],
+        ),
+      ),
+    ),
+  );
 
   Widget _groups(List<Widget> groups) => Center(
-      child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 840),
-          child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
-              children: groups)));
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 840),
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+        children: groups,
+      ),
+    ),
+  );
 
-  Widget _group(String label, IconData icon, List<Widget> children) =>
-      Builder(builder: (context) {
-        final theme = Theme.of(context);
-        return Padding(
-            padding: const EdgeInsets.only(bottom: 20),
-            child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+  Widget _group(String label, IconData icon, List<Widget> children) => Builder(
+    builder: (context) {
+      final theme = Theme.of(context);
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 4, 8, 10),
+              child: Row(
                 children: [
-                  Padding(
-                      padding: const EdgeInsets.fromLTRB(8, 4, 8, 10),
-                      child: Row(children: [
-                        Icon(icon, size: 20, color: theme.colorScheme.primary),
-                        const SizedBox(width: 8),
-                        Expanded(
-                            child: Text(label,
-                                style: theme.textTheme.titleSmall?.copyWith(
-                                    color: theme.colorScheme.primary)))
-                      ])),
-                  Card.filled(
-                      margin: EdgeInsets.zero,
-                      clipBehavior: Clip.antiAlias,
-                      child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: children))
-                ]));
-      });
+                  Icon(icon, size: 20, color: theme.colorScheme.primary),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      label,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        color: theme.colorScheme.primary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Card.filled(
+              margin: EdgeInsets.zero,
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: children,
+              ),
+            ),
+          ],
+        ),
+      );
+    },
+  );
 
   Widget _cache(String label, String size, VoidCallback clear) => Builder(
-      builder: (context) => ListTile(
-          title: Text(label),
-          subtitle: Text(size),
-          trailing: const Icon(Icons.delete_outline),
-          onTap: () async {
-            final confirm = await showDialog<bool>(
-                context: context,
-                builder: (ctx) => AlertDialog(
-                        title: Text(label),
-                        content: Text('清除后需要重新加载缓存内容。'.i18n),
-                        actions: [
-                          TextButton(
-                              onPressed: () => Navigator.pop(ctx, false),
-                              child: Text('取消'.i18n)),
-                          FilledButton(
-                              onPressed: () => Navigator.pop(ctx, true),
-                              child: Text('清除'.i18n))
-                        ]));
-            if (confirm == true) clear();
-          }));
-
-  Widget buildGeneralSettings() => Obx(() => _groups([
-        _group('界面显示'.i18n, Icons.palette_outlined, [
-          Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('界面语言'.i18n),
-                    const SizedBox(height: 8),
-                    Wrap(spacing: 8, runSpacing: 4, children: [
-                      for (final (i, label) in ['跟随系统', '简体中文', '繁体中文'].indexed)
-                        ChoiceChip(
-                            selected:
-                                controller.settings.appLanguage.value == i,
-                            label: Text(label.i18n),
-                            onSelected: (_) =>
-                                controller.settings.setLanguage(i))
-                    ])
-                  ])),
-          SwitchListTile(
-            value: controller.settings.eInkMode.value,
-            onChanged: (e) {
-              controller.settings.setEInkMode(e);
-            },
-            title: Text("E-Ink 模式".i18n),
-            subtitle: Text("关闭翻页动画和首页轮播，开启音量键翻页".i18n),
-          ),
-          SwitchListTile(
-            value: controller.settings.useSystemFontSize.value,
-            onChanged: (e) {
-              controller.settings.setUseSystemFontSize(e);
-            },
-            title: Text("字体大小跟随系统".i18n),
-            subtitle: Text("开启可能会有布局错乱".i18n),
-          ),
-        ]),
-        _group('阅读与收藏'.i18n, Icons.menu_book_outlined, [
-          SwitchListTile(
-            value: controller.settings.collectHideComic.value,
-            onChanged: (e) {
-              controller.settings.setCollectHideComic(e);
-            },
-            title: Text("自动收藏神隐漫画".i18n),
-            subtitle: Text("浏览神隐漫画时自动添加到本机收藏".i18n),
-          ),
-          SwitchListTile(
-            value: controller.settings.readerVolumeKeyTurnPage.value,
-            onChanged: (e) {
-              controller.settings.setReaderVolumeKeyTurnPage(e);
-            },
-            title: Text("音量键翻页".i18n),
-          ),
-          SwitchListTile(
-            value: controller.settings.readerKeepScreenOn.value,
-            onChanged: (e) {
-              controller.settings.setReaderKeepScreenOn(e);
-            },
-            title: Text("阅读时保持屏幕常亮".i18n),
-            subtitle: Text("看漫画/小说时屏幕不自动熄灭".i18n),
-          ),
-        ]),
-        if (SubscribeNotifyScheduler.platformSupported ||
-            AppNotification.supported)
-          _group('通知'.i18n, Icons.notifications_none, [
-            if (SubscribeNotifyScheduler.platformSupported) ...[
-              SwitchListTile(
-                value: controller.settings.subscribeNotify.value,
-                onChanged: (e) {
-                  controller.setSubscribeNotify(e);
-                },
-                title: Text("订阅更新提醒".i18n),
-                subtitle: Text("订阅的漫画有新话时发送通知，需要登录".i18n),
+    builder: (context) => ListTile(
+      title: Text(label),
+      subtitle: Text(size),
+      trailing: const Icon(Icons.delete_outline),
+      onTap: () async {
+        final confirm = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: Text(label),
+            content: Text('清除后需要重新加载缓存内容。'.i18n),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: Text('取消'.i18n),
               ),
-              if (controller.settings.subscribeNotify.value) ...[
-                ListTile(
-                  title: Text("检查间隔".i18n),
-                  subtitle: Slider(
-                    value: controller.settings.subscribeNotifyHours.value
-                        .toDouble(),
-                    min: 1,
-                    max: 24,
-                    divisions: 23,
-                    label:
-                        "${controller.settings.subscribeNotifyHours.value} 小时"
-                            .i18n,
-                    onChanged: (e) {
-                      controller.setSubscribeNotifyHours(e.toInt());
-                    },
-                  ),
-                  trailing: Text(
-                    "${controller.settings.subscribeNotifyHours.value} 小时".i18n,
-                  ),
-                ),
-                ListTile(
-                  title: Text("立即检查".i18n),
-                  subtitle: Text("马上跑一次检查，用来确认通知是否正常".i18n),
-                  trailing: OutlinedButton(
-                    onPressed: controller.checkSubscribeUpdateNow,
-                    child: Text("检查".i18n),
-                  ),
-                ),
-              ],
+              FilledButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: Text('清除'.i18n),
+              ),
             ],
-            if (AppNotification.supported)
-              SwitchListTile(
-                value: controller.settings.signInNotify.value,
-                onChanged: (e) {
-                  controller.setSignInNotify(e);
-                },
-                title: Text("签到结果通知".i18n),
-                subtitle: Text("每日自动签到完成后通知结果，一天只提醒一次".i18n),
+          ),
+        );
+        if (confirm == true) clear();
+      },
+    ),
+  );
+
+  Widget buildGeneralSettings() => SignalBuilder(
+    builder: (_) => _groups([
+      _group('界面显示'.i18n, Icons.palette_outlined, [
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('界面语言'.i18n),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                children: [
+                  for (final (i, label) in ['跟随系统', '简体中文', '繁体中文'].indexed)
+                    ChoiceChip(
+                      selected: controller.settings.appLanguage.value == i,
+                      label: Text(label.i18n),
+                      onSelected: (_) => controller.settings.setLanguage(i),
+                    ),
+                ],
               ),
-          ]),
-        _group('缓存管理'.i18n, Icons.storage_outlined, [
-          _cache('清除图片缓存'.i18n, controller.imageCacheSize.value,
-              controller.cleanImageCache),
-          _cache('清除小说缓存'.i18n, controller.novelCacheSize.value,
-              controller.cleanNovelCache)
-        ])
-      ]));
+            ],
+          ),
+        ),
+        SwitchListTile(
+          value: controller.settings.eInkMode.value,
+          onChanged: (e) {
+            controller.settings.setEInkMode(e);
+          },
+          title: Text("E-Ink 模式".i18n),
+          subtitle: Text("关闭翻页动画和首页轮播，开启音量键翻页".i18n),
+        ),
+        SwitchListTile(
+          value: controller.settings.useSystemFontSize.value,
+          onChanged: (e) {
+            controller.settings.setUseSystemFontSize(e);
+          },
+          title: Text("字体大小跟随系统".i18n),
+          subtitle: Text("开启可能会有布局错乱".i18n),
+        ),
+      ]),
+      _group('阅读与收藏'.i18n, Icons.menu_book_outlined, [
+        SwitchListTile(
+          value: controller.settings.collectHideComic.value,
+          onChanged: (e) {
+            controller.settings.setCollectHideComic(e);
+          },
+          title: Text("自动收藏神隐漫画".i18n),
+          subtitle: Text("浏览神隐漫画时自动添加到本机收藏".i18n),
+        ),
+        SwitchListTile(
+          value: controller.settings.readerVolumeKeyTurnPage.value,
+          onChanged: (e) {
+            controller.settings.setReaderVolumeKeyTurnPage(e);
+          },
+          title: Text("音量键翻页".i18n),
+        ),
+        SwitchListTile(
+          value: controller.settings.readerKeepScreenOn.value,
+          onChanged: (e) {
+            controller.settings.setReaderKeepScreenOn(e);
+          },
+          title: Text("阅读时保持屏幕常亮".i18n),
+          subtitle: Text("看漫画/小说时屏幕不自动熄灭".i18n),
+        ),
+      ]),
+      if (SubscribeNotifyScheduler.platformSupported ||
+          AppNotification.supported)
+        _group('通知'.i18n, Icons.notifications_none, [
+          if (SubscribeNotifyScheduler.platformSupported) ...[
+            SwitchListTile(
+              value: controller.settings.subscribeNotify.value,
+              onChanged: (e) {
+                controller.setSubscribeNotify(e);
+              },
+              title: Text("订阅更新提醒".i18n),
+              subtitle: Text("订阅的漫画有新话时发送通知，需要登录".i18n),
+            ),
+            if (controller.settings.subscribeNotify.value) ...[
+              ListTile(
+                title: Text("检查间隔".i18n),
+                subtitle: Slider(
+                  value: controller.settings.subscribeNotifyHours.value
+                      .toDouble(),
+                  min: 1,
+                  max: 24,
+                  divisions: 23,
+                  label: "${controller.settings.subscribeNotifyHours.value} 小时"
+                      .i18n,
+                  onChanged: (e) {
+                    controller.setSubscribeNotifyHours(e.toInt());
+                  },
+                ),
+                trailing: Text(
+                  "${controller.settings.subscribeNotifyHours.value} 小时".i18n,
+                ),
+              ),
+              ListTile(
+                title: Text("立即检查".i18n),
+                subtitle: Text("马上跑一次检查，用来确认通知是否正常".i18n),
+                trailing: OutlinedButton(
+                  onPressed: controller.checkSubscribeUpdateNow,
+                  child: Text("检查".i18n),
+                ),
+              ),
+            ],
+          ],
+          if (AppNotification.supported)
+            SwitchListTile(
+              value: controller.settings.signInNotify.value,
+              onChanged: (e) {
+                controller.setSignInNotify(e);
+              },
+              title: Text("签到结果通知".i18n),
+              subtitle: Text("每日自动签到完成后通知结果，一天只提醒一次".i18n),
+            ),
+        ]),
+      _group('缓存管理'.i18n, Icons.storage_outlined, [
+        _cache(
+          '清除图片缓存'.i18n,
+          controller.imageCacheSize.value,
+          controller.cleanImageCache,
+        ),
+        _cache(
+          '清除小说缓存'.i18n,
+          controller.novelCacheSize.value,
+          controller.cleanNovelCache,
+        ),
+      ]),
+    ]),
+  );
 
   Widget buildComicSettings() {
     final comicIndex = ComicIndexService.instance;
     if (comicIndex.info.value == null) {
       unawaited(comicIndex.loadInfo());
     }
-    return Obx(() => _groups([
-          _group('翻页操作'.i18n, Icons.swipe_outlined, [
-            readingDirection(controller.settings.comicReaderDirection.value,
-                controller.settings.setComicReaderDirection),
-            SwitchListTile(
-              value: controller.settings.comicReaderLeftHandMode.value,
-              onChanged: (e) {
-                controller.settings.setComicReaderLeftHandMode(e);
-              },
-              title: Text("操作反转".i18n),
-              subtitle: Text("点击左侧下一页，右侧上一页".i18n),
+    return SignalBuilder(
+      builder: (_) => _groups([
+        _group('翻页操作'.i18n, Icons.swipe_outlined, [
+          readingDirection(
+            controller.settings.comicReaderDirection.value,
+            controller.settings.setComicReaderDirection,
+          ),
+          SwitchListTile(
+            value: controller.settings.comicReaderLeftHandMode.value,
+            onChanged: (e) {
+              controller.settings.setComicReaderLeftHandMode(e);
+            },
+            title: Text("操作反转".i18n),
+            subtitle: Text("点击左侧下一页，右侧上一页".i18n),
+          ),
+          ListTile(
+            title: Text("翻页触控区宽度".i18n),
+            subtitle: Text("左右两侧各占屏宽比例，点击中间区域呼出菜单".i18n),
+            trailing: Text(
+              "${controller.settings.comicReaderTapZone.value}%",
+              style: const TextStyle(fontSize: 14),
             ),
-            ListTile(
-              title: Text("翻页触控区宽度".i18n),
-              subtitle: Text("左右两侧各占屏宽比例，点击中间区域呼出菜单".i18n),
-              trailing: Text(
-                "${controller.settings.comicReaderTapZone.value}%",
-                style: const TextStyle(fontSize: 14),
-              ),
-            ),
-            Slider(
-              value: controller.settings.comicReaderTapZone.value.toDouble(),
-              min: 5,
-              max: 40,
-              divisions: 35,
-              label: "${controller.settings.comicReaderTapZone.value}%",
-              onChanged: (e) {
-                controller.settings.setComicReaderTapZone(e.round());
-              },
-            ),
-            SwitchListTile(
-              value: controller.settings.comicReaderPageAnimation.value,
-              onChanged: (e) {
-                controller.settings.setComicReaderPageAnimation(e);
-              },
-              title: Text("翻页动画".i18n),
-            ),
-          ]),
-          _group('阅读显示'.i18n, Icons.auto_stories_outlined, [
-            SwitchListTile(
-              value: controller.settings.comicReaderHD.value,
-              onChanged: (e) {
-                controller.settings.setComicReaderHD(e);
-              },
-              title: Text("优先加载高清图".i18n),
-              subtitle: Text("部分单行本可能未分页".i18n),
-            ),
-            SwitchListTile(
-              value: controller.settings.comicReaderFullScreen.value,
-              onChanged: (e) {
-                controller.settings.setComicReaderFullScreen(e);
-              },
-              title: Text("全屏阅读".i18n),
-            ),
-            SwitchListTile(
-              value: controller.settings.comicReaderShowStatus.value,
-              onChanged: (e) {
-                controller.settings.setComicReaderShowStatus(e);
-              },
-              title: Text("显示状态信息".i18n),
-            ),
-            SwitchListTile(
-              value: controller.settings.comicReaderShowViewPoint.value,
-              onChanged: (e) {
-                controller.settings.setComicReaderShowViewPoint(e);
-              },
-              title: Text("显示吐槽".i18n),
-            ),
-            SwitchListTile(
-              value: controller.settings.comicReaderOldViewPoint.value,
-              onChanged: (e) {
-                controller.settings.setComicReaderOldViewPoint(e);
-              },
-              title: Text("用标签展示吐槽".i18n),
-            ),
-          ]),
-          _group('漫画搜索'.i18n, Icons.search, [
-            SwitchListTile(
-              value: comicIndex.enabled.value,
-              onChanged: comicIndex.setEnabled,
-              title: Text("搜索时补上官方未收录的作品".i18n),
-              subtitle: Text("用每日更新的本地漫画索引，找出神隐、下架等官方搜索不会返回的作品".i18n),
-            ),
-            _buildComicIndexTile(comicIndex),
-          ])
-        ]));
+          ),
+          Slider(
+            value: controller.settings.comicReaderTapZone.value.toDouble(),
+            min: 5,
+            max: 40,
+            divisions: 35,
+            label: "${controller.settings.comicReaderTapZone.value}%",
+            onChanged: (e) {
+              controller.settings.setComicReaderTapZone(e.round());
+            },
+          ),
+          SwitchListTile(
+            value: controller.settings.comicReaderPageAnimation.value,
+            onChanged: (e) {
+              controller.settings.setComicReaderPageAnimation(e);
+            },
+            title: Text("翻页动画".i18n),
+          ),
+        ]),
+        _group('阅读显示'.i18n, Icons.auto_stories_outlined, [
+          SwitchListTile(
+            value: controller.settings.comicReaderHD.value,
+            onChanged: (e) {
+              controller.settings.setComicReaderHD(e);
+            },
+            title: Text("优先加载高清图".i18n),
+            subtitle: Text("部分单行本可能未分页".i18n),
+          ),
+          SwitchListTile(
+            value: controller.settings.comicReaderFullScreen.value,
+            onChanged: (e) {
+              controller.settings.setComicReaderFullScreen(e);
+            },
+            title: Text("全屏阅读".i18n),
+          ),
+          SwitchListTile(
+            value: controller.settings.comicReaderShowStatus.value,
+            onChanged: (e) {
+              controller.settings.setComicReaderShowStatus(e);
+            },
+            title: Text("显示状态信息".i18n),
+          ),
+          SwitchListTile(
+            value: controller.settings.comicReaderShowViewPoint.value,
+            onChanged: (e) {
+              controller.settings.setComicReaderShowViewPoint(e);
+            },
+            title: Text("显示吐槽".i18n),
+          ),
+          SwitchListTile(
+            value: controller.settings.comicReaderOldViewPoint.value,
+            onChanged: (e) {
+              controller.settings.setComicReaderOldViewPoint(e);
+            },
+            title: Text("用标签展示吐槽".i18n),
+          ),
+        ]),
+        _group('漫画搜索'.i18n, Icons.search, [
+          SwitchListTile(
+            value: comicIndex.enabled.value,
+            onChanged: comicIndex.setEnabled,
+            title: Text("搜索时补上官方未收录的作品".i18n),
+            subtitle: Text("用每日更新的本地漫画索引，找出神隐、下架等官方搜索不会返回的作品".i18n),
+          ),
+          _buildComicIndexTile(comicIndex),
+        ]),
+      ]),
+    );
   }
 
-  Widget buildNovelSettings() => Obx(() {
-        final settings = controller.settings;
-        return _groups([
-          _group('文字排版'.i18n, Icons.text_fields, [
-            ...typographyOptions(settings),
-            Container(
-              margin: const EdgeInsets.all(12),
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(16),
-                color: AppColor
-                    .novelThemes[controller.settings.novelReaderTheme.value]!
-                    .first,
-              ),
-              child: Text(
-                """这是一段测试文字，可以预览上面的设置效果。
+  Widget buildNovelSettings() => SignalBuilder(
+    builder: (_) {
+      final settings = controller.settings;
+      return _groups([
+        _group('文字排版'.i18n, Icons.text_fields, [
+          ...typographyOptions(settings),
+          Container(
+            margin: const EdgeInsets.all(12),
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              color: AppColor
+                  .novelThemes[controller.settings.novelReaderTheme.value]!
+                  .first,
+            ),
+            child: Text(
+              """这是一段测试文字，可以预览上面的设置效果。
 
 　　晋太元中，武陵人捕鱼为业。缘溪行，忘路之远近。忽逢桃花林，夹岸数百步，中无杂树，芳草鲜美，落英缤纷。渔人甚异之，复前行，欲穷其林。
 　　林尽水源，便得一山，山有小口，仿佛若有光。便舍船，从口入。初极狭，才通人。复行数十步，豁然开朗。土地平旷，屋舍俨然，有良田、美池、桑竹之属。阡陌交通，鸡犬相闻。其中往来种作，男女衣着，悉如外人。黄发垂髫，并怡然自乐……"""
-                    .i18n,
-                //不需要跟随系统
-                textScaler: const TextScaler.linear(1.0),
-                style: TextStyle(
-                  fontFamily: controller.settings.novelReaderFontFamily,
-                  fontSize:
-                      controller.settings.novelReaderFontSize.value.toDouble(),
-                  height: controller.settings.novelReaderLineSpacing.value,
-                  color: AppColor
-                      .novelThemes[controller.settings.novelReaderTheme.value]!
-                      .last,
-                ),
+                  .i18n,
+              //不需要跟随系统
+              textScaler: const TextScaler.linear(1.0),
+              style: TextStyle(
+                fontFamily: controller.settings.novelReaderFontFamily,
+                fontSize: controller.settings.novelReaderFontSize.value
+                    .toDouble(),
+                height: controller.settings.novelReaderLineSpacing.value,
+                color: AppColor
+                    .novelThemes[controller.settings.novelReaderTheme.value]!
+                    .last,
               ),
             ),
-          ]),
-          _group('翻页操作'.i18n, Icons.swipe_outlined, [
-            readingDirection(settings.novelReaderDirection.value,
-                settings.setNovelReaderDirection),
-            SwitchListTile(
-              value: controller.settings.novelReaderLeftHandMode.value,
-              onChanged: (e) {
-                controller.settings.setNovelReaderLeftHandMode(e);
-              },
-              title: Text("操作反转".i18n),
-              subtitle: Text("点击左侧下一页，右侧上一页".i18n),
-            ),
-            SwitchListTile(
-              value: controller.settings.novelReaderShowStatus.value,
-              onChanged: (e) {
-                controller.settings.setNovelReaderShowStatus(e);
-              },
-              title: Text("显示状态信息".i18n),
-            ),
-            SwitchListTile(
-              value: controller.settings.novelReaderPageAnimation.value,
-              onChanged: (e) {
-                controller.settings.setNovelReaderPageAnimation(e);
-              },
-              title: Text("翻页动画".i18n),
-            ),
-          ])
-        ]);
-      });
-
-  Widget _tasks(String title, int count, ValueChanged<int> change) => Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(title),
-        const SizedBox(height: 8),
-        LayoutBuilder(builder: (context, box) {
-          final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
-          final columns = box.maxWidth >= 306 * scale ? 6 : 3;
-          final width = (box.maxWidth - 6 * (columns - 1)) / columns;
-          return Wrap(spacing: 6, runSpacing: 4, children: [
-            for (final i in [1, 2, 3, 4, 5, 0])
-              SizedBox(
-                  width: width,
-                  child: Semantics(
-                      selected: count == i,
-                      child: Tooltip(
-                          message: i == 0 ? '无限制'.i18n : '$i 个任务'.i18n,
-                          child: FilledButton(
-                              style: FilledButton.styleFrom(
-                                  minimumSize: const Size(0, 48),
-                                  padding: EdgeInsets.zero,
-                                  shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(14)),
-                                  backgroundColor: count == i
-                                      ? Theme.of(context).colorScheme.primary
-                                      : Theme.of(context).colorScheme.surface,
-                                  foregroundColor: count == i
-                                      ? Theme.of(context).colorScheme.onPrimary
-                                      : Theme.of(context)
-                                          .colorScheme
-                                          .onSurface),
-                              onPressed: () => change(i),
-                              child: i == 0
-                                  ? const Icon(Icons.all_inclusive)
-                                  : Text('$i')))))
-          ]);
-        }),
-        const SizedBox(height: 6),
-        Text(count == 0 ? '无限制'.i18n : '最多同时下载 $count 个任务'.i18n)
-      ]));
-
-  Widget buildDownloadSettings() => Obx(() => _groups([
-        _group('下载网络'.i18n, Icons.wifi, [
-          SwitchListTile(
-            value: controller.settings.downloadAllowCellular.value,
-            onChanged: (e) {
-              controller.settings.setDownloadAllowCellular(e);
-            },
-            title: Text("允许使用流量下载".i18n),
-            subtitle: Text("关闭后只在 Wi-Fi 下下载，切到流量会自动暂停".i18n),
           ),
         ]),
-        _group('同时下载'.i18n, Icons.downloading, [
-          _tasks(
-              '漫画最大任务数'.i18n,
-              controller.settings.downloadComicTaskCount.value,
-              controller.settings.setDownloadComicTaskCount),
-          _tasks(
-              '小说最大任务数'.i18n,
-              controller.settings.downloadNovelTaskCount.value,
-              controller.settings.setDownloadNovelTaskCount)
-        ])
-      ]));
+        _group('翻页操作'.i18n, Icons.swipe_outlined, [
+          readingDirection(
+            settings.novelReaderDirection.value,
+            settings.setNovelReaderDirection,
+          ),
+          SwitchListTile(
+            value: controller.settings.novelReaderLeftHandMode.value,
+            onChanged: (e) {
+              controller.settings.setNovelReaderLeftHandMode(e);
+            },
+            title: Text("操作反转".i18n),
+            subtitle: Text("点击左侧下一页，右侧上一页".i18n),
+          ),
+          SwitchListTile(
+            value: controller.settings.novelReaderShowStatus.value,
+            onChanged: (e) {
+              controller.settings.setNovelReaderShowStatus(e);
+            },
+            title: Text("显示状态信息".i18n),
+          ),
+          SwitchListTile(
+            value: controller.settings.novelReaderPageAnimation.value,
+            onChanged: (e) {
+              controller.settings.setNovelReaderPageAnimation(e);
+            },
+            title: Text("翻页动画".i18n),
+          ),
+        ]),
+      ]);
+    },
+  );
+
+  Widget _tasks(String title, int count, ValueChanged<int> change) => Padding(
+    padding: const EdgeInsets.all(16),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title),
+        const SizedBox(height: 8),
+        LayoutBuilder(
+          builder: (context, box) {
+            final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+            final columns = box.maxWidth >= 306 * scale ? 6 : 3;
+            final width = (box.maxWidth - 6 * (columns - 1)) / columns;
+            return Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              children: [
+                for (final i in [1, 2, 3, 4, 5, 0])
+                  SizedBox(
+                    width: width,
+                    child: Semantics(
+                      selected: count == i,
+                      child: Tooltip(
+                        message: i == 0 ? '无限制'.i18n : '$i 个任务'.i18n,
+                        child: FilledButton(
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size(0, 48),
+                            padding: EdgeInsets.zero,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            backgroundColor: count == i
+                                ? Theme.of(context).colorScheme.primary
+                                : Theme.of(context).colorScheme.surface,
+                            foregroundColor: count == i
+                                ? Theme.of(context).colorScheme.onPrimary
+                                : Theme.of(context).colorScheme.onSurface,
+                          ),
+                          onPressed: () => change(i),
+                          child: i == 0
+                              ? const Icon(Icons.all_inclusive)
+                              : Text('$i'),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+        const SizedBox(height: 6),
+        Text(count == 0 ? '无限制'.i18n : '最多同时下载 $count 个任务'.i18n),
+      ],
+    ),
+  );
+
+  Widget buildDownloadSettings() => SignalBuilder(
+    builder: (_) => _groups([
+      _group('下载网络'.i18n, Icons.wifi, [
+        SwitchListTile(
+          value: controller.settings.downloadAllowCellular.value,
+          onChanged: (e) {
+            controller.settings.setDownloadAllowCellular(e);
+          },
+          title: Text("允许使用流量下载".i18n),
+          subtitle: Text("关闭后只在 Wi-Fi 下下载，切到流量会自动暂停".i18n),
+        ),
+      ]),
+      _group('同时下载'.i18n, Icons.downloading, [
+        _tasks(
+          '漫画最大任务数'.i18n,
+          controller.settings.downloadComicTaskCount.value,
+          controller.settings.setDownloadComicTaskCount,
+        ),
+        _tasks(
+          '小说最大任务数'.i18n,
+          controller.settings.downloadNovelTaskCount.value,
+          controller.settings.setDownloadNovelTaskCount,
+        ),
+      ]),
+    ]),
+  );
 
   /// 本地漫画索引：资料日期、笔数与手动更新
   Widget _buildComicIndexTile(ComicIndexService comicIndex) {

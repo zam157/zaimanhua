@@ -1,7 +1,8 @@
+import 'test_services.dart';
+
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get/get.dart';
 import 'package:hive/hive.dart';
 import 'package:zai_x/app/app_constant.dart';
 import 'package:zai_x/models/db/comic_history.dart';
@@ -22,7 +23,6 @@ void main() {
   });
 
   setUp(() async {
-    Get.testMode = true;
     directory = await Directory.systemTemp.createTemp('zmh-search-history-');
     storage = LocalStorageService();
     storage.settingsBox = await Hive.openBox(
@@ -38,12 +38,12 @@ void main() {
       'search-favorite',
       path: directory.path,
     );
-    Get.put<LocalStorageService>(storage);
-    Get.put<DBService>(db);
+    provideService<LocalStorageService>(storage);
+    provideService<DBService>(db);
   });
 
   tearDown(() async {
-    Get.reset();
+    resetServices();
     await storage.settingsBox.close();
     await db.comicHistoryBox.close();
     await db.localFavoriteBox.close();
@@ -122,10 +122,9 @@ void main() {
       ai: true,
     );
     expect(SearchHistoryService.get(AppConstant.kTypeComic), ['海賊']);
-    expect(
-      SearchHistoryService.get(AppConstant.kTypeComic, ai: true),
-      ['校园恋爱，已完结'],
-    );
+    expect(SearchHistoryService.get(AppConstant.kTypeComic, ai: true), [
+      '校园恋爱，已完结',
+    ]);
 
     await SearchHistoryService.clear(AppConstant.kTypeComic, ai: true);
     expect(SearchHistoryService.get(AppConstant.kTypeComic, ai: true), isEmpty);

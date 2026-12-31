@@ -1,5 +1,8 @@
+import 'test_services.dart';
+
 import 'dart:io';
 import 'dart:ui' as ui;
+
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:extended_image/extended_image.dart';
@@ -9,7 +12,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/widgets/discovery_search.dart';
 import 'package:zai_x/widgets/discovery_list.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get/get.dart';
 import 'package:zai_x/services/local_storage_service.dart';
 import 'package:zai_x/services/user_service.dart';
 import 'package:zai_x/widgets/book_list_view.dart';
@@ -44,12 +46,13 @@ class _ComicLatest extends ComicLatestController {
     return List.generate(19, (i) {
       final id = (page - 1) * 19 + i + 1;
       return ComicUpdateItemModel(
-          comicId: id,
-          types: "冒险",
-          lastUpdateChapterName: "第2话",
-          lastUpdatetime: 1700000000,
-          title: _title(id),
-          authors: '超长的作者名' * 10);
+        comicId: id,
+        types: "冒险",
+        lastUpdateChapterName: "第2话",
+        lastUpdatetime: 1700000000,
+        title: _title(id),
+        authors: '超长的作者名' * 10,
+      );
     });
   }
 }
@@ -59,31 +62,34 @@ const _preview = bool.fromEnvironment('DISCOVERY_PREVIEW');
 Future<void> _loadSamples() async {
   for (final font in {
     'MaterialIcons': 'fonts/MaterialIcons-Regular.otf',
-    AppStyle.appFontFamily: 'assets/fonts/SourceHanSansSC-Medium.otf'
+    AppStyle.appFontFamily: 'assets/fonts/SourceHanSansSC-Medium.otf',
   }.entries) {
     await (FontLoader(font.key)..addFont(rootBundle.load(font.value))).load();
   }
-  final files = Directory('assets/category')
-      .listSync()
-      .whereType<File>()
-      .where((f) => f.path.endsWith('.webp'))
-      .toList()
-    ..sort((a, b) => a.path.compareTo(b.path));
+  final files =
+      Directory('assets/category')
+          .listSync()
+          .whereType<File>()
+          .where((f) => f.path.endsWith('.webp'))
+          .toList()
+        ..sort((a, b) => a.path.compareTo(b.path));
   for (var i = 0; i < 18; i++) {
-    final codec = await ui
-        .instantiateImageCodec(await files[i % files.length].readAsBytes());
+    final codec = await ui.instantiateImageCodec(
+      await files[i % files.length].readAsBytes(),
+    );
     final image = (await codec.getNextFrame()).image;
     codec.dispose();
-    final provider = ExtendedImage.network('https://example.invalid/$i.webp',
-            cache: true,
-            headers: const {'Referer': 'http://www.zaimanhua.com/'},
-            cacheWidth: thumbnailDecodeWidth(90, 1))
-        .image;
+    final provider = ExtendedImage.network(
+      'https://example.invalid/$i.webp',
+      cache: true,
+      headers: const {'Referer': 'http://www.zaimanhua.com/'},
+      cacheWidth: thumbnailDecodeWidth(90, 1),
+    ).image;
     final key = await provider.obtainKey(ImageConfiguration.empty);
     imageCache.putIfAbsent(
-        key,
-        () => OneFrameImageStreamCompleter(
-            Future.value(ImageInfo(image: image))));
+      key,
+      () => OneFrameImageStreamCompleter(Future.value(ImageInfo(image: image))),
+    );
   }
 }
 
@@ -96,13 +102,14 @@ class _ComicRank extends ComicRankController {
     return List.generate(19, (i) {
       final id = (page - 1) * 19 + i + 1;
       return ComicRankListItemModel(
-          cover: _preview ? 'https://example.invalid/${id % 18}.webp' : '',
-          types: '冒险 / 奇幻',
-          lastUpdateChapterName: '第${i + 10}话',
-          comicId: id,
-          lastUpdatetime: 1700000000,
-          title: _title(id),
-          authors: '超长的作者名' * 10);
+        cover: _preview ? 'https://example.invalid/${id % 18}.webp' : '',
+        types: '冒险 / 奇幻',
+        lastUpdateChapterName: '第${i + 10}话',
+        comicId: id,
+        lastUpdatetime: 1700000000,
+        title: _title(id),
+        authors: '超长的作者名' * 10,
+      );
     });
   }
 }
@@ -114,12 +121,13 @@ class _NovelLatest extends NovelLatestController {
     return List.generate(19, (i) {
       final id = (page - 1) * 19 + i + 1;
       return NovelLatestModel(
-          id: id,
-          types: "冒险",
-          lastName: "第2话",
-          status: "连载中",
-          title: _title(id),
-          authors: '超长的作者名' * 10);
+        id: id,
+        types: "冒险",
+        lastName: "第2话",
+        status: "连载中",
+        title: _title(id),
+        authors: '超长的作者名' * 10,
+      );
     });
   }
 }
@@ -138,32 +146,35 @@ class _NovelRank extends NovelRankController {
         'types': '冒险',
         'last_update_chapter_name': '第2话',
         'status': '连载中',
-        'authors': '超长的作者名' * 10
+        'authors': '超长的作者名' * 10,
       });
     });
   }
 }
 
 void main() {
-  testWidgets('partial rows keep column widths and stretch shorter cards',
-      (tester) async {
-    await tester.pumpWidget(Directionality(
-      textDirection: TextDirection.ltr,
-      child: Align(
-        alignment: Alignment.topLeft,
-        child: SizedBox(
-          width: 624,
-          child: BookCardRow(
-            columns: 3,
-            spacing: 12,
-            start: 3,
-            count: 5,
-            itemBuilder: (_, i) =>
-                SizedBox(key: ValueKey(i), height: i == 3 ? 64 : 100),
+  testWidgets('partial rows keep column widths and stretch shorter cards', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Align(
+          alignment: Alignment.topLeft,
+          child: SizedBox(
+            width: 624,
+            child: BookCardRow(
+              columns: 3,
+              spacing: 12,
+              start: 3,
+              count: 5,
+              itemBuilder: (_, i) =>
+                  SizedBox(key: ValueKey(i), height: i == 3 ? 64 : 100),
+            ),
           ),
         ),
       ),
-    ));
+    );
     final first = tester.getRect(find.byKey(const ValueKey(3)));
     final second = tester.getRect(find.byKey(const ValueKey(4)));
     expect(first.size, const Size(200, 100));
@@ -173,89 +184,96 @@ void main() {
   });
 
   testWidgets(
-      'Search preserves its header and result order across column changes',
-      (tester) async {
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    final data = _ComicLatest();
-    data.list.assignAll(await data.getData(1, 19));
-    data.canLoadMore.value = false;
-    int? selected;
-    for (final width in [360.0, 1280.0]) {
-      tester.view.physicalSize = Size(width, 800);
-      await tester.pumpWidget(MaterialApp(
-          localizationsDelegates: const [
-            GlobalMaterialLocalizations.delegate
-          ],
-          home: DiscoverySearch(
+    'Search preserves its header and result order across column changes',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final data = _ComicLatest();
+      data.list.value = List.of(await data.getData(1, 19));
+      data.canLoadMore.value = false;
+      int? selected;
+      for (final width in [360.0, 1280.0]) {
+        tester.view.physicalSize = Size(width, 800);
+        await tester.pumpWidget(
+          MaterialApp(
+            localizationsDelegates: const [
+              GlobalMaterialLocalizations.delegate,
+            ],
+            home: DiscoverySearch(
               field: const SizedBox(height: 56),
               body: BookListView(
                 controller: data,
                 firstRefresh: false,
                 header: const Text('本地索引'),
                 itemBuilder: (_, i) => SearchResultTile(
-                    title: _title(i),
-                    cover: '',
-                    author: '作者',
-                    tags: '冒险',
-                    chapter: '第1话',
-                    onTap: () => selected = i),
-              ))));
-      await tester.pumpAndSettle();
-      final first = tester.getTopLeft(find.text('作品0'));
-      expect(first.dy, greaterThan(tester.getTopLeft(find.text('本地索引')).dy));
-      expect(tester.getTopLeft(find.text('作品1')).dy == first.dy, width >= 800);
-      if (width >= 800) {
-        final tiles = find.byType(SearchResultTile);
-        expect(tester.getSize(tiles.at(0)).height,
-            tester.getSize(tiles.at(2)).height);
+                  title: _title(i),
+                  cover: '',
+                  author: '作者',
+                  tags: '冒险',
+                  chapter: '第1话',
+                  onTap: () => selected = i,
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final first = tester.getTopLeft(find.text('作品0'));
+        expect(first.dy, greaterThan(tester.getTopLeft(find.text('本地索引')).dy));
+        expect(
+          tester.getTopLeft(find.text('作品1')).dy == first.dy,
+          width >= 800,
+        );
+        if (width >= 800) {
+          final tiles = find.byType(SearchResultTile);
+          expect(
+            tester.getSize(tiles.at(0)).height,
+            tester.getSize(tiles.at(2)).height,
+          );
+        }
+        await tester.tap(find.text('作品1'));
+        expect(selected, 1);
       }
-      await tester.tap(find.text('作品1'));
-      expect(selected, 1);
-    }
-  });
+    },
+  );
   for (final (name, create, ranked) in [
     (
       'ComicLatest',
       () {
-        Get.put<ComicLatestController>(_ComicLatest());
-        return ComicLatestView();
+        return ComicLatestView(controller: _ComicLatest()..onInit());
       },
-      false
+      false,
     ),
     (
       'ComicRank',
       () {
-        Get.put<ComicRankController>(_ComicRank());
-        return ComicRankView();
+        return ComicRankView(controller: _ComicRank()..onInit());
       },
-      true
+      true,
     ),
     (
       'NovelLatest',
       () {
-        Get.put<NovelLatestController>(_NovelLatest());
-        return NovelLatestView();
+        return NovelLatestView(controller: _NovelLatest()..onInit());
       },
-      false
+      false,
     ),
     (
       'NovelRank',
       () {
-        Get.put<NovelRankController>(_NovelRank());
-        return NovelRankView();
+        return NovelRankView(controller: _NovelRank()..onInit());
       },
-      true
+      true,
     ),
   ]) {
-    testWidgets('$name reflows, fills the viewport and keeps order',
-        (tester) async {
-      Get.testMode = true;
-      Get.put(LocalStorageService());
-      Get.put<UserService>(_User());
+    testWidgets('$name reflows, fills the viewport and keeps order', (
+      tester,
+    ) async {
+      provideService(LocalStorageService());
+      provideService<UserService>(_User());
       tester.view.devicePixelRatio = 1;
       addTearDown(() {
-        Get.reset();
+        resetServices();
         tester.view.resetPhysicalSize();
         tester.view.resetDevicePixelRatio();
       });
@@ -268,21 +286,29 @@ void main() {
         (360, 1.0, 1),
         (1200, 1.0, 3),
         (1832, 1.8, 3),
-        (2476, 1.0, 6)
+        (2476, 1.0, 6),
       ]) {
         tester.view.physicalSize = Size(width.toDouble(), 1200);
-        await tester.pumpWidget(MaterialApp(
+        await tester.pumpWidget(
+          MaterialApp(
             theme: width == 2476 ? ThemeData.dark() : ThemeData.light(),
             localizationsDelegates: const [
-              GlobalMaterialLocalizations.delegate
+              GlobalMaterialLocalizations.delegate,
             ],
             home: Scaffold(
-                body: MediaQuery(
-                    data: MediaQueryData(
-                        size: tester.view.physicalSize,
-                        textScaler: TextScaler.linear(scale)),
-                    child: RepaintBoundary(
-                        key: const ValueKey('discovery'), child: page)))));
+              body: MediaQuery(
+                data: MediaQueryData(
+                  size: tester.view.physicalSize,
+                  textScaler: TextScaler.linear(scale),
+                ),
+                child: RepaintBoundary(
+                  key: const ValueKey('discovery'),
+                  child: page,
+                ),
+              ),
+            ),
+          ),
+        );
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
         if (_preview &&
@@ -290,40 +316,53 @@ void main() {
             scale == 1 &&
             (width == 360 || width == 1200 || width == 2476)) {
           final boundary = tester.renderObject<RenderRepaintBoundary>(
-              find.byKey(const ValueKey('discovery')));
+            find.byKey(const ValueKey('discovery')),
+          );
           await tester.runAsync(() async {
-            final image =
-                await boundary.toImage(pixelRatio: width == 360 ? 1 : .65);
-            final bytes =
-                await image.toByteData(format: ui.ImageByteFormat.png);
+            final image = await boundary.toImage(
+              pixelRatio: width == 360 ? 1 : .65,
+            );
+            final bytes = await image.toByteData(
+              format: ui.ImageByteFormat.png,
+            );
             await File('build/rank-$width.png')
                 .writeAsBytes(bytes!.buffer.asUint8List());
             image.dispose();
           });
         }
-        final controller =
-            tester.widget<BookListView>(find.byType(BookListView)).controller;
-        expect(controller.scrollController.position.maxScrollExtent,
-            greaterThan(0),
-            reason:
-                'width=$width count=${controller.list.length} page=${controller.currentPage}');
+        final controller = tester
+            .widget<BookListView>(find.byType(BookListView))
+            .controller;
+        expect(
+          controller.scrollController.position.maxScrollExtent,
+          greaterThan(0),
+          reason:
+              'width=$width count=${controller.list.length} page=${controller.currentPage}',
+        );
         Offset pos(int i) => tester.getTopLeft(find.text(_title(i)));
         if (columns > 1) {
           final cards = find.byType(DiscoveryBook);
           final first = tester.getRect(cards.first);
           for (var i = 1; i < columns * 2; i++) {
             final rect = tester.getRect(cards.at(i));
-            expect(rect.height, closeTo(first.height, .01),
-                reason: '$name at $width and scale $scale, card $i');
+            expect(
+              rect.height,
+              closeTo(first.height, .01),
+              reason: '$name at $width and scale $scale, card $i',
+            );
             if (i < columns) expect(rect.bottom, first.bottom);
           }
           if (name == 'ComicLatest') {
             final captions = find.textContaining('更新于');
-            expect(tester.getTopLeft(captions.first).dy,
-                tester.getTopLeft(captions.at(1)).dy);
+            expect(
+              tester.getTopLeft(captions.first).dy,
+              tester.getTopLeft(captions.at(1)).dy,
+            );
           }
-          expect(tester.getRect(cards.at(columns)).top - first.bottom,
-              closeTo(12, .01));
+          expect(
+            tester.getRect(cards.at(columns)).top - first.bottom,
+            closeTo(12, .01),
+          );
         }
         expect(pos(columns).dy, pos(1).dy);
         expect(pos(columns + 1).dy, greaterThan(pos(1).dy));
@@ -336,7 +375,13 @@ void main() {
           await tester.pumpAndSettle();
           await tester.tap(find.text('周排行'));
           await tester.pumpAndSettle();
-          expect(Get.find<ComicRankController>().byTime.value, 1);
+          expect(
+            (tester.widget<BookListView>(find.byType(BookListView)).controller
+                    as ComicRankController)
+                .byTime
+                .value,
+            1,
+          );
         }
         if (width == 1832 && scale == 1) {
           expect(controller.list.length, greaterThan(19));
@@ -344,8 +389,10 @@ void main() {
           await tester.tap(find.byIcon(Icons.favorite_border).at(2));
           await tester.pumpAndSettle();
           expect(find.byIcon(Icons.favorite), findsOneWidget);
-          expect(tester.getCenter(find.byIcon(Icons.favorite)).dx,
-              inInclusiveRange(pos(3).dx, pos(4).dx));
+          expect(
+            tester.getCenter(find.byIcon(Icons.favorite)).dx,
+            inInclusiveRange(pos(3).dx, pos(4).dx),
+          );
         }
       }
     });

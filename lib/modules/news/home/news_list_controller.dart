@@ -1,3 +1,4 @@
+import 'package:signals_flutter/signals_flutter.dart';
 import 'package:zai_x/app/controller/base_controller.dart';
 import 'package:zai_x/models/news/news_banner_model.dart';
 import 'package:zai_x/models/news/news_list_item_model.dart';
@@ -5,14 +6,13 @@ import 'package:zai_x/models/news/news_tag_model.dart';
 import 'package:zai_x/requests/news_request.dart';
 import 'package:zai_x/routes/app_navigator.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 
 class NewsListController extends BasePageController<NewsListItemModel> {
   final NewsRequest request = NewsRequest();
   final NewsTagModel tag;
   NewsListController(this.tag);
 
-  RxList<NewsBannerModel> banners = RxList<NewsBannerModel>();
+  ListSignal<NewsBannerModel> banners = ListSignal<NewsBannerModel>([]);
 
   @override
   Future<List<NewsListItemModel>> getData(int page, int pageSize) async {

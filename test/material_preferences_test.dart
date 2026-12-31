@@ -1,9 +1,10 @@
+import 'test_services.dart';
 import 'activity_preview.dart';
+
 import 'package:zai_x/app/app_style.dart';
 import 'package:zai_x/app/app_scroll_behavior.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get/get.dart';
 import 'package:zai_x/modules/user/login/user_login_dialog.dart';
 import 'package:zai_x/modules/user/settings/settings_controller.dart';
 import 'package:zai_x/modules/user/settings/settings_page.dart';
@@ -39,37 +40,46 @@ class _Controller extends SettingsController {
 
 void main() {
   for (final width in [320.0, 390.0, 1200.0]) {
-    testWidgets('Login, cache confirmation and reading settings at $width',
-        (tester) async {
+    testWidgets('Login, cache confirmation and reading settings at $width', (
+      tester,
+    ) async {
       tester.view.physicalSize = Size(width, 850);
       tester.view.devicePixelRatio = 1;
-      Get.testMode = true;
-      Get.put<LocalStorageService>(_Storage());
-      final settings = Get.put<AppSettingsService>(_Settings());
-      Get.put(NovelFontService());
+      provideService<LocalStorageService>(_Storage());
+      final settings = provideService<AppSettingsService>(_Settings());
+      provideService(NovelFontService());
       final index = ComicIndexService.instance;
       final old = index.info.value;
       index.info.value = const ComicIndexInfo(
-          version: 1, count: 100, generatedAt: '', downloaded: false);
+        version: 1,
+        count: 100,
+        generatedAt: '',
+        downloaded: false,
+      );
       addTearDown(() {
         index.info.value = old;
-        Get.reset();
+        resetServices();
         tester.view.reset();
       });
       final controller = _Controller();
       await preparePreview(tester);
       Future<void> show(Widget child) async {
-        await tester.pumpWidget(MaterialApp(
+        await tester.pumpWidget(
+          MaterialApp(
             scrollBehavior: const AppScrollBehavior(),
             localizationsDelegates: const [
-              GlobalMaterialLocalizations.delegate
+              GlobalMaterialLocalizations.delegate,
             ],
             theme: width > 900 ? AppStyle.darkTheme : AppStyle.lightTheme,
             builder: (context, child) => MediaQuery(
-                data: MediaQuery.of(context).copyWith(
-                    textScaler: TextScaler.linear(width == 320 ? 1.8 : 1)),
-                child: RepaintBoundary(key: previewKey, child: child!)),
-            home: child));
+              data: MediaQuery.of(
+                context,
+              ).copyWith(textScaler: TextScaler.linear(width == 320 ? 1.8 : 1)),
+              child: RepaintBoundary(key: previewKey, child: child!),
+            ),
+            home: child,
+          ),
+        );
         await tester.pumpAndSettle();
       }
 
@@ -84,29 +94,38 @@ void main() {
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.byType(FilledButton));
       await tester.pumpAndSettle();
-      expect(tester.getBottomRight(find.byType(FilledButton)).dy,
-          lessThanOrEqualTo(510));
+      expect(
+        tester.getBottomRight(find.byType(FilledButton)).dy,
+        lessThanOrEqualTo(510),
+      );
       tester.view.resetViewInsets();
       Future<void> page(int i) async {
         await show(
-            SettingsPage(key: ValueKey(i), index: i, controller: controller));
+          SettingsPage(key: ValueKey(i), index: i, controller: controller),
+        );
         await capturePreview(tester, 'settings-$i', width);
       }
 
       Future<void> tap(String text) async {
         final target = find.text(text).first;
         if (find.text(text).evaluate().isEmpty) {
-          await tester.scrollUntilVisible(find.text(text), 300,
-              scrollable: find
-                  .descendant(
-                      of: find.byType(ListView).first,
-                      matching: find.byType(Scrollable))
-                  .first);
+          await tester.scrollUntilVisible(
+            find.text(text),
+            300,
+            scrollable: find
+                .descendant(
+                  of: find.byType(ListView).first,
+                  matching: find.byType(Scrollable),
+                )
+                .first,
+          );
         }
         await tester.ensureVisible(target);
         await tester.pumpAndSettle();
-        final chip =
-            find.ancestor(of: target, matching: find.byType(ChoiceChip));
+        final chip = find.ancestor(
+          of: target,
+          matching: find.byType(ChoiceChip),
+        );
         await tester.tap(chip.evaluate().isEmpty ? target : chip.first);
         await tester.pumpAndSettle();
       }
@@ -134,12 +153,13 @@ void main() {
       expect(find.byType(GlowingOverscrollIndicator), findsNothing);
       final list = find.byType(ListView).first;
       final position = tester
-          .state<ScrollableState>(find
-              .descendant(of: list, matching: find.byType(Scrollable))
-              .first)
+          .state<ScrollableState>(
+            find.descendant(of: list, matching: find.byType(Scrollable)).first,
+          )
           .position;
-      final drag = await tester
-          .startGesture(tester.getTopLeft(list) + const Offset(8, 40));
+      final drag = await tester.startGesture(
+        tester.getTopLeft(list) + const Offset(8, 40),
+      );
       await drag.moveBy(const Offset(0, 40));
       await drag.moveBy(const Offset(0, 90));
       await tester.pump();

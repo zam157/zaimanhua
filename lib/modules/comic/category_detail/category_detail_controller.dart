@@ -1,10 +1,11 @@
+import 'package:collection/collection.dart';
+import 'package:signals_flutter/signals_flutter.dart';
 import 'package:zai_x/app/controller/base_controller.dart';
 import 'package:zai_x/models/comic/category_comic_model.dart';
 import 'package:zai_x/models/comic/category_filter_model.dart';
 import 'package:zai_x/models/comic/comic_tag_table.g.dart';
 import 'package:zai_x/requests/comic_request.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:zai_x/app/i18n.dart';
 
 class CategoryDetailController
@@ -19,7 +20,8 @@ class CategoryDetailController
   CategoryDetailController(this.id, {this.entryTagName});
 
   final ComicRequest request = ComicRequest();
-  RxList<ComicCategoryFilterModel> filters = RxList<ComicCategoryFilterModel>();
+  ListSignal<ComicCategoryFilterModel> filters =
+      ListSignal<ComicCategoryFilterModel>([]);
 
   @override
   void onInit() {
@@ -65,7 +67,7 @@ class CategoryDetailController
         group(ComicTagDimension.theme)?.selectId.value = 0;
       }
     }
-    filters.refresh();
+    filters.set(filters.peek(), force: true);
     refreshData();
   }
 
@@ -75,7 +77,7 @@ class CategoryDetailController
       if (item.dimension == kComicSortDimension) continue;
       item.selectId.value = 0;
     }
-    filters.refresh();
+    filters.set(filters.peek(), force: true);
     refreshData();
   }
 

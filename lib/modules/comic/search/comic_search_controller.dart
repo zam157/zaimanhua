@@ -1,3 +1,5 @@
+import 'package:signals_flutter/signals_flutter.dart';
+
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -15,7 +17,6 @@ import 'package:zai_x/services/ai/ai_search_session.dart';
 import 'package:zai_x/services/comic_index/comic_index.dart';
 import 'package:zai_x/services/comic_index/comic_index_service.dart';
 import 'package:zai_x/services/search_history_service.dart';
-import 'package:get/get.dart';
 import 'package:zai_x/app/i18n.dart';
 
 class ComicSearchController extends BasePageController<SearchComicItem> {
@@ -29,15 +30,15 @@ class ComicSearchController extends BasePageController<SearchComicItem> {
 
   String _keyword = "";
 
-  RxMap<int, String> hotWords = <int, String>{}.obs;
+  MapSignal<int, String> hotWords = MapSignal<int, String>({});
 
-  var showHotWord = true.obs;
+  var showHotWord = Signal(true);
 
   /// 搜索历史
-  final searchHistory = <String>[].obs;
+  final searchHistory = ListSignal<String>([]);
 
   /// 依输入内容从本机资料给的建议
-  final suggestions = <LocalSearchSuggestion>[].obs;
+  final suggestions = ListSignal<LocalSearchSuggestion>([]);
 
   /// AI 搜索（没有内建 AI 服务的建置不显示开关）
   final ai = AiSearchSession(AiSearchKind.comic);
@@ -48,18 +49,17 @@ class ComicSearchController extends BasePageController<SearchComicItem> {
   static const int kRemotePageSize = 20;
 
   /// 本地漫画索引找到、但官方搜索没有给的作品（神隐、下架等）
-  final hiddenResults = <ComicIndexHit>[].obs;
+  final hiddenResults = ListSignal<ComicIndexHit>([]);
 
   /// 「官方未收录」区块是否展开
-  final hiddenExpanded = false.obs;
+  final hiddenExpanded = Signal(false);
 
   Future<List<ComicIndexHit>>? _localSearch;
   final Set<int> _remoteIds = {};
   int _remotePage = 1;
   bool _remoteComplete = false;
-  int _generation = 0;
 
-  final Map<int, Rx<ComicBrief?>> _briefs = {};
+  final Map<int, Signal<ComicBrief?>> _briefs = {};
   final List<int> _briefQueue = [];
   int _briefRunning = 0;
 
@@ -74,7 +74,7 @@ class ComicSearchController extends BasePageController<SearchComicItem> {
   }
 
   void loadHistory() {
-    searchHistory.assignAll(
+    searchHistory.value = List.of(
       SearchHistoryService.get(AppConstant.kTypeComic, ai: _aiMode),
     );
   }
@@ -82,9 +82,11 @@ class ComicSearchController extends BasePageController<SearchComicItem> {
   /// 输入变化时更新建议；清空输入就回到历史列表
   void onKeywordChanged(String text) {
     // AI 模式输入的是描述，不比对书名
-    suggestions.assignAll(_aiMode
-        ? const <LocalSearchSuggestion>[]
-        : SearchHistoryService.suggest(AppConstant.kTypeComic, text));
+    suggestions.value = List.of(
+      _aiMode
+          ? const <LocalSearchSuggestion>[]
+          : SearchHistoryService.suggest(AppConstant.kTypeComic, text),
+    );
     if (text.isEmpty) {
       showHotWord.value = true;
     }
@@ -109,8 +111,11 @@ class ComicSearchController extends BasePageController<SearchComicItem> {
   }
 
   Future<void> removeHistory(String text) async {
-    await SearchHistoryService.remove(AppConstant.kTypeComic, text,
-        ai: _aiMode);
+    await SearchHistoryService.remove(
+      AppConstant.kTypeComic,
+      text,
+      ai: _aiMode,
+    );
     loadHistory();
   }
 
@@ -163,13 +168,13 @@ class ComicSearchController extends BasePageController<SearchComicItem> {
 
   @override
   void onClose() {
+    searchController.dispose();
     ai.dispose();
     super.onClose();
   }
 
   /// 同时开始搜本地漫画索引；结果等官方第一页回来后再决定要显示哪些
   void _startLocalSearch() {
-    _generation++;
     hiddenResults.clear();
     hiddenExpanded.value = false;
     final service = ComicIndexService.instance;
@@ -186,25 +191,27 @@ class ComicSearchController extends BasePageController<SearchComicItem> {
   }
 
   /// 算出「官方未收录」区块，返回是否有内容
-  Future<bool> _showLocal(int generation, {bool remoteFailed = false}) async {
+  Future<bool> _showLocal(int query, {bool remoteFailed = false}) async {
     final future = _localSearch;
     if (future == null) return false;
     final hits = await future;
-    if (generation != _generation) return false;
-    hiddenResults.assignAll(ComicIndexMerge.missingFromRemote(
-      hits,
-      _remoteIds,
-      remoteComplete: _remoteComplete,
-      remoteFailed: remoteFailed,
-    ));
+    if (isClosed || query != generation) return false;
+    hiddenResults.value = List.of(
+      ComicIndexMerge.missingFromRemote(
+        hits,
+        _remoteIds,
+        remoteComplete: _remoteComplete,
+        remoteFailed: remoteFailed,
+      ),
+    );
     return hiddenResults.isNotEmpty;
   }
 
   /// 本地结果的封面、题材等资料，逐笔向详情接口补抓（同时最多 3 个请求）
-  Rx<ComicBrief?> briefOf(int comicId) {
+  Signal<ComicBrief?> briefOf(int comicId) {
     final existing = _briefs[comicId];
     if (existing != null) return existing;
-    final rx = Rx<ComicBrief?>(null);
+    final rx = Signal<ComicBrief?>(null);
     _briefs[comicId] = rx;
     _briefQueue.add(comicId);
     _pumpBriefs();
@@ -215,14 +222,18 @@ class ComicSearchController extends BasePageController<SearchComicItem> {
     while (_briefRunning < 3 && _briefQueue.isNotEmpty) {
       final id = _briefQueue.removeAt(0);
       _briefRunning++;
-      request.comicBrief(comicId: id).then((brief) {
-        if (!isClosed) _briefs[id]?.value = brief;
-      }).catchError((Object e) {
-        Log.logPrint(e);
-      }).whenComplete(() {
-        _briefRunning--;
-        if (!isClosed) _pumpBriefs();
-      });
+      request
+          .comicBrief(comicId: id)
+          .then((brief) {
+            if (!isClosed) _briefs[id]?.value = brief;
+          })
+          .catchError((Object e) {
+            Log.logPrint(e);
+          })
+          .whenComplete(() {
+            _briefRunning--;
+            if (!isClosed) _pumpBriefs();
+          });
     }
   }
 
@@ -248,7 +259,9 @@ class ComicSearchController extends BasePageController<SearchComicItem> {
 
   @override
   Future loadData() async {
+    final query = generation;
     await super.loadData();
+    if (isClosed || query != generation) return;
     // 官方没结果、但本地索引有：不要盖上「空白」或错误画面
     if (hiddenResults.isNotEmpty) {
       pageEmpty.value = false;
@@ -261,7 +274,7 @@ class ComicSearchController extends BasePageController<SearchComicItem> {
     if (searchController.text.isEmpty) {
       return [];
     }
-    final generation = _generation;
+    final query = generation;
     if (page == 1) {
       _remoteIds.clear();
       _remotePage = 1;
@@ -270,15 +283,19 @@ class ComicSearchController extends BasePageController<SearchComicItem> {
     final fresh = <SearchComicItem>[];
     try {
       while (fresh.isEmpty && !_remoteComplete) {
-        final remote =
-            await request.search(keyword: _keyword, page: _remotePage);
+        final remote = await request.search(
+          keyword: _keyword,
+          page: _remotePage,
+        );
+        if (isClosed || query != generation) return [];
         _remotePage++;
         if (remote.length < kRemotePageSize) {
           _remoteComplete = true;
         }
         // 已经显示在「官方未收录」区块的作品不重复列出
-        final shown =
-            page == 1 ? const <int>{} : hiddenResults.map((e) => e.id).toSet();
+        final shown = page == 1
+            ? const <int>{}
+            : hiddenResults.map((e) => e.id).toSet();
         for (final item in remote) {
           if (shown.contains(item.comicId)) continue;
           if (_remoteIds.add(item.comicId)) fresh.add(item);
@@ -287,14 +304,15 @@ class ComicSearchController extends BasePageController<SearchComicItem> {
         if (page == 1) break;
       }
     } catch (e) {
-      if (page == 1 && await _showLocal(generation, remoteFailed: true)) {
+      if (isClosed || query != generation) return [];
+      if (page == 1 && await _showLocal(query, remoteFailed: true)) {
         SmartDialog.showToast("官方搜索失败，先显示本地索引的结果".i18n);
         return [];
       }
       rethrow;
     }
     if (page == 1) {
-      await _showLocal(generation);
+      await _showLocal(query);
     }
     return fresh;
   }

@@ -1,9 +1,10 @@
+import 'package:signals_flutter/signals_flutter.dart';
+
 import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:zai_x/app/app_constant.dart';
 import 'package:zai_x/app/controller/base_controller.dart';
 import 'package:zai_x/app/event_bus.dart';
@@ -23,35 +24,36 @@ class ComicSubscribeController
     extends BasePageController<UserSubscribeComicItemModel>
     with WidgetsBindingObserver {
   ComicSubscribeController({UserRequest? request})
-      : request = request ?? UserRequest();
+    : request = request ?? UserRequest();
   final UserRequest request;
-  late final repository =
-      ComicShelfRepository(LocalStorageService.instance.settingsBox);
+  late final repository = ComicShelfRepository(
+    LocalStorageService.instance.settingsBox,
+  );
 
   Map<int, String> get types => {1: '全部订阅'.i18n, 2: '连载中'.i18n, 3: '已完结'.i18n};
-  final type = 1.obs;
+  final type = Signal(1);
   Map<int, String> get sorts => {
-        0: '订阅时间 ↓'.i18n,
-        1: '订阅时间 ↑'.i18n,
-        2: '更新时间 ↓'.i18n,
-        3: '更新时间 ↑'.i18n,
-      };
-  late final sort = AppSettingsService.instance.subscribeSort.value.obs;
+    0: '订阅时间 ↓'.i18n,
+    1: '订阅时间 ↑'.i18n,
+    2: '更新时间 ↓'.i18n,
+    3: '更新时间 ↑'.i18n,
+  };
+  late final sort = Signal(AppSettingsService.instance.subscribeSort.value);
   Map<int, String> get readFilters => {
-        0: '全部进度'.i18n,
-        1: '有未读更新'.i18n,
-        2: '已追平'.i18n,
-      };
-  final readFilter = 0.obs;
-  final tag = ''.obs;
-  final tags = <String>[].obs;
-  final tagLoading = false.obs;
-  final editMode = false.obs;
-  final preparing = false.obs;
-  final refreshing = false.obs;
-  final refreshFailed = false.obs;
-  final hasPendingUpdate = false.obs;
-  final savedAt = Rx<DateTime?>(null);
+    0: '全部进度'.i18n,
+    1: '有未读更新'.i18n,
+    2: '已追平'.i18n,
+  };
+  final readFilter = Signal(0);
+  final tag = Signal('');
+  final tags = ListSignal<String>([]);
+  final tagLoading = Signal(false);
+  final editMode = Signal(false);
+  final preparing = Signal(false);
+  final refreshing = Signal(false);
+  final refreshFailed = Signal(false);
+  final hasPendingUpdate = Signal(false);
+  final savedAt = Signal<DateTime?>(null);
   final _all = <UserSubscribeComicItemModel>[];
   final _subscriptions = <StreamSubscription<dynamic>>[];
   ComicShelfSnapshot? _pending;
@@ -64,8 +66,10 @@ class ComicSubscribeController
       UserService.instance.logined.value ? UserService.instance.userId : '';
 
   ComicUpdateState stateOf(UserSubscribeComicItemModel item) =>
-      ComicCompletionService(LocalStorageService.instance.settingsBox, _owner)
-          .stateOf(item);
+      ComicCompletionService(
+        LocalStorageService.instance.settingsBox,
+        _owner,
+      ).stateOf(item);
 
   @override
   void onInit() {
@@ -150,8 +154,9 @@ class ComicSubscribeController
       if (!active()) return;
       await repository.save(owner, snapshot);
       if (!active()) return;
-      UserService.instance.subscribedComicIds
-          .addAll(snapshot.items.map((e) => e.id));
+      UserService.instance.subscribedComicIds.addAll(
+        snapshot.items.map((e) => e.id),
+      );
       if (_hasSnapshot && jsonEncode(snapshot.items) == jsonEncode(_all)) {
         savedAt.value = snapshot.savedAt;
         _pending = null;
@@ -191,15 +196,17 @@ class ComicSubscribeController
       ..clear()
       ..addAll(snapshot.items);
     _hasSnapshot = true;
-    UserService.instance.subscribedComicIds
-        .addAll(snapshot.items.map((e) => e.id));
+    UserService.instance.subscribedComicIds.addAll(
+      snapshot.items.map((e) => e.id),
+    );
     savedAt.value = snapshot.savedAt;
     _pending = null;
     hasPendingUpdate.value = false;
     preparing.value = false;
     canLoadMore.value = false;
-    tags.assignAll(
-        SubscribeTagService.availableTags(_all.map((e) => e.id).toList()));
+    tags.value = List.of(
+      SubscribeTagService.availableTags(_all.map((e) => e.id).toList()),
+    );
     applyFilterAndSort();
   }
 
@@ -219,18 +226,21 @@ class ComicSubscribeController
     final owner = _owner;
     final ids = (_pending?.items ?? _all).map((e) => e.id).toList();
     tagLoading.value = true;
-    return _tagFuture =
-        SubscribeTagService.fetchMissing(ids, limit: ids.length).then((_) {
-      if (isClosed || owner != _owner) return;
-      tags.assignAll(
-          SubscribeTagService.availableTags(_all.map((e) => e.id).toList()));
-      if (tag.value.isNotEmpty) applyFilterAndSort();
-    }).catchError((Object e) {
-      Log.logPrint(e);
-    }).whenComplete(() {
-      _tagFuture = null;
-      if (!isClosed) tagLoading.value = false;
-    });
+    return _tagFuture = SubscribeTagService.fetchMissing(ids, limit: ids.length)
+        .then((_) {
+          if (isClosed || owner != _owner) return;
+          tags.value = List.of(
+            SubscribeTagService.availableTags(_all.map((e) => e.id).toList()),
+          );
+          if (tag.value.isNotEmpty) applyFilterAndSort();
+        })
+        .catchError((Object e) {
+          Log.logPrint(e);
+        })
+        .whenComplete(() {
+          _tagFuture = null;
+          if (!isClosed) tagLoading.value = false;
+        });
   }
 
   void applyFilterAndSort() {
@@ -255,7 +265,7 @@ class ComicSubscribeController
         return order == 0 ? a.id.compareTo(b.id) : order;
       });
     }
-    list.assignAll(items);
+    list.value = List.of(items);
     pageEmpty.value = _hasSnapshot && items.isEmpty;
   }
 
@@ -303,9 +313,9 @@ class ComicSubscribeController
   }
 
   Map<String, String> get tagOptions => {
-        '': '全部标签'.i18n,
-        for (final value in tags) value: value,
-      };
+    '': '全部标签'.i18n,
+    for (final value in tags) value: value,
+  };
 
   void cancelEdit() {
     for (var item in _all) {
@@ -325,7 +335,10 @@ class ComicSubscribeController
   void addFavorite() {
     for (var item in list.where((x) => x.isChecked.value)) {
       DBService.instance.putComicFavorite(
-          title: item.title, cover: item.cover, comicId: item.id);
+        title: item.title,
+        cover: item.cover,
+        comicId: item.id,
+      );
     }
     cancelEdit();
     SmartDialog.showToast('已添加至本机收藏'.i18n);
@@ -338,8 +351,6 @@ class ComicSubscribeController
     for (final subscription in _subscriptions) {
       subscription.cancel();
     }
-    scrollController.dispose();
-    easyRefreshController.dispose();
     super.onClose();
   }
 }

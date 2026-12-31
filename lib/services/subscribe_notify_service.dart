@@ -10,7 +10,7 @@ import 'package:zai_x/services/notification_service.dart';
 
 /// 訂閱更新提醒。
 ///
-/// 主進程與 Workmanager 背景 isolate 共用同一套檢查邏輯，因此完全不碰 GetX，
+/// 主進程與 Workmanager 背景 isolate 共用同一套檢查邏輯，因此完全不依賴主進程狀態，
 /// 也不直接讀寫主進程的 Hive box（多 isolate 同時開同一個 box 並不安全），
 /// 改用應用私有目錄下的一份小 JSON 當作交換狀態。
 class SubscribeNotifyService {
@@ -101,8 +101,9 @@ class SubscribeNotifyService {
   }
 
   /// 檢查並在有更新時發出通知
-  static Future<List<SubscribeUpdateItem>> checkAndNotify(
-      {bool force = false}) async {
+  static Future<List<SubscribeUpdateItem>> checkAndNotify({
+    bool force = false,
+  }) async {
     var fresh = await check(force: force);
     if (fresh.isEmpty) {
       return fresh;
@@ -111,21 +112,19 @@ class SubscribeNotifyService {
     var body = fresh.length == 1
         ? '《${fresh.first.title}》更新至 ${fresh.first.chapterName}'
         : '《${fresh.first.title}》等 ${fresh.length} 部作品有更新';
-    await AppNotification.show(
-      id: notificationId,
-      title: title,
-      body: body,
-    );
+    await AppNotification.show(id: notificationId, title: title, body: body);
     return fresh;
   }
 
   /// 讀取未讀的漫畫訂閱
   static Future<List<SubscribeUpdateItem>> _fetchUnread(String token) async {
     try {
-      var dio = Dio(BaseOptions(
-        connectTimeout: const Duration(seconds: 20),
-        receiveTimeout: const Duration(seconds: 20),
-      ));
+      var dio = Dio(
+        BaseOptions(
+          connectTimeout: const Duration(seconds: 20),
+          receiveTimeout: const Duration(seconds: 20),
+        ),
+      );
       var result = await dio.get(
         '${Api.BASE_URL}/comic/sub/list',
         queryParameters: {
@@ -154,12 +153,14 @@ class SubscribeNotifyService {
       var items = <SubscribeUpdateItem>[];
       for (var e in list) {
         if (e is! Map) continue;
-        items.add(SubscribeUpdateItem(
-          comicId: int.tryParse('${e['id']}') ?? 0,
-          title: '${e['title'] ?? ''}',
-          chapterId: int.tryParse('${e['last_update_chapter_id']}') ?? 0,
-          chapterName: '${e['last_update_chapter_name'] ?? ''}',
-        ));
+        items.add(
+          SubscribeUpdateItem(
+            comicId: int.tryParse('${e['id']}') ?? 0,
+            title: '${e['title'] ?? ''}',
+            chapterId: int.tryParse('${e['last_update_chapter_id']}') ?? 0,
+            chapterName: '${e['last_update_chapter_name'] ?? ''}',
+          ),
+        );
       }
       return items;
     } catch (e) {
@@ -182,4 +183,3 @@ class SubscribeUpdateItem {
     required this.chapterName,
   });
 }
-

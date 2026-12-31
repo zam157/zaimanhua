@@ -1,20 +1,24 @@
+import 'package:zai_x/app/controller/screen_controller.dart';
 import 'package:zai_x/widgets/tab_appbar.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/modules/user/history/comic/comic_history_view.dart';
 import 'package:zai_x/modules/user/history/novel/novel_history_view.dart';
 import 'package:zai_x/modules/user/history/user_history_controller.dart';
-import 'package:get/get.dart';
 import 'package:zai_x/app/i18n.dart';
 
-class UserHistoryPage extends StatelessWidget {
-  final UserHistoryController controller;
+class UserHistoryPage extends ControllerScreen<UserHistoryController> {
   final int type;
-  UserHistoryPage({this.type = 0, super.key})
-      : controller = Get.put(
-          UserHistoryController(type),
-          tag: DateTime.now().millisecondsSinceEpoch.toString(),
-        );
+  const UserHistoryPage({this.type = 0, super.controller, super.key});
 
+  @override
+  State<UserHistoryPage> createState() => _UserHistoryPageState();
+}
+
+class _UserHistoryPageState
+    extends ScreenState<UserHistoryPage, UserHistoryController> {
+  @override
+  UserHistoryController createController() =>
+      UserHistoryController(widget.type);
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -26,10 +30,7 @@ class UserHistoryPage extends StatelessWidget {
       ),
       body: TabBarView(
         controller: controller.tabController,
-        children: [
-          ComicHistoryView(),
-          NovelHistoryView(),
-        ],
+        children: [ComicHistoryView(), NovelHistoryView()],
       ),
     );
   }

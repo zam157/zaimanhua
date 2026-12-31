@@ -1,3 +1,6 @@
+import 'package:zai_x/routes/app_route.dart';
+import 'package:zai_x/app/controller/screen_controller.dart';
+import 'package:signals_flutter/signals_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:zai_x/widgets/adaptive_workspace.dart';
@@ -5,19 +8,34 @@ import 'package:zai_x/modules/common/empty_page.dart';
 import 'package:zai_x/modules/index/index_controller.dart';
 import 'package:zai_x/routes/app_navigator.dart';
 import 'package:zai_x/routes/app_pages.dart';
-import 'package:get/get.dart';
 import 'package:zai_x/widgets/app_navigation.dart';
 
-class IndexPage extends GetView<IndexController> {
-  const IndexPage({super.key});
+class IndexPage extends ControllerScreen<IndexController> {
+  const IndexPage({super.controller, super.key});
 
+  @override
+  State<IndexPage> createState() => _IndexPageState();
+}
+
+class _IndexPageState extends ScreenState<IndexPage, IndexController> {
+  @override
+  void dispose() {
+    AppNavigator.contentRoute = null;
+    AppNavigator.currentContentRouteName = '/';
+    super.dispose();
+  }
+
+  @override
+  IndexController createController() => IndexController();
   @override
   Widget build(BuildContext context) {
     final content = _buildContentNavigator();
     final indexStack = _buildIndexStack();
-    return LayoutBuilder(builder: (context, constraints) {
-      final wide = constraints.maxWidth >= 840;
-      return Obx(() => Scaffold(
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final wide = constraints.maxWidth >= 840;
+        return SignalBuilder(
+          builder: (_) => Scaffold(
             body: Row(
               children: [
                 SizedBox(
@@ -36,20 +54,22 @@ class IndexPage extends GetView<IndexController> {
                 ),
               ],
             ),
-          ));
-    });
+          ),
+        );
+      },
+    );
   }
 
   AppNavigation _navigation(bool wide) => AppNavigation(
-        wide: wide,
-        order: controller.navigationOrder,
-        current: controller.index.value,
-        onSelected: controller.setIndex,
-      );
+    wide: wide,
+    order: controller.navigationOrder,
+    current: controller.index.value,
+    onSelected: controller.setIndex,
+  );
 
   Widget _buildIndexStack() {
-    return Obx(
-      () => IndexedStack(
+    return SignalBuilder(
+      builder: (_) => IndexedStack(
         key: controller.indexKey,
         index: controller.index.value,
         children: [
@@ -57,7 +77,9 @@ class IndexPage extends GetView<IndexController> {
             TickerMode(
               key: ValueKey(i),
               enabled: controller.index.value == i,
-              child: controller.pages[i],
+              child: i == 5 && !controller.hitomiEnabled.value
+                  ? const SizedBox()
+                  : controller.pages[i],
             ),
         ],
       ),
@@ -76,11 +98,11 @@ class IndexPage extends GetView<IndexController> {
           if (AppNavigator.justClosedMainRoute) {
             return;
           }
-          if (Navigator.canPop(Get.context!)) {
-            Get.back();
+          if (AppNavigator.rootKey.currentState!.canPop()) {
+            AppNavigator.pop();
             return;
-          } else if (AppNavigator.subNavigatorKey!.currentState!.canPop()) {
-            AppNavigator.subNavigatorKey!.currentState!.maybePop();
+          } else if (AppNavigator.subNavigatorKey.currentState!.canPop()) {
+            AppNavigator.subNavigatorKey.currentState!.maybePop();
             return;
           }
 
@@ -96,12 +118,8 @@ class IndexPage extends GetView<IndexController> {
         child: Navigator(
           key: AppNavigator.subNavigatorKey,
           initialRoute: '/',
-          onUnknownRoute: (settings) => GetPageRoute(
-            page: () => const EmptyPage(),
-          ),
-          observers: [
-            SubNavigatorObserver(),
-          ],
+          onUnknownRoute: (settings) => AppRoute(page: () => const EmptyPage()),
+          observers: [SubNavigatorObserver(controller)],
           onGenerateRoute: AppPages.generateSubRoute,
         ),
       ),
@@ -111,19 +129,14 @@ class IndexPage extends GetView<IndexController> {
 
 /// 子路由监听
 class SubNavigatorObserver extends NavigatorObserver {
+  SubNavigatorObserver(this.controller);
+  final IndexController controller;
   @override
   void didChangeTop(Route<dynamic> topRoute, Route<dynamic>? previousTopRoute) {
-    Get.find<IndexController>().contentRoute = topRoute;
-  }
-
-  @override
-  void didPush(Route route, Route? previousRoute) {
-    super.didPush(route, previousRoute);
-    if (previousRoute != null) {
-      var routeName = route.settings.name ?? "";
-      AppNavigator.currentContentRouteName = routeName;
-      Get.find<IndexController>().showContent.value = routeName != '/';
-    }
+    AppNavigator.contentRoute = topRoute;
+    final name = topRoute.settings.name ?? '';
+    AppNavigator.currentContentRouteName = name;
+    if (name != '/') controller.showContent.value = true;
   }
 
   @override
@@ -133,7 +146,7 @@ class SubNavigatorObserver extends NavigatorObserver {
     var routeName = previousRoute?.settings.name ?? "";
     AppNavigator.currentContentRouteName = routeName;
     if (routeName != '/') return;
-    final controller = Get.find<IndexController>();
+
     // didPop 在退场开始时触发。等 Overlay 移除后再隐藏整个子导航，
     // 若期间又打开了新页面，旧回调不能将新页面隐藏。
     if (route is TransitionRoute) {

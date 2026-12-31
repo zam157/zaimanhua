@@ -1,8 +1,8 @@
+import 'package:zai_x/routes/app_navigator.dart';
 import 'package:flutter/services.dart';
 import 'package:zai_x/app/app_style.dart';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:get/get.dart';
 import 'package:zai_x/widgets/image_viewer.dart';
 import 'package:zai_x/app/i18n.dart';
 
@@ -23,7 +23,7 @@ class DialogUtils {
     List<Widget>? actions,
   }) async {
     var result = await showDialog<bool>(
-      context: context ?? Get.context!,
+      context: context ?? AppNavigator.context!,
       builder: (context) => AlertDialog(
         scrollable: true,
         title: title.isEmpty ? null : Text(title),
@@ -56,7 +56,7 @@ class DialogUtils {
     bool selectable = false,
   }) async {
     var result = await showDialog<bool>(
-      context: Get.context!,
+      context: AppNavigator.context!,
       builder: (context) => AlertDialog(
         scrollable: true,
         title: title.isEmpty ? null : Text(title),
@@ -89,7 +89,7 @@ class DialogUtils {
   }) async {
     var value = content;
     return showDialog<String>(
-      context: Get.context!,
+      context: AppNavigator.context!,
       builder: (context) => AlertDialog(
         scrollable: true,
         title: title.isEmpty ? null : Text(title),
@@ -117,7 +117,7 @@ class DialogUtils {
   static Future<bool> showStatement({bool firstRun = false}) async {
     final text = await rootBundle.loadString('assets/statement.txt');
     return await showDialog<bool>(
-          context: Get.context!,
+          context: AppNavigator.context!,
           barrierDismissible: !firstRun,
           builder: (context) {
             final theme = Theme.of(context);
@@ -200,7 +200,7 @@ class DialogUtils {
     String title = '',
   }) async {
     var result = await showDialog<T>(
-      context: Get.context!,
+      context: AppNavigator.context!,
       builder: (context) => SimpleDialog(
         title: title.isEmpty ? null : Text(title),
         children: [
@@ -213,7 +213,7 @@ class DialogUtils {
               children: contents.keys
                   .map(
                     (e) => RadioListTile<T>(
-                      title: Text((contents[e] ?? '-').tr),
+                      title: Text((contents[e] ?? '-').i18n),
                       value: e,
                     ),
                   )
@@ -232,7 +232,7 @@ class DialogUtils {
     BuildContext? context,
   }) {
     return showDialog<void>(
-      context: context ?? Get.context!,
+      context: context ?? AppNavigator.context!,
       useSafeArea: false,
       builder: (_) => ImageViewer(initialIndex: initIndex, images: images),
     );

@@ -1,6 +1,6 @@
-import 'dart:convert';
+import 'package:signals_flutter/signals_flutter.dart';
 
-import 'package:get/get.dart';
+import 'dart:convert';
 
 T? asT<T>(dynamic value) {
   if (value is T) {
@@ -23,14 +23,14 @@ class ComicViewPointModel {
         id: asT<int>(json[0])!,
         uid: asT<int>(json[6])!,
         content: asT<String>(json[7])!,
-        num: (asT<int?>(json[1]) ?? 0).obs,
+        num: Signal((asT<int?>(json[1]) ?? 0)),
         page: asT<int>(json[5])!,
       );
 
   int id;
   int uid;
   String content;
-  RxInt num;
+  Signal<int> num;
   int page;
 
   @override
@@ -39,10 +39,10 @@ class ComicViewPointModel {
   }
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'id': id,
-        'uid': uid,
-        'content': content,
-        'num': num,
-        'page': page,
-      };
+    'id': id,
+    'uid': uid,
+    'content': content,
+    'num': num,
+    'page': page,
+  };
 }

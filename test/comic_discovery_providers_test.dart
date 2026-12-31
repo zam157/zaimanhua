@@ -1,3 +1,4 @@
+import 'package:signals_flutter/signals_flutter.dart';
 import 'package:zai_x/models/comic/comic_topic_model.dart';
 import 'package:zai_x/modules/comic/special_detail/special_detail_page.dart';
 import 'package:zai_x/modules/comic/special_detail/special_detail_provider.dart';
@@ -6,7 +7,6 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get/get.dart' show RxSet, RxBool;
 import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/app/app_constant.dart';
 import 'package:zai_x/models/comic/author_model.dart';
@@ -52,7 +52,7 @@ const _topic = ComicTopicDetail(
 
 class _User extends Fake implements UserService {
   @override
-  final logined = RxBool(false);
+  final logined = Signal<bool>(false);
   @override
   String get userId => logined.value ? 'account' : '';
 
@@ -64,7 +64,7 @@ class _User extends Fake implements UserService {
 
   List<int>? lastAdded;
   @override
-  final subscribedComicIds = RxSet<int>();
+  final subscribedComicIds = SetSignal<int>({});
 
   @override
   Future<bool> addSubscribe(List<int> ids, int type) async {
@@ -119,7 +119,7 @@ void main() {
   );
 
   testWidgets(
-    'retries on demand and shares subscriptions without GetMaterialApp',
+    'retries on demand and shares subscriptions with a plain MaterialApp',
     (tester) async {
       final api = _Request();
       final user = _User()..subscribedComicIds.add(10);

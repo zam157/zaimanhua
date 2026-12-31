@@ -1,4 +1,5 @@
-import 'package:get/get.dart';
+import 'package:zai_x/app/app_container.dart';
+import 'package:signals_flutter/signals_flutter.dart';
 import 'package:hive/hive.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:zai_x/app/app_constant.dart';
@@ -26,12 +27,13 @@ class DailyReadingStat {
 /// 阅读统计
 ///
 /// 只在本机累计：看了几话、花了多少时间，不上传任何东西。
-class ReadingStatsService extends GetxService {
-  static ReadingStatsService get instance => Get.find<ReadingStatsService>();
+class ReadingStatsService {
+  static ReadingStatsService get instance =>
+      appContainer.read(readingStatsServiceProvider);
 
   /// 服务还没就绪时（例如背景 isolate、单元测试）安静跳过，别把阅读流程带塌
   static ReadingStatsService? get _maybe =>
-      Get.isRegistered<ReadingStatsService>() ? instance : null;
+      appContainer.read(readingStatsServiceProvider.exists) ? instance : null;
 
   /// 看完一话（安全版）
   static void recordChapter(int type) {
@@ -49,7 +51,7 @@ class ReadingStatsService extends GetxService {
   late Box statsBox;
 
   /// 用来让统计页在阅读后自动刷新
-  final revision = 0.obs;
+  final revision = Signal(0);
 
   Future init() async {
     var dir = await getApplicationSupportDirectory();
@@ -173,7 +175,9 @@ class ReadingStatsService extends GetxService {
   /// 丢掉太旧的记录
   Future<void> _cleanup() async {
     try {
-      var limit = keyOf(DateTime.now().subtract(const Duration(days: kKeepDays)));
+      var limit = keyOf(
+        DateTime.now().subtract(const Duration(days: kKeepDays)),
+      );
       var expired = statsBox.keys
           .where((k) => k.toString().compareTo(limit) < 0)
           .toList();
@@ -190,3 +194,7 @@ class ReadingStatsService extends GetxService {
     return int.tryParse(value?.toString() ?? '') ?? 0;
   }
 }
+
+final readingStatsServiceProvider = Provider<ReadingStatsService>(
+  (ref) => ReadingStatsService(),
+);

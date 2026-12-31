@@ -1,13 +1,16 @@
+import 'package:zai_x/app/app_container.dart';
 import 'package:zai_x/app/log.dart';
-import 'package:get/get.dart';
 import 'package:hive/hive.dart';
 import 'package:path_provider/path_provider.dart';
+
 import 'dart:io';
+
 // ignore: depend_on_referenced_packages
 import 'package:path/path.dart' as p;
 
-class LocalStorageService extends GetxService {
-  static LocalStorageService get instance => Get.find<LocalStorageService>();
+class LocalStorageService {
+  static LocalStorageService get instance =>
+      appContainer.read(localStorageServiceProvider);
 
   static bool kDebug = false;
 
@@ -174,10 +177,7 @@ class LocalStorageService extends GetxService {
   late Box settingsBox;
   Future init() async {
     var dir = await getApplicationSupportDirectory();
-    settingsBox = await Hive.openBox(
-      "LocalStorage",
-      path: dir.path,
-    );
+    settingsBox = await Hive.openBox("LocalStorage", path: dir.path);
   }
 
   T getValue<T>(dynamic key, T defaultValue) {
@@ -227,8 +227,10 @@ class LocalStorageService extends GetxService {
     }
   }
 
-  Future<String?> getNovelContent(
-      {required int volumeId, required int chapterId}) async {
+  Future<String?> getNovelContent({
+    required int volumeId,
+    required int chapterId,
+  }) async {
     try {
       var novelDir = await getNovelCacheDirectory();
       var fileName = p.join(novelDir.path, "${volumeId}_$chapterId.txt");
@@ -266,3 +268,7 @@ class LocalStorageService extends GetxService {
     }
   }
 }
+
+final localStorageServiceProvider = Provider<LocalStorageService>(
+  (ref) => LocalStorageService(),
+);

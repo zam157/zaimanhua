@@ -1,8 +1,7 @@
-import 'dart:convert';
+import 'package:signals_flutter/signals_flutter.dart';
 
 import 'package:zai_x/models/comic/detail_model.dart';
 import 'package:zai_x/models/comic/detail_v1_model.dart';
-import 'package:get/get.dart';
 import 'package:zai_x/app/i18n.dart';
 
 T? asT<T>(dynamic value) {
@@ -37,79 +36,62 @@ class ComicDetailInfo {
     this.canRead = true,
   });
 
-  factory ComicDetailInfo.empty() => ComicDetailInfo(
-        types: [],
-        status: [],
-        authors: [],
-        volumes: [],
-      );
+  factory ComicDetailInfo.empty() =>
+      ComicDetailInfo(types: [], status: [], authors: [], volumes: []);
 
   factory ComicDetailInfo.fromV4(ComicDetailModel data) => ComicDetailInfo(
-        id: data.data.id,
-        title: data.data.title,
-        direction: data.data.direction ?? 0,
-        isLong: data.data.islong == 1,
-        cover: data.data.cover ?? "",
-        description: data.data.description ?? "",
-        lastUpdateChapterId: data.data.lastUpdateChapterId ?? 0,
-        lastUpdatechapterName: data.data.lastUpdateChapterName ?? "",
-        lastUpdatetime: data.data.lastUpdatetime ?? 0,
-        hitNum: 0,
-        hotNum: 0,
-        subscribeNum: 0,
-        firstLetter: data.data.firstLetter ?? "",
-        comicPy: data.data.comicPy ?? "",
-        isVip: false,
-        isHide: data.data.hidden == 1,
-        canRead: data.data.canRead ?? true,
-        types: (data.data.types ?? [])
-            .map(
-              (e) => ComicDetailTag(
-                tagId: e.tagId.toInt(),
-                tagName: e.tagName,
-              ),
-            )
-            .toList(),
-        status: (data.data.status ?? [])
-            .map(
-              (e) => ComicDetailTag(
-                tagId: e.tagId.toInt(),
-                tagName: e.tagName,
-              ),
-            )
-            .toList(),
-        authors: (data.data.authors ?? [])
-            .map(
-              (e) => ComicDetailTag(
-                tagId: e.tagId,
-                tagName: e.tagName,
-              ),
-            )
-            .toList(),
-        volumes: (data.data.chapters ?? [])
-            .map(
-              (e) => ComicDetailVolume(
-                title: e.title!,
-                chapters: RxList<ComicDetailChapterItem>(
-                  (e.data ?? [])
-                      .map(
-                        (x) => ComicDetailChapterItem(
-                          chapterId: x.chapterId.toInt(),
-                          chapterTitle: x.chapterTitle,
-                          updateTime: x.updatetime ?? 0,
-                          fileSize: 0,
-                          chapterOrder: x.chapterOrder,
-                          isVip: false,
-                        ),
-                      )
-                      .toList(),
-                ),
-              ),
-            )
-            .toList(),
-      );
-  factory ComicDetailInfo.fromV1(ComicDetailV1Model model,
-      {bool isHide = false}) {
+    id: data.data.id,
+    title: data.data.title,
+    direction: data.data.direction ?? 0,
+    isLong: data.data.islong == 1,
+    cover: data.data.cover ?? "",
+    description: data.data.description ?? "",
+    lastUpdateChapterId: data.data.lastUpdateChapterId ?? 0,
+    lastUpdatechapterName: data.data.lastUpdateChapterName ?? "",
+    lastUpdatetime: data.data.lastUpdatetime ?? 0,
+    hitNum: 0,
+    hotNum: 0,
+    subscribeNum: 0,
+    firstLetter: data.data.firstLetter ?? "",
+    comicPy: data.data.comicPy ?? "",
+    isVip: false,
+    isHide: data.data.hidden == 1,
+    canRead: data.data.canRead ?? true,
+    types: (data.data.types ?? [])
+        .map((e) => ComicDetailTag(tagId: e.tagId.toInt(), tagName: e.tagName))
+        .toList(),
+    status: (data.data.status ?? [])
+        .map((e) => ComicDetailTag(tagId: e.tagId.toInt(), tagName: e.tagName))
+        .toList(),
+    authors: (data.data.authors ?? [])
+        .map((e) => ComicDetailTag(tagId: e.tagId, tagName: e.tagName))
+        .toList(),
+    volumes: (data.data.chapters ?? [])
+        .map(
+          (e) => ComicDetailVolume(
+            title: e.title!,
+            chapters: ListSignal<ComicDetailChapterItem>(
+              (e.data ?? [])
+                  .map(
+                    (x) => ComicDetailChapterItem(
+                      chapterId: x.chapterId.toInt(),
+                      chapterTitle: x.chapterTitle,
+                      updateTime: x.updatetime ?? 0,
+                      fileSize: 0,
+                      chapterOrder: x.chapterOrder,
+                      isVip: false,
+                    ),
+                  )
+                  .toList(),
+            ),
+          ),
+        )
+        .toList(),
+  );
+  factory ComicDetailInfo.fromV1(
+    ComicDetailV1Model model, {
+    bool isHide = false,
+  }) {
     var lastChapterId = 0;
     List<ComicDetailVolume> volumes = [];
     List<ComicDetailChapterItem> serialItems = [];
@@ -141,14 +123,16 @@ class ComicDetailInfo {
     }
     volumes.add(
       ComicDetailVolume(
-          title: isHide ? "神隐".i18n : "连载".i18n,
-          chapters: RxList<ComicDetailChapterItem>(serialItems)),
+        title: isHide ? "神隐".i18n : "连载".i18n,
+        chapters: ListSignal<ComicDetailChapterItem>(serialItems),
+      ),
     );
     if (aloneItems.isNotEmpty) {
       volumes.add(
         ComicDetailVolume(
-            title: isHide ? "神隐-单行本".i18n : "单行本".i18n,
-            chapters: RxList<ComicDetailChapterItem>(aloneItems)),
+          title: isHide ? "神隐-单行本".i18n : "单行本".i18n,
+          chapters: ListSignal<ComicDetailChapterItem>(aloneItems),
+        ),
       );
     }
     return ComicDetailInfo(
@@ -169,27 +153,12 @@ class ComicDetailInfo {
       isHide: isHide,
       types: model.info.types
           .split("/")
-          .map(
-            (e) => ComicDetailTag(
-              tagId: 0,
-              tagName: e,
-            ),
-          )
+          .map((e) => ComicDetailTag(tagId: 0, tagName: e))
           .toList(),
-      status: [
-        ComicDetailTag(
-          tagId: 0,
-          tagName: model.info.status,
-        )
-      ],
+      status: [ComicDetailTag(tagId: 0, tagName: model.info.status)],
       authors: model.info.authors
           .split("/")
-          .map(
-            (e) => ComicDetailTag(
-              tagId: 0,
-              tagName: e,
-            ),
-          )
+          .map((e) => ComicDetailTag(tagId: 0, tagName: e))
           .toList(),
       volumes: volumes,
     );
@@ -221,36 +190,25 @@ class ComicDetailInfo {
 
   /// 目前的账号（或未登录）能否阅读；false 时仍可看章节列表与评论
   bool canRead;
-
-  @override
-  String toString() {
-    return jsonEncode(this);
-  }
 }
 
 class ComicDetailTag {
-  ComicDetailTag({
-    required this.tagId,
-    required this.tagName,
-  });
+  ComicDetailTag({required this.tagId, required this.tagName});
 
   int tagId;
   String tagName;
 }
 
 class ComicDetailVolume {
-  ComicDetailVolume({
-    required this.title,
-    required this.chapters,
-  }) {
+  ComicDetailVolume({required this.title, required this.chapters}) {
     sort();
   }
 
   String title;
-  RxList<ComicDetailChapterItem> chapters;
+  ListSignal<ComicDetailChapterItem> chapters;
   //0倒序,1正序
-  var sortType = 0.obs;
-  var showAll = false.obs;
+  var sortType = Signal(0);
+  var showAll = Signal(false);
   bool get showMoreButton => chapters.length > 15;
 
   void sort() {

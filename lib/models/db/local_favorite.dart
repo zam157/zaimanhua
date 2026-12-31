@@ -1,4 +1,4 @@
-import 'package:get/get.dart';
+import 'package:signals_flutter/signals_flutter.dart';
 import 'package:hive/hive.dart';
 part 'local_favorite_adapter.dart';
 
@@ -28,5 +28,5 @@ class LocalFavorite {
   DateTime updateTime;
 
   //是否被选中
-  Rx<bool> isChecked = false.obs;
+  Signal<bool> isChecked = Signal(false);
 }

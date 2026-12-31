@@ -1,4 +1,4 @@
-import 'package:get/get.dart';
+import 'package:signals_flutter/signals_flutter.dart';
 import 'package:zai_x/app/i18n.dart';
 
 /// 动漫之家评论接口太TM混乱了
@@ -32,7 +32,7 @@ class CommentItem {
       photo: "",
       createTime: 0,
       images: [],
-      likeAmount: 0.obs,
+      likeAmount: Signal(0),
       nickname: "-",
       replyAmount: 0,
       userId: 0,
@@ -40,7 +40,7 @@ class CommentItem {
       type: 0,
       originId: 0,
       toCommentId: 0,
-      isLike: false.obs,
+      isLike: Signal(false),
       isEmpty: true,
     );
   }
@@ -49,7 +49,7 @@ class CommentItem {
   int objId;
   String content;
   int createTime;
-  Rx<int> likeAmount;
+  Signal<int> likeAmount;
   int replyAmount;
   String nickname;
   String photo;
@@ -61,6 +61,7 @@ class CommentItem {
   int type;
   int originId;
   int toCommentId;
+
   /// 是否已点赞（响应式，支持实时切换点赞状态）
-  Rx<bool>? isLike;
+  Signal<bool>? isLike;
 }

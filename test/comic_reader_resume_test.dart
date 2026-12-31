@@ -1,3 +1,5 @@
+import 'test_services.dart';
+
 import 'dart:async';
 import 'dart:io';
 
@@ -5,7 +7,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:material_ui/material_ui.dart' show MaterialApp;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get/get.dart';
 import 'package:hive/hive.dart';
 import 'package:zai_x/models/comic/chapter_info.dart';
 import 'package:zai_x/models/comic/detail_info.dart';
@@ -18,7 +19,9 @@ import 'package:zai_x/requests/comic_request.dart';
 import 'package:zai_x/services/app_settings_service.dart';
 import 'package:zai_x/services/db_service.dart';
 import 'package:zai_x/services/comic_completion_service.dart';
+
 import 'support/comic_shelf_fixture.dart';
+
 import 'package:zai_x/services/local_storage_service.dart';
 import 'package:zai_x/services/user_service.dart';
 
@@ -33,53 +36,58 @@ void main() {
     Hive.registerAdapter(ComicHistoryAdapter());
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMessageHandler(
-      'dev.flutter.pigeon.wakelock_plus_platform_interface.WakelockPlusApi.toggle',
-      (_) async => const StandardMessageCodec().encodeMessage([null]),
-    );
+          'dev.flutter.pigeon.wakelock_plus_platform_interface.WakelockPlusApi.toggle',
+          (_) async => const StandardMessageCodec().encodeMessage([null]),
+        );
   });
 
   setUp(() async {
-    Get.testMode = true;
     directory = await Directory.systemTemp.createTemp('zmh-reader-resume-');
     db = DBService();
     db.comicHistoryBox = await Hive.openBox<ComicHistory>(
       'comic-resume',
       path: directory.path,
     );
-    db.comicReadChapterBox =
-        await Hive.openBox('read-chapters', path: directory.path);
-    Get.put<DBService>(db);
+    db.comicReadChapterBox = await Hive.openBox(
+      'read-chapters',
+      path: directory.path,
+    );
+    provideService<DBService>(db);
     storage = LocalStorageService()
-      ..settingsBox =
-          await Hive.openBox('reader-settings', path: directory.path);
-    Get.put<LocalStorageService>(storage);
-    Get.put<UserService>(_OfflineUserService());
-    settings = Get.put<AppSettingsService>(_TestSettings());
+      ..settingsBox = await Hive.openBox(
+        'reader-settings',
+        path: directory.path,
+      );
+    provideService<LocalStorageService>(storage);
+    provideService<UserService>(_OfflineUserService());
+    settings = provideService<AppSettingsService>(_TestSettings());
   });
 
   tearDown(() async {
-    Get.reset();
+    resetServices();
     await db.comicHistoryBox.close();
     await db.comicReadChapterBox.close();
     await storage.settingsBox.close();
     await directory.delete(recursive: true);
   });
 
-  test('preloaded last image does not count until its page is visible',
-      () async {
-    final reader = _Reader(_ChapterRequest());
-    reader.loadDetail();
-    await _settleReader();
-    final completion = ComicCompletionService.current();
-    final comic = shelfComic(7, latest: 10);
-    reader.onPageImageLoaded(reader.pageGeneration, 19);
-    expect(completion.stateOf(comic), ComicUpdateState.unread);
-    reader.currentIndex.value = 19;
-    reader.markCompletedIfVisible();
-    await Future<void>.delayed(Duration.zero);
-    expect(completion.stateOf(comic), ComicUpdateState.caughtUp);
-    reader.onDelete();
-  });
+  test(
+    'preloaded last image does not count until its page is visible',
+    () async {
+      final reader = _Reader(_ChapterRequest());
+      reader.loadDetail();
+      await _settleReader();
+      final completion = ComicCompletionService.current();
+      final comic = shelfComic(7, latest: 10);
+      reader.onPageImageLoaded(reader.pageGeneration, 19);
+      expect(completion.stateOf(comic), ComicUpdateState.unread);
+      reader.currentIndex.value = 19;
+      reader.markCompletedIfVisible();
+      await Future<void>.delayed(Duration.zero);
+      expect(completion.stateOf(comic), ComicUpdateState.caughtUp);
+      reader.dispose();
+    },
+  );
 
   test('failed and stale images cannot complete a chapter', () async {
     final reader = _Reader(_ChapterRequest());
@@ -88,40 +96,46 @@ void main() {
     reader.currentIndex.value = 19;
     reader.markCompletedIfVisible();
     reader.onPageImageLoaded(reader.pageGeneration - 1, 19);
-    expect(ComicCompletionService.current().stateOf(shelfComic(7, latest: 10)),
-        ComicUpdateState.unread);
-    reader.onDelete();
+    expect(
+      ComicCompletionService.current().stateOf(shelfComic(7, latest: 10)),
+      ComicUpdateState.unread,
+    );
+    reader.dispose();
   });
 
-  test('last spread ends with the final image and completes when visible',
-      () async {
-    final request = _ChapterRequest()
-      ..pending = Future.value(_chapter(pageCount: 19));
-    final reader = _Reader(request);
-    reader.loadDetail();
-    await _settleReader();
-    reader.dualPageActive.value = true;
-    reader.buildPageGroups();
-    expect(reader.pageGroups.last, [17, 18]);
-    reader.currentIndex.value = 17;
-    reader.onPageImageLoaded(reader.pageGeneration, 18);
-    await Future<void>.delayed(Duration.zero);
-    expect(ComicCompletionService.current().stateOf(shelfComic(7, latest: 10)),
-        ComicUpdateState.caughtUp);
-    reader.onDelete();
-  });
+  test(
+    'last spread ends with the final image and completes when visible',
+    () async {
+      final request = _ChapterRequest()
+        ..pending = Future.value(_chapter(pageCount: 19));
+      final reader = _Reader(request);
+      reader.loadDetail();
+      await _settleReader();
+      reader.dualPageActive.value = true;
+      reader.buildPageGroups();
+      expect(reader.pageGroups.last, [17, 18]);
+      reader.currentIndex.value = 17;
+      reader.onPageImageLoaded(reader.pageGeneration, 18);
+      await Future<void>.delayed(Duration.zero);
+      expect(
+        ComicCompletionService.current().stateOf(shelfComic(7, latest: 10)),
+        ComicUpdateState.caughtUp,
+      );
+      reader.dispose();
+    },
+  );
 
   Future<void> save(int page, {DateTime? time}) => db.putComicHistory(
-        ComicHistory(
-          comicId: 7,
-          chapterId: 10,
-          comicName: 'Test comic',
-          comicCover: '',
-          chapterName: 'Chapter 10',
-          updateTime: time ?? DateTime.now(),
-          page: page,
-        ),
-      );
+    ComicHistory(
+      comicId: 7,
+      chapterId: 10,
+      comicName: 'Test comic',
+      comicCover: '',
+      chapterName: 'Chapter 10',
+      updateTime: time ?? DateTime.now(),
+      page: page,
+    ),
+  );
 
   // Exercise the real controller, storage and offline UserService. Only the
   // chapter request and platform view are replaced, so no login/network is used.
@@ -132,7 +146,7 @@ void main() {
       first.loadDetail();
       await _settleReader();
       first.currentIndex.value = page - 1;
-      first.onDelete();
+      first.dispose();
       await db.comicHistoryBox.flush();
       expect(db.getComicHistory(7)!.page, page);
 
@@ -143,23 +157,25 @@ void main() {
       expect(resumed.preloadPageController.initialPage, page - 1);
       expect(resumed.lastJump, isNull);
       expect(db.getComicHistory(7)!.page, page);
-      resumed.onDelete();
+      resumed.dispose();
     });
   }
 
   for (final direction in [
     ReaderDirection.kLeftToRight,
     ReaderDirection.kRightToLeft,
-    ReaderDirection.kUpToDown
+    ReaderDirection.kUpToDown,
   ]) {
-    testWidgets('first frame starts at saved page in direction $direction',
-        (tester) async {
+    testWidgets('first frame starts at saved page in direction $direction', (
+      tester,
+    ) async {
       settings.comicReaderDualPage.value = 0;
       final reader = _Reader(_ChapterRequest());
       reader.direction.value = direction;
       final page = _ReadingArea(reader);
       await tester.pumpWidget(
-          MaterialApp(home: Builder(builder: page.buildReadingArea)));
+        MaterialApp(home: Builder(builder: page.buildReadingArea)),
+      );
       await tester.runAsync(() => save(8));
       await tester.runAsync(() async {
         reader.loadDetail();
@@ -172,7 +188,7 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.runAsync(() async {
         await _settleReader();
-        reader.onDelete();
+        reader.dispose();
       });
     });
   }
@@ -188,32 +204,34 @@ void main() {
     await _settleReader();
     expect(reader.currentIndex.value, 9);
     expect(reader.lastJump, isNull);
-    reader.onDelete();
+    reader.dispose();
   });
 
-  test('resume retries and renews stale URLs without resetting progress',
-      () async {
-    settings.comicReaderShowViewPoint.value = true;
-    final request = _ChapterRequest();
-    final reader = _Reader(request)..loadDetail();
-    await _settleReader();
-    reader.currentIndex.value = 7;
-    final pager = reader.preloadPageController;
-    final fresh = _chapter()..pageUrls[9] = 'renewed';
-    request.pending = Future.value(fresh);
-    reader.didChangeAppLifecycleState(AppLifecycleState.paused);
-    reader.didChangeAppLifecycleState(AppLifecycleState.resumed);
-    expect(reader.imageRetry.value, 1);
-    expect(reader.detail.value.pageUrls[9], 'page-9');
-    await reader.resumeImages(const Duration(hours: 1));
-    expect(reader.detail.value.pageUrls[9], 'renewed');
-    expect(reader.detail.value.pageUrls, hasLength(20));
-    expect(reader.detail.value.pageUrls.last, 'page-19');
-    expect(reader.currentIndex.value, 7);
-    expect(reader.preloadPageController, same(pager));
-    expect(reader.imageRetry.value, 2);
-    reader.onDelete();
-  });
+  test(
+    'resume retries and renews stale URLs without resetting progress',
+    () async {
+      settings.comicReaderShowViewPoint.value = true;
+      final request = _ChapterRequest();
+      final reader = _Reader(request)..loadDetail();
+      await _settleReader();
+      reader.currentIndex.value = 7;
+      final pager = reader.preloadPageController;
+      final fresh = _chapter()..pageUrls[9] = 'renewed';
+      request.pending = Future.value(fresh);
+      reader.didChangeAppLifecycleState(AppLifecycleState.paused);
+      reader.didChangeAppLifecycleState(AppLifecycleState.resumed);
+      expect(reader.imageRetry.value, 1);
+      expect(reader.detail.value.pageUrls[9], 'page-9');
+      await reader.resumeImages(const Duration(hours: 1));
+      expect(reader.detail.value.pageUrls[9], 'renewed');
+      expect(reader.detail.value.pageUrls, hasLength(20));
+      expect(reader.detail.value.pageUrls.last, 'page-19');
+      expect(reader.currentIndex.value, 7);
+      expect(reader.preloadPageController, same(pager));
+      expect(reader.imageRetry.value, 2);
+      reader.dispose();
+    },
+  );
 
   test('late image refresh cannot replace a newly loaded chapter', () async {
     final request = _ChapterRequest();
@@ -229,7 +247,7 @@ void main() {
     await refresh;
     expect(reader.detail.value.pageUrls.first, 'page-0');
     expect(reader.imageRetry.value, 0);
-    reader.onDelete();
+    reader.dispose();
   });
 
   test('legacy comment page resumes at the last comic image', () async {
@@ -242,7 +260,7 @@ void main() {
     expect(reader.detail.value.pageUrls, hasLength(20));
     expect(reader.pageGroups.last, [19]);
     expect(db.getComicHistory(7)!.page, 20);
-    reader.onDelete();
+    reader.dispose();
   });
 
   test('a shorter image list clamps progress to its last image', () async {
@@ -251,40 +269,44 @@ void main() {
     reader.loadDetail();
     await _settleReader();
     expect(reader.currentIndex.value, 19);
-    reader.onDelete();
+    reader.dispose();
   });
 
-  test('closing during loading cannot erase progress or save a late response',
-      () async {
-    await save(8);
-    final pending = Completer<ComicChapterDetail>();
-    final request = _ChapterRequest()..pending = pending.future;
-    final reader = _Reader(request);
-    reader.loadDetail();
-    reader.onDelete();
-    await db.comicHistoryBox.flush();
-    expect(db.getComicHistory(7)!.page, 8);
+  test(
+    'closing during loading cannot erase progress or save a late response',
+    () async {
+      await save(8);
+      final pending = Completer<ComicChapterDetail>();
+      final request = _ChapterRequest()..pending = pending.future;
+      final reader = _Reader(request);
+      reader.loadDetail();
+      reader.dispose();
+      await db.comicHistoryBox.flush();
+      expect(db.getComicHistory(7)!.page, 8);
 
-    pending.complete(_chapter());
-    await _settleReader();
-    expect(reader.lastJump, isNull);
-    expect(db.getComicHistory(7)!.page, 8);
-  });
+      pending.complete(_chapter());
+      await _settleReader();
+      expect(reader.lastJump, isNull);
+      expect(db.getComicHistory(7)!.page, 8);
+    },
+  );
 
-  test('closing before the delayed page restore cannot save transient page 1',
-      () async {
-    await save(8);
-    final reader = _Reader(_ChapterRequest());
-    reader.loadDetail();
-    await Future<void>.delayed(const Duration(milliseconds: 10));
-    // PageView can report its initial page while it is being rebuilt.
-    reader.currentIndex.value = 0;
-    reader.onDelete();
-    await db.comicHistoryBox.flush();
-    expect(db.getComicHistory(7)!.page, 8);
-    await _settleReader();
-    expect(db.getComicHistory(7)!.page, 8);
-  });
+  test(
+    'closing before the delayed page restore cannot save transient page 1',
+    () async {
+      await save(8);
+      final reader = _Reader(_ChapterRequest());
+      reader.loadDetail();
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      // PageView can report its initial page while it is being rebuilt.
+      reader.currentIndex.value = 0;
+      reader.dispose();
+      await db.comicHistoryBox.flush();
+      expect(db.getComicHistory(7)!.page, 8);
+      await _settleReader();
+      expect(db.getComicHistory(7)!.page, 8);
+    },
+  );
 
   test('empty chapter response cannot overwrite saved progress', () async {
     await save(8);
@@ -293,7 +315,7 @@ void main() {
     final reader = _Reader(request);
     reader.loadDetail();
     await _settleReader();
-    reader.onDelete();
+    reader.dispose();
     await db.comicHistoryBox.flush();
     expect(db.getComicHistory(7)!.page, 8);
   });
@@ -303,25 +325,24 @@ void main() {
     reader.loadDetail();
     await _settleReader();
     reader.currentIndex.value = 20;
-    reader.onDelete();
+    reader.dispose();
     await db.comicHistoryBox.flush();
     expect(db.getComicHistory(7)!.page, 20);
   });
 
   test(
-      'older or equal remote first-page progress cannot replace local progress',
-      () async {
-    final readAt = DateTime.utc(2026, 9, 5, 10, 0);
-    for (final delta in [const Duration(hours: -1), Duration.zero]) {
-      await save(8, time: readAt);
-      db.syncRemoteComicHistory([
-        _remote(page: 1, time: readAt.add(delta)),
-      ]);
-      await db.comicHistoryBox.flush();
-      expect(db.getComicHistory(7)!.page, 8);
-      expect(db.getComicHistory(7)!.updateTime, readAt);
-    }
-  });
+    'older or equal remote first-page progress cannot replace local progress',
+    () async {
+      final readAt = DateTime.utc(2026, 9, 5, 10, 0);
+      for (final delta in [const Duration(hours: -1), Duration.zero]) {
+        await save(8, time: readAt);
+        db.syncRemoteComicHistory([_remote(page: 1, time: readAt.add(delta))]);
+        await db.comicHistoryBox.flush();
+        expect(db.getComicHistory(7)!.page, 8);
+        expect(db.getComicHistory(7)!.updateTime, readAt);
+      }
+    },
+  );
 
   test('newer remote progress still replaces local progress', () async {
     final readAt = DateTime.utc(2026, 9, 5, 10, 0);
@@ -349,15 +370,15 @@ UserComicHistoryModel _remote({required int page, required DateTime time}) =>
     );
 
 ComicChapterDetail _chapter({int pageCount = 20}) => ComicChapterDetail(
-      chapterId: 10,
-      comicId: 7,
-      chapterOrder: 1,
-      direction: 0,
-      chapterTitle: 'Chapter 10',
-      pageUrls: List.generate(pageCount, (i) => 'page-$i'),
-      picnum: pageCount,
-      commentCount: 0,
-    );
+  chapterId: 10,
+  comicId: 7,
+  chapterOrder: 1,
+  direction: 0,
+  chapterTitle: 'Chapter 10',
+  pageUrls: List.generate(pageCount, (i) => 'page-$i'),
+  picnum: pageCount,
+  commentCount: 0,
+);
 
 class _ChapterRequest extends ComicRequest {
   Future<ComicChapterDetail>? pending;
@@ -367,32 +388,32 @@ class _ChapterRequest extends ComicRequest {
     required int comicId,
     required int chapterId,
     required bool useHD,
-  }) =>
-      pending ?? Future.value(_chapter());
+  }) => pending ?? Future.value(_chapter());
 }
 
 class _ReadingArea extends ComicReaderPage {
-  const _ReadingArea(this.controller);
+  const _ReadingArea(ComicReaderController controller)
+    : super(controller: controller);
 
   @override
-  final ComicReaderController controller;
-
-  @override
-  Widget buildPageImage(String url, int page,
-          {bool vertical = false, bool reportLoaded = true}) =>
-      SizedBox(height: 300, child: Center(child: Text(url)));
+  Widget buildPageImage(
+    String url,
+    int page, {
+    bool vertical = false,
+    bool reportLoaded = true,
+  }) => SizedBox(height: 300, child: Center(child: Text(url)));
 }
 
 class _Reader extends ComicReaderController {
   _Reader(this._request)
-      : super(
-          comicId: 7,
-          comicTitle: 'Test comic',
-          comicCover: '',
-          chapter: _item,
-          chapters: [_item],
-          isLongComic: false,
-        );
+    : super(
+        comicId: 7,
+        comicTitle: 'Test comic',
+        comicCover: '',
+        chapter: _item,
+        chapters: [_item],
+        isLongComic: false,
+      );
 
   static final _item = ComicDetailChapterItem(
     chapterId: 10,
@@ -431,7 +452,4 @@ class _TestSettings extends AppSettingsService {
 
 class _OfflineUserService extends UserService {
   // Skip production login/network initialization in this offline fixture.
-  @override
-  // ignore: must_call_super
-  void onInit() {}
 }

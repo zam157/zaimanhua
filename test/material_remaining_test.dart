@@ -1,5 +1,9 @@
+import 'package:zai_x/routes/app_navigator.dart';
+
+import 'test_services.dart';
+
+import 'package:signals_flutter/signals_flutter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
-import 'package:zai_x/app/getx_host.dart';
 import 'package:zai_x/widgets/status/app_error_widget.dart';
 import 'package:zai_x/models/comic/author_model.dart';
 import 'package:zai_x/models/comic/category_comic_model.dart';
@@ -29,7 +33,6 @@ import 'package:zai_x/modules/news/detail/news_detail_page.dart';
 import 'package:zai_x/services/user_service.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get/get.dart';
 import 'package:zai_x/app/i18n.dart';
 import 'package:zai_x/app/material_region.dart';
 import 'package:zai_x/app/utils.dart';
@@ -139,19 +142,20 @@ Future<void> display(
   await tester.binding.setSurfaceSize(size);
   AppI18n.useTraditional = size.width == 320;
   await tester.pumpWidget(
-    GetMaterialApp(
-      theme: GetxHost.light,
-      darkTheme: GetxHost.dark,
+    MaterialApp(
+      navigatorKey: AppNavigator.rootKey,
+      theme: MaterialUiTheme.light,
+      darkTheme: MaterialUiTheme.dark,
       themeMode: [320, 840, 1920].contains(size.width)
-          ? GetxHost.darkMode
-          : GetxHost.lightMode,
-      localizationsDelegates: GetxHost.delegates,
+          ? ThemeMode.dark
+          : ThemeMode.light,
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(
           context,
         ).copyWith(textScaler: TextScaler.linear(size.width == 320 ? 1.8 : 1)),
         child: MaterialUiTheme(
-          brightness: GetxHost.brightness(context),
+          brightness: Theme.of(context).brightness,
           child: RepaintBoundary(key: previewKey, child: child!),
         ),
       ),
@@ -243,7 +247,7 @@ class _Subscriptions extends NovelSubscribeController {
           UserSubscribeNovelModel(
             id: 1,
             title: "作品甲",
-            hasNew: true.obs,
+            hasNew: Signal(true),
             readingRecord: UserSubscribeNovelReadingRecordModel(),
           ),
         ];
@@ -251,14 +255,13 @@ class _Subscriptions extends NovelSubscribeController {
 
 void main() {
   setUp(() {
-    Get.testMode = true;
-    Get.put<LocalStorageService>(_Storage());
-    Get.put<AppSettingsService>(_Settings());
-    Get.put<ReadingStatsService>(_Stats());
+    provideService<LocalStorageService>(_Storage());
+    provideService<AppSettingsService>(_Settings());
+    provideService<ReadingStatsService>(_Stats());
   });
   tearDown(() {
     AppI18n.useTraditional = false;
-    Get.reset();
+    resetServices();
   });
   test('native article rendering preserves metadata and image links', () {
     final controller = NewsDetailController(newsUrl: '', id: 1);
@@ -340,7 +343,7 @@ void main() {
           ],
           levels: List.generate(8, (i) => i),
         );
-      final exam = Get.put<UserExamController>(_Exam());
+      final exam = _Exam();
       exam.stage.value = UserExamStage.reviewing;
       exam.secondsLeft.value = 90;
       exam.answers.add(UserExamAnswer(questionId: 1, choices: []));
@@ -410,7 +413,7 @@ void main() {
               ),
             ),
           ),
-          'exam': const UserExamPage(),
+          'exam': UserExamPage(controller: exam),
         }.entries) {
           await display(tester, entry.value, size, preview: entry.key);
           if (size.width == 320) {
@@ -438,7 +441,7 @@ void main() {
     (tester) async {
       addTearDown(() => tester.binding.setSurfaceSize(null));
       const size = Size(360, 800);
-      final selected = 0.obs;
+      final selected = Signal(0);
       await display(
         tester,
         CategoryBrowser(
@@ -475,9 +478,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(await result, '改动');
       tester.view.resetViewInsets();
-      final favorites =
-          Get.put<LocalFavoriteController>(_Favorites()) as _Favorites;
-      await display(tester, LocalFavoritePage(), size);
+      final favorites = _Favorites();
+      await display(tester, LocalFavoritePage(controller: favorites), size);
       await tester.longPressAt(tester.getCenter(find.text('收藏0')));
       await tester.pumpAndSettle();
       await tester.tapAt(tester.getCenter(find.text('收藏1')));
@@ -496,12 +498,7 @@ void main() {
     (tester) async {
       addTearDown(() => tester.binding.setSurfaceSize(null));
       await preparePreview(tester);
-      Get.put(UserService());
-      Get.put<UserCenterController>(_Center(), tag: "1");
-      Get.put<NovelSubscribeController>(_Subscriptions());
-      for (int i = 0; i < 3; i++) {
-        Get.put<UserCommentController>(_Comments(i), tag: "1_$i");
-      }
+      provideService(UserService());
       final controller = NewsDetailController(newsUrl: '', id: 1, title: '最新资讯')
         ..htmlContent.value = '<p>示例内容</p>';
       for (final size in const [
@@ -534,7 +531,9 @@ void main() {
               ),
             ),
           ),
-          'subscription': Scaffold(body: NovelSubscribeView()),
+          'subscription': Scaffold(
+            body: NovelSubscribeView(controller: _Subscriptions()),
+          ),
         }.entries) {
           await display(tester, entry.value, size, preview: entry.key);
           expect(find.text('作品甲'), findsOneWidget, reason: entry.key);
@@ -546,7 +545,12 @@ void main() {
           preview: 'article',
         );
         expect(find.text('设置'.i18n), findsOneWidget);
-        await display(tester, UserCenterPage(1), size, preview: 'center');
+        await display(
+          tester,
+          UserCenterPage(1, controller: _Center()..onInit()),
+          size,
+          preview: 'center',
+        );
         await tester.tap(find.text('关注'.i18n));
         await tester.pumpAndSettle();
         expect(find.text('已关注'.i18n), findsOneWidget);
@@ -554,7 +558,7 @@ void main() {
         await tester.pumpAndSettle();
         await display(
           tester,
-          const UserCommentPage(1),
+          const UserCommentPage(1, create: _Comments.new),
           size,
           preview: 'comments',
         );
@@ -573,12 +577,12 @@ void main() {
     tester,
   ) async {
     addTearDown(() => tester.binding.setSurfaceSize(null));
-    final loading = false.obs;
+    final loading = Signal(false);
     final events = <String>[];
     await display(
       tester,
       BrowserFrame(
-        title: '网页'.obs,
+        title: Signal('网页'),
         loading: loading,
         back: () => events.add('back'),
         reload: () => events.add('reload'),

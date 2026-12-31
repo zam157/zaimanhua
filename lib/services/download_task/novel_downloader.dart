@@ -1,3 +1,5 @@
+import 'package:signals_flutter/signals_flutter.dart';
+
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -9,26 +11,21 @@ import 'package:zai_x/models/db/novel_download_info.dart';
 import 'package:zai_x/models/db/download_status.dart';
 import 'package:zai_x/requests/novel_request.dart';
 import 'package:zai_x/services/novel_download_service.dart';
-import 'package:get/get.dart';
 
 // ignore: depend_on_referenced_packages
 import 'package:path/path.dart' as p;
 import 'package:zai_x/app/i18n.dart';
 
 class NovelDownloader {
-  late Rx<NovelDownloadInfo> info;
+  late Signal<NovelDownloadInfo> info;
   final Function() onUpdateTask;
   NovelDownloader(NovelDownloadInfo item, {required this.onUpdateTask}) {
-    info = Rx<NovelDownloadInfo>(item);
+    info = Signal<NovelDownloadInfo>(item);
   }
   final NovelRequest request = NovelRequest();
   DownloadStatus get status => info.value.status;
   CancelToken? cancelToken;
-  Dio dio = Dio(BaseOptions(
-    headers: {
-      'Referer': "http://www.zaimanhua.com/",
-    },
-  ));
+  Dio dio = Dio(BaseOptions(headers: {'Referer': "http://www.zaimanhua.com/"}));
   void start() {
     _startDownload();
   }
@@ -43,8 +40,10 @@ class NovelDownloader {
   }
 
   void cancel() async {
-    var result = await DialogUtils.showAlertDialog("确定要取消此任务吗?".i18n,
-        title: "取消任务".i18n);
+    var result = await DialogUtils.showAlertDialog(
+      "确定要取消此任务吗?".i18n,
+      title: "取消任务".i18n,
+    );
     if (!result) {
       return;
     }
@@ -96,28 +95,37 @@ class NovelDownloader {
         cache: false,
       );
       var fileName = await _saveContent(content);
-      var subStr =
-          content.substring(0, content.length < 200 ? content.length : 200);
+      var subStr = content.substring(
+        0,
+        content.length < 200 ? content.length : 200,
+      );
       //检查是否是插画
       if (subStr.contains(RegExp('<img.*?>'))) {
         List<String> imgs = [];
-        for (var item in RegExp(r'<img.*?src=[' '""](.*?)[' '""].*?>')
-            .allMatches(content)) {
+        for (var item in RegExp(
+          r'<img.*?src=['
+          '""](.*?)['
+          '""].*?>',
+        ).allMatches(content)) {
           var src = item.group(1);
           if (src != null && src.isNotEmpty) {
             imgs.add(src);
           }
         }
-        info.update((val) {
-          val!.fileName = fileName;
+        {
+          final val = info.peek();
+          val.fileName = fileName;
           val.imageUrls = imgs;
           val.isImage = true;
-        });
+          info.set(val, force: true);
+        }
       } else {
-        info.update((val) {
-          val!.fileName = fileName;
+        {
+          final val = info.peek();
+          val.fileName = fileName;
           val.isImage = false;
-        });
+          info.set(val, force: true);
+        }
       }
 
       await _saveInfo();
@@ -152,18 +160,18 @@ class NovelDownloader {
 
         var result = await dio.get(
           url,
-          options: Options(
-            responseType: ResponseType.bytes,
-          ),
+          options: Options(responseType: ResponseType.bytes),
           cancelToken: cancelToken,
         );
         bytes = result.data;
       }
       var baseName = Uri.parse(url).path;
       var fileName = await _saveImage(bytes, index, p.extension(baseName));
-      info.update((val) {
-        val!.imageFiles.add(fileName);
-      });
+      {
+        final val = info.peek();
+        val.imageFiles.add(fileName);
+        info.set(val, force: true);
+      }
       await _saveInfo();
     } catch (e) {
       Log.logPrint(e);
@@ -196,7 +204,10 @@ class NovelDownloader {
   }
 
   Future<String> _saveImage(
-      Uint8List bytes, int index, String extension) async {
+    Uint8List bytes,
+    int index,
+    String extension,
+  ) async {
     var dir = info.value.savePath;
     var fileName = "${(index + 1).toString().padLeft(3, "0")}$extension";
     var file = File(p.join(dir, fileName));
@@ -208,9 +219,11 @@ class NovelDownloader {
   }
 
   void updateStatus(DownloadStatus e, {bool updateTask = true}) async {
-    info.update((val) {
-      val!.status = e;
-    });
+    {
+      final val = info.peek();
+      val.status = e;
+      info.set(val, force: true);
+    }
     if (updateTask) {
       onUpdateTask();
     }

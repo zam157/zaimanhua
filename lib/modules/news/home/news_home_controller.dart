@@ -1,19 +1,18 @@
+import 'package:signals_flutter/signals_flutter.dart';
+
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/app/controller/base_controller.dart';
 import 'package:zai_x/app/event_bus.dart';
 import 'package:zai_x/models/news/news_tag_model.dart';
-import 'package:zai_x/modules/news/home/news_list_controller.dart';
 import 'package:zai_x/requests/news_request.dart';
-import 'package:get/get.dart';
 import 'package:zai_x/app/i18n.dart';
 
-class NewsHomeController extends GetxController
-    with GetTickerProviderStateMixin {
+class NewsHomeController extends PagedTabsController {
   NewsRequest request = NewsRequest();
   late TabController tabController;
-  var loadding = true;
+  final loading = Signal(true);
   List<NewsTagModel> categores = [];
   var error = false;
   var errorMsg = "";
@@ -37,32 +36,30 @@ class NewsHomeController extends GetxController
   @override
   void onClose() {
     streamSubscription?.cancel();
+    if (categores.isNotEmpty) tabController.dispose();
     super.onClose();
   }
 
   void loadCategores() async {
     try {
-      loadding = true;
+      loading.value = true;
       error = false;
-      update();
       var category = await request.category();
+      if (isClosed) return;
       category.insert(0, NewsTagModel(id: 0, name: "最新".i18n));
-      tabController = TabController(length: category.length, vsync: this);
+      tabController = TabController(length: category.length, vsync: vsync);
 
       categores = category;
     } catch (e) {
       errorMsg = e.toString();
       error = true;
     } finally {
-      loadding = false;
-      update();
+      if (!isClosed) loading.value = false;
     }
   }
 
   void refreshOrScrollTop() {
-    var tabIndex = tabController.index;
-    BasePageController controller;
-    controller = Get.find<NewsListController>(tag: "${categores[tabIndex].id}");
-    controller.scrollToTopOrRefresh();
+    if (categores.isEmpty) return;
+    refreshTab(categores[tabController.index].id);
   }
 }

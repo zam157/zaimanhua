@@ -1,11 +1,11 @@
-import 'package:get/get.dart';
+import 'package:signals_flutter/signals_flutter.dart';
 import 'package:zai_x/app/controller/base_controller.dart';
 
 /// Use the same keys as the queue so identical chapter IDs in different
 /// novel volumes stay independent.
 abstract class ChapterSelection<V, C> extends BaseController {
-  final volumes = <V>[].obs;
-  final _selected = Rx<Set<String>>({});
+  final volumes = ListSignal<V>([]);
+  final _selected = Signal<Set<String>>({});
 
   String get title;
   Set<String> get downloadIds;
@@ -32,9 +32,10 @@ abstract class ChapterSelection<V, C> extends BaseController {
       _selected.value.contains(taskId(volume, chapter)) &&
       available(volume, chapter);
 
-  Iterable<String> availableIds(V volume) => chapters(volume)
-      .where((chapter) => available(volume, chapter))
-      .map((chapter) => taskId(volume, chapter));
+  Iterable<String> availableIds(V volume) =>
+      chapters(volume)
+          .where((chapter) => available(volume, chapter))
+          .map((chapter) => taskId(volume, chapter));
 
   Set<String> get allIds => volumes.expand(availableIds).toSet();
   int countSelected(Iterable<String> ids) =>

@@ -3,16 +3,9 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/app/controller/base_controller.dart';
 import 'package:zai_x/app/event_bus.dart';
-import 'package:zai_x/modules/comic/home/category/comic_category_controller.dart';
-//import 'package:zai_x/modules/comic/home/category/comic_category_controller.dart';
-import 'package:zai_x/modules/comic/home/latest/comic_latest_controller.dart';
-import 'package:zai_x/modules/comic/home/rank/comic_rank_controller.dart';
-import 'package:zai_x/modules/comic/home/recommend/comic_recommend_controller.dart';
 import 'package:zai_x/routes/app_navigator.dart';
-import 'package:get/get.dart';
 
-class ComicHomeController extends GetxController
-    with GetTickerProviderStateMixin {
+class ComicHomeController extends PagedTabsController {
   late TabController tabController;
 
   StreamSubscription<dynamic>? streamSubscription;
@@ -27,24 +20,20 @@ class ComicHomeController extends GetxController
         }
       },
     );
-    tabController = TabController(length: 4, vsync: this);
+    tabController = TabController(length: 4, vsync: vsync);
 
     super.onInit();
   }
 
   void refreshOrScrollTop() {
-    var tabIndex = tabController.index;
-    BasePageController? controller;
-    if (tabIndex == 0) {
-      controller = Get.find<ComicRecommendController>();
-    } else if (tabIndex == 1) {
-      controller = Get.find<ComicLatestController>();
-    } else if (tabIndex == 2) {
-      controller = Get.find<ComicCategoryController>();
-    } else if (tabIndex == 3) {
-      controller = Get.find<ComicRankController>();
-    }
-    controller?.scrollToTopOrRefresh();
+    refreshTab(tabController.index);
+  }
+
+  @override
+  void onClose() {
+    streamSubscription?.cancel();
+    tabController.dispose();
+    super.onClose();
   }
 
   void search() {

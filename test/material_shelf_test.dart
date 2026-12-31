@@ -1,3 +1,7 @@
+import 'package:zai_x/routes/app_navigator.dart';
+
+import 'test_services.dart';
+
 import 'package:zai_x/app/material_region.dart';
 
 import 'dart:io';
@@ -7,10 +11,8 @@ import 'package:extended_image/extended_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
-import 'package:zai_x/app/getx_host.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get/get.dart';
 import 'package:hive/hive.dart';
 import 'package:zai_x/app/app_style.dart';
 import 'package:zai_x/app/i18n.dart';
@@ -32,11 +34,7 @@ class _Settings extends AppSettingsService {
   void onInit() {}
 }
 
-class _User extends UserService {
-  @override
-  // ignore: must_call_super
-  void onInit() {}
-}
+class _User extends UserService {}
 
 class _Shelf extends ComicSubscribeController {
   @override
@@ -94,20 +92,18 @@ Future<void> _capture(WidgetTester tester, String name) async {
 
 void main() {
   testWidgets(
-    'GetX shelf supports modern filters, selection, theme and locale changes',
+    'Shelf supports modern filters, selection, theme and locale changes',
     (tester) async {
-      Get.testMode = true;
       tester.view.devicePixelRatio = 1;
       if (!Hive.isAdapterRegistered(1)) {
         Hive.registerAdapter(ComicHistoryAdapter());
       }
-      final db = Get.put(DBService());
+      final db = provideService(DBService());
       final shelf = _Shelf();
-      Get.put<AppSettingsService>(_Settings());
-      Get.put(LocalStorageService());
-      Get.put<UserService>(_User()..logined.value = true);
-      final page = BookshelfPage();
-      Get.put<ComicSubscribeController>(shelf, tag: page.controllerTag);
+      provideService<AppSettingsService>(_Settings());
+      provideService(LocalStorageService());
+      provideService<UserService>(_User()..logined.value = true);
+      final page = BookshelfPage(comicController: shelf);
       late Directory temp;
       final covers = <ui.Image>[];
       await tester.runAsync(() async {
@@ -176,7 +172,7 @@ void main() {
       });
       addTearDown(() async {
         AppI18n.useTraditional = false;
-        Get.reset();
+        resetServices();
         tester.view.resetPhysicalSize();
         tester.view.resetDevicePixelRatio();
         for (final image in covers) {
@@ -228,15 +224,16 @@ void main() {
           }
         }
         await tester.pumpWidget(
-          GetMaterialApp(
-            theme: dark ? GetxHost.dark : GetxHost.light,
+          MaterialApp(
+            navigatorKey: AppNavigator.rootKey,
+            theme: dark ? MaterialUiTheme.dark : MaterialUiTheme.light,
             locale: Locale('zh', traditional ? 'TW' : 'CN'),
             supportedLocales: const [Locale('zh', 'CN'), Locale('zh', 'TW')],
-            localizationsDelegates: GetxHost.delegates,
+            localizationsDelegates: GlobalMaterialLocalizations.delegates,
             navigatorObservers: [FlutterSmartDialog.observer],
             builder: FlutterSmartDialog.init(
               builder: (context, child) => MaterialUiTheme(
-                brightness: GetxHost.brightness(context),
+                brightness: Theme.of(context).brightness,
                 child: child!,
               ),
             ),
@@ -284,10 +281,10 @@ void main() {
       SmartDialog.dismiss();
       await tester.pumpAndSettle();
       expect(find.text('书架弹窗'), findsNothing);
-      Get.to(() => const Scaffold(body: Text('详情占位')));
+      AppNavigator.push(() => const Scaffold(body: Text('详情占位')));
       await tester.pumpAndSettle();
       expect(find.text('详情占位'), findsOneWidget);
-      Get.back();
+      AppNavigator.pop();
       await tester.pumpAndSettle();
       expect(find.text('最近阅读'), findsOneWidget);
       await tester.tap(find.text('状态'));

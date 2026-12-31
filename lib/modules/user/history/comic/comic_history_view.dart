@@ -1,3 +1,4 @@
+import 'package:zai_x/app/controller/screen_controller.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/app/utils.dart';
 import 'package:zai_x/models/user/comic_history_model.dart';
@@ -6,14 +7,19 @@ import 'package:zai_x/routes/app_navigator.dart';
 import 'package:zai_x/widgets/keep_alive_wrapper.dart';
 import 'package:zai_x/widgets/reading_record.dart';
 import 'package:zai_x/widgets/book_list_view.dart';
-import 'package:get/get.dart';
 import 'package:zai_x/app/i18n.dart';
 
-class ComicHistoryView extends StatelessWidget {
-  final ComicHistoryController controller;
-  ComicHistoryView({super.key})
-      : controller = Get.put(ComicHistoryController());
+class ComicHistoryView extends ControllerScreen<ComicHistoryController> {
+  const ComicHistoryView({super.controller, super.key});
 
+  @override
+  State<ComicHistoryView> createState() => _ComicHistoryViewState();
+}
+
+class _ComicHistoryViewState
+    extends ScreenState<ComicHistoryView, ComicHistoryController> {
+  @override
+  ComicHistoryController createController() => ComicHistoryController();
   @override
   Widget build(BuildContext context) {
     return KeepAliveWrapper(
@@ -33,10 +39,11 @@ class ComicHistoryView extends StatelessWidget {
 
   Widget buildItem(UserComicHistoryModel item) {
     return ReadingRecord(
-        cover: item.cover,
-        title: item.comicName.i18n,
-        progress: '${item.chapterName} · 第${item.record}页'.i18n,
-        time: Utils.formatTimestamp(item.viewingTime ?? 0),
-        onTap: () => AppNavigator.toComicDetail(item.comicId));
+      cover: item.cover,
+      title: item.comicName.i18n,
+      progress: '${item.chapterName} · 第${item.record}页'.i18n,
+      time: Utils.formatTimestamp(item.viewingTime ?? 0),
+      onTap: () => AppNavigator.toComicDetail(item.comicId),
+    );
   }
 }

@@ -1,8 +1,11 @@
+import 'test_services.dart';
+
+import 'package:signals_flutter/signals_flutter.dart';
+
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get/get.dart';
 import 'package:zai_x/app/app_style.dart';
 import 'package:zai_x/models/comic/detail_info.dart';
 import 'package:zai_x/models/comic/view_point_model.dart';
@@ -10,6 +13,7 @@ import 'package:zai_x/modules/comic/reader/comic_reader_controller.dart';
 import 'package:zai_x/requests/comic_request.dart';
 import 'package:zai_x/services/app_settings_service.dart';
 import 'package:zai_x/widgets/reader_view_points.dart';
+
 import 'activity_preview.dart';
 
 class _Settings extends AppSettingsService {
@@ -21,8 +25,10 @@ class _Settings extends AppSettingsService {
 class _Request extends ComicRequest {
   final pending = <Completer<List<ComicViewPointModel>>>[];
   @override
-  Future<List<ComicViewPointModel>> viewPoints(
-      {required int comicId, required int chapterId}) {
+  Future<List<ComicViewPointModel>> viewPoints({
+    required int comicId,
+    required int chapterId,
+  }) {
     pending.add(Completer());
     return pending.last.future;
   }
@@ -32,21 +38,23 @@ class _Reader extends ComicReaderController {
   static final chaptersForTest = [
     for (final id in [1, 2])
       ComicDetailChapterItem(
-          chapterId: id,
-          chapterTitle: '$id',
-          updateTime: 0,
-          fileSize: 0,
-          chapterOrder: id),
+        chapterId: id,
+        chapterTitle: '$id',
+        updateTime: 0,
+        fileSize: 0,
+        chapterOrder: id,
+      ),
   ];
 
   _Reader()
-      : super(
-            comicId: 1,
-            comicTitle: '',
-            comicCover: '',
-            chapters: chaptersForTest,
-            chapter: chaptersForTest.first,
-            isLongComic: false);
+    : super(
+        comicId: 1,
+        comicTitle: '',
+        comicCover: '',
+        chapters: chaptersForTest,
+        chapter: chaptersForTest.first,
+        isLongComic: false,
+      );
   final api = _Request();
   @override
   ComicRequest get request => api;
@@ -58,44 +66,50 @@ class _Reader extends ComicReaderController {
   }
 }
 
-ComicViewPointModel point(String text, [int votes = 0]) =>
-    ComicViewPointModel(id: 1, uid: 1, content: text, num: votes.obs, page: 1);
+ComicViewPointModel point(String text, [int votes = 0]) => ComicViewPointModel(
+  id: 1,
+  uid: 1,
+  content: text,
+  num: Signal(votes),
+  page: 1,
+);
 
 void main() {
   setUp(() {
-    Get.testMode = true;
-    Get.put<AppSettingsService>(_Settings());
+    provideService<AppSettingsService>(_Settings());
   });
-  tearDown(() => Get.reset());
+  tearDown(() => resetServices());
 
-  test('Only the newest chapter and refresh response can update the list',
-      () async {
-    final reader = _Reader();
-    final first = reader.loadViewPoints();
-    reader.chapterIndex.value = 1;
-    final second = reader.loadViewPoints();
-    reader.api.pending[1].complete([point('第二', 1), point('第一', 2)]);
-    await second;
-    reader.api.pending.first.complete([point('上一话')]);
-    await first;
-    expect(reader.viewPoints.map((p) => p.content), ['第一', '第二']);
-    final refresh = reader.loadViewPoints();
-    expect(reader.viewPoints.length, 2);
-    final newer = reader.loadViewPoints();
-    reader.api.pending[2].complete([]);
-    await refresh;
-    expect(reader.viewPointsLoading.value, isTrue);
-    reader.api.pending[3].complete([]);
-    await newer;
-    expect(reader.viewPoints, isEmpty);
-    expect(reader.viewPointsLoading.value, isFalse);
-  });
+  test(
+    'Only the newest chapter and refresh response can update the list',
+    () async {
+      final reader = _Reader();
+      final first = reader.loadViewPoints();
+      reader.chapterIndex.value = 1;
+      final second = reader.loadViewPoints();
+      reader.api.pending[1].complete([point('第二', 1), point('第一', 2)]);
+      await second;
+      reader.api.pending.first.complete([point('上一话')]);
+      await first;
+      expect(reader.viewPoints.map((p) => p.content), ['第一', '第二']);
+      final refresh = reader.loadViewPoints();
+      expect(reader.viewPoints.length, 2);
+      final newer = reader.loadViewPoints();
+      reader.api.pending[2].complete([]);
+      await refresh;
+      expect(reader.viewPointsLoading.value, isTrue);
+      reader.api.pending[3].complete([]);
+      await newer;
+      expect(reader.viewPoints, isEmpty);
+      expect(reader.viewPointsLoading.value, isFalse);
+    },
+  );
 
   for (final (width, height, scale) in [
     (320.0, 700.0, 1.8),
     (390.0, 844.0, 1.0),
     (700.0, 320.0, 1.0),
-    (1200.0, 800.0, 1.0)
+    (1200.0, 800.0, 1.0),
   ]) {
     testWidgets('Chapter reactions and keyboard at $width', (tester) async {
       await preparePreview(tester);
@@ -103,28 +117,32 @@ void main() {
       tester.view.physicalSize = Size(width, height);
       addTearDown(tester.view.reset);
       final reader = _Reader();
-      reader.viewPoints.assignAll([
+      reader.viewPoints.value = List.of([
         point('这个伏笔居然在第一话就出现了！'),
         point('下一话见'),
         point('回头看了一遍，原来车站那一幕和开头的场景是同一天。'),
         point('最后一格好美'),
         for (int i = 5; i <= 11; i++) point('第$i条'),
       ]);
-      await tester.pumpWidget(MaterialApp(
-        theme: width >= 700 ? AppStyle.darkTheme : AppStyle.lightTheme,
-        localizationsDelegates: const [
-          GlobalMaterialLocalizations.delegate
-        ],
-        builder: (context, child) => MediaQuery(
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: width >= 700 ? AppStyle.darkTheme : AppStyle.lightTheme,
+          localizationsDelegates: const [GlobalMaterialLocalizations.delegate],
+          builder: (context, child) => MediaQuery(
             data: MediaQuery.of(context)
                 .copyWith(textScaler: TextScaler.linear(scale)),
-            child: RepaintBoundary(key: previewKey, child: child!)),
-        home: Scaffold(
+            child: RepaintBoundary(key: previewKey, child: child!),
+          ),
+          home: Scaffold(
             body: Builder(
-                builder: (context) => IconButton(
-                    icon: const Icon(Icons.forum_outlined),
-                    onPressed: () => showReaderViewPoints(context, reader)))),
-      ));
+              builder: (context) => IconButton(
+                icon: const Icon(Icons.forum_outlined),
+                onPressed: () => showReaderViewPoints(context, reader),
+              ),
+            ),
+          ),
+        ),
+      );
       await tester.tap(find.byIcon(Icons.forum_outlined));
       await tester.pumpAndSettle();
       await capturePreview(tester, 'viewpoints', width);
@@ -136,12 +154,15 @@ void main() {
       expect(find.text('暂无吐槽'), findsOneWidget);
       final field = find.byType(TextField);
       await tester.enterText(field, '保留草稿');
-      tester.view.viewInsets =
-          FakeViewPadding(bottom: height < 500 ? 180 : 280);
+      tester.view.viewInsets = FakeViewPadding(
+        bottom: height < 500 ? 180 : 280,
+      );
       await tester.pumpAndSettle();
       final send = find.byTooltip('发布');
-      expect(tester.getBottomRight(send).dy,
-          lessThanOrEqualTo(height - tester.view.viewInsets.bottom));
+      expect(
+        tester.getBottomRight(send).dy,
+        lessThanOrEqualTo(height - tester.view.viewInsets.bottom),
+      );
       await tester.tap(send);
       await tester.pump();
       await tester.tap(send);

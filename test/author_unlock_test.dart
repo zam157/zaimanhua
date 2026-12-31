@@ -1,6 +1,9 @@
+import 'package:zai_x/routes/app_navigator.dart';
+
+import 'test_services.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get/get.dart';
 import 'package:zai_x/modules/hitomi/author_unlock.dart';
 
 Future<void> _tapAuthor(WidgetTester tester, int times) async {
@@ -19,25 +22,30 @@ Future<void> _submit(WidgetTester tester, String command) async {
 void main() {
   var unlocks = 0;
   Widget screen() => MaterialApp(
-        localizationsDelegates: const [GlobalMaterialLocalizations.delegate],
-        home: Scaffold(
-          body: AuthorUnlock(onUnlock: () async {
-            unlocks++;
-          }),
-        ),
-      );
+    localizationsDelegates: const [GlobalMaterialLocalizations.delegate],
+    home: Scaffold(
+      body: AuthorUnlock(
+        onUnlock: () async {
+          unlocks++;
+        },
+      ),
+    ),
+  );
   setUp(() => unlocks = 0);
 
-  testWidgets('ten taps ask for a command without revealing it',
-      (tester) async {
+  testWidgets('ten taps ask for a command without revealing it', (
+    tester,
+  ) async {
     await tester.pumpWidget(screen());
     await _tapAuthor(tester, 9);
     expect(find.byType(TextField), findsNothing);
     await _tapAuthor(tester, 1);
     expect(find.byType(TextField), findsOneWidget);
     expect(unlocks, 0);
-    expect(find.textContaining(RegExp('hitomi', caseSensitive: false)),
-        findsNothing);
+    expect(
+      find.textContaining(RegExp('hitomi', caseSensitive: false)),
+      findsNothing,
+    );
     final field = tester.widget<TextField>(find.byType(TextField));
     // The keyboard must not correct, suggest or remember the command.
     expect(field.autocorrect, isFalse);
@@ -53,8 +61,9 @@ void main() {
     expect(find.byType(TextField), findsNothing);
   });
 
-  testWidgets('keyboard submit tolerates capitals and stray spaces',
-      (tester) async {
+  testWidgets('keyboard submit tolerates capitals and stray spaces', (
+    tester,
+  ) async {
     await tester.pumpWidget(screen());
     await _tapAuthor(tester, 10);
     await tester.enterText(find.byType(TextField), ' Hitomi ');
@@ -80,8 +89,9 @@ void main() {
     expect(unlocks, 1);
   });
 
-  testWidgets('empty input, cancel and tapping outside do nothing',
-      (tester) async {
+  testWidgets('empty input, cancel and tapping outside do nothing', (
+    tester,
+  ) async {
     await tester.pumpWidget(screen());
     await _tapAuthor(tester, 10);
     await _submit(tester, '');
@@ -105,30 +115,35 @@ void main() {
     expect(find.byType(TextField), findsNothing);
   });
 
-  testWidgets('the prompt closes before the about dialog is dismissed',
-      (tester) async {
-    Get.testMode = true;
+  testWidgets('the prompt closes before the about dialog is dismissed', (
+    tester,
+  ) async {
     var opened = 0;
-    await tester.pumpWidget(GetMaterialApp(
-      localizationsDelegates: const [GlobalMaterialLocalizations.delegate],
-      home: Builder(
-        builder: (context) => Scaffold(
-          body: TextButton(
-            onPressed: () => showAboutDialog(
-              context: context,
-              applicationName: 'app',
-              children: [
-                AuthorUnlock(onUnlock: () async {
-                  opened++;
-                  Get.back();
-                }),
-              ],
+    await tester.pumpWidget(
+      MaterialApp(
+        navigatorKey: AppNavigator.rootKey,
+        localizationsDelegates: const [GlobalMaterialLocalizations.delegate],
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () => showAboutDialog(
+                context: context,
+                applicationName: 'app',
+                children: [
+                  AuthorUnlock(
+                    onUnlock: () async {
+                      opened++;
+                      AppNavigator.pop();
+                    },
+                  ),
+                ],
+              ),
+              child: const Text('about'),
             ),
-            child: const Text('about'),
           ),
         ),
       ),
-    ));
+    );
     await tester.tap(find.text('about'));
     await tester.pumpAndSettle();
     await _tapAuthor(tester, 10);
@@ -138,6 +153,6 @@ void main() {
     expect(find.byType(TextField), findsNothing);
     expect(find.text('about'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
-    Get.reset();
+    resetServices();
   });
 }

@@ -1,15 +1,15 @@
+import 'package:signals_flutter/signals_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/requests/user_request.dart';
 import 'package:zai_x/services/user_service.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:zai_x/app/i18n.dart';
 
 class UserLoginController {
   final TextEditingController userNameController = TextEditingController();
   final TextEditingController passwordController = TextEditingController();
   final UserRequest userRequest = UserRequest();
-  var loadding = false.obs;
+  var loadding = Signal(false);
   void dispose() {
     userNameController.dispose();
     passwordController.dispose();

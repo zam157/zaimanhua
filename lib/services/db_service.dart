@@ -1,3 +1,4 @@
+import 'package:zai_x/app/app_container.dart';
 import 'package:zai_x/app/app_constant.dart';
 import 'package:zai_x/app/log.dart';
 import 'package:zai_x/models/db/comic_history.dart';
@@ -5,12 +6,11 @@ import 'package:zai_x/models/db/local_favorite.dart';
 import 'package:zai_x/models/db/novel_history.dart';
 import 'package:zai_x/models/user/comic_history_model.dart';
 import 'package:zai_x/models/user/novel_history_model.dart';
-import 'package:get/get.dart';
 import 'package:hive/hive.dart';
 import 'package:path_provider/path_provider.dart';
 
-class DBService extends GetxService {
-  static DBService get instance => Get.find<DBService>();
+class DBService {
+  static DBService get instance => appContainer.read(dbServiceProvider);
   late Box newsLikeBox;
   late Box<ComicHistory> comicHistoryBox;
   late Box<NovelHistory> novelHistoryBox;
@@ -22,22 +22,10 @@ class DBService extends GetxService {
   late Box comicReadChapterBox;
   Future init() async {
     var dir = await getApplicationSupportDirectory();
-    newsLikeBox = await Hive.openBox(
-      "ZaiNewsLike",
-      path: dir.path,
-    );
-    comicHistoryBox = await Hive.openBox(
-      "ZaiComicHistory",
-      path: dir.path,
-    );
-    novelHistoryBox = await Hive.openBox(
-      "ZaiNovelHistory",
-      path: dir.path,
-    );
-    localFavoriteBox = await Hive.openBox(
-      "ZaiLocalFavorite",
-      path: dir.path,
-    );
+    newsLikeBox = await Hive.openBox("ZaiNewsLike", path: dir.path);
+    comicHistoryBox = await Hive.openBox("ZaiComicHistory", path: dir.path);
+    novelHistoryBox = await Hive.openBox("ZaiNovelHistory", path: dir.path);
+    localFavoriteBox = await Hive.openBox("ZaiLocalFavorite", path: dir.path);
     comicReadChapterBox = await Hive.openBox(
       "ZaiComicReadChapter",
       path: dir.path,
@@ -122,8 +110,9 @@ class DBService extends GetxService {
   void syncRemoteComicHistory(List<UserComicHistoryModel> items) {
     try {
       for (var item in items) {
-        var remoteTime =
-            DateTime.fromMillisecondsSinceEpoch((item.viewingTime ?? 0) * 1000);
+        var remoteTime = DateTime.fromMillisecondsSinceEpoch(
+          (item.viewingTime ?? 0) * 1000,
+        );
         //本地是否存在记录
         var local = comicHistoryBox.get(item.comicId);
         if (local != null && local.chapterId != 0) {
@@ -195,8 +184,9 @@ class DBService extends GetxService {
   void syncRemoteNovelHistory(List<UserNovelHistoryModel> items) {
     try {
       for (var item in items) {
-        var remoteTime =
-            DateTime.fromMillisecondsSinceEpoch((item.viewingTime ?? 0) * 1000);
+        var remoteTime = DateTime.fromMillisecondsSinceEpoch(
+          (item.viewingTime ?? 0) * 1000,
+        );
         //本地是否存在记录
         var local = novelHistoryBox.get(item.lnovelId);
         if (local != null && local.chapterId != 0) {
@@ -246,8 +236,11 @@ class DBService extends GetxService {
     return localFavoriteBox.containsKey(id);
   }
 
-  void putComicFavorite(
-      {required String title, required String cover, required int comicId}) {
+  void putComicFavorite({
+    required String title,
+    required String cover,
+    required int comicId,
+  }) {
     var id = "${AppConstant.kTypeComic}_$comicId";
     localFavoriteBox.put(
       id,
@@ -267,3 +260,5 @@ class DBService extends GetxService {
     localFavoriteBox.delete(id);
   }
 }
+
+final dbServiceProvider = Provider<DBService>((ref) => DBService());

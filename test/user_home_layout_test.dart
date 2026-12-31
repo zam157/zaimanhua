@@ -1,4 +1,7 @@
-import 'package:zai_x/app/getx_host.dart';
+import 'package:zai_x/routes/app_navigator.dart';
+
+import 'test_services.dart';
+
 import 'package:flutter/foundation.dart' show LicenseRegistry;
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:zai_x/app/dialog_utils.dart';
@@ -10,7 +13,6 @@ import 'activity_preview.dart';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get/get.dart';
 import 'package:zai_x/app/i18n.dart';
 import 'package:zai_x/modules/user/user_home_controller.dart';
 import 'package:zai_x/modules/user/user_home_page.dart';
@@ -23,11 +25,10 @@ void main() {
     tester,
   ) async {
     await preparePreview(tester);
-    Get.testMode = true;
-    Get.put(LocalStorageService());
-    Get.put<AppSettingsService>(_Settings());
-    Get.put<UserService>(_User());
-    Get.put<UserHomeController>(_Menu());
+    provideService(LocalStorageService());
+    provideService<AppSettingsService>(_Settings());
+    provideService<UserService>(_User());
+    final menu = _Menu();
     Utils.packageInfo = PackageInfo(
       appName: '再漫画X',
       packageName: 'test',
@@ -36,19 +37,20 @@ void main() {
     );
     registerUpstreamLicense();
     addTearDown(() {
-      Get.reset();
+      resetServices();
       tester.binding.setSurfaceSize(null);
     });
     for (final size in const [Size(390, 844), Size(320, 700)]) {
       await tester.binding.setSurfaceSize(size);
       await tester.pumpWidget(
-        GetMaterialApp(
-          theme: GetxHost.light,
-          darkTheme: GetxHost.dark,
-          themeMode: size.width == 320 ? GetxHost.darkMode : GetxHost.lightMode,
-          localizationsDelegates: GetxHost.delegates,
+        MaterialApp(
+          navigatorKey: AppNavigator.rootKey,
+          theme: MaterialUiTheme.light,
+          darkTheme: MaterialUiTheme.dark,
+          themeMode: size.width == 320 ? ThemeMode.dark : ThemeMode.light,
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
           builder: (context, child) => MaterialUiTheme(
-            brightness: GetxHost.brightness(context),
+            brightness: Theme.of(context).brightness,
             child: MediaQuery(
               data: MediaQuery.of(context).copyWith(
                 textScaler: TextScaler.linear(size.width == 320 ? 1.8 : 1),
@@ -56,7 +58,7 @@ void main() {
               child: RepaintBoundary(key: previewKey, child: child!),
             ),
           ),
-          home: const UserHomePage(),
+          home: UserHomePage(controller: menu),
         ),
       );
       await tester.pumpAndSettle();
@@ -112,15 +114,14 @@ void main() {
   testWidgets(
     'account menu remains usable at phone, tablet and large text sizes',
     (tester) async {
-      Get.testMode = true;
-      Get.put(LocalStorageService());
-      Get.put<AppSettingsService>(_Settings());
-      final user = Get.put<UserService>(_User());
+      provideService(LocalStorageService());
+      provideService<AppSettingsService>(_Settings());
+      final user = provideService<UserService>(_User());
 
-      final menu = Get.put<UserHomeController>(_Menu()) as _Menu;
+      final menu = _Menu();
       addTearDown(() {
         AppI18n.useTraditional = false;
-        Get.reset();
+        resetServices();
         tester.binding.setSurfaceSize(null);
       });
       for (final size in [
@@ -133,23 +134,22 @@ void main() {
         AppI18n.useTraditional = size.width == 320;
         user.logined.value = size.width != 360;
         await tester.pumpWidget(
-          GetMaterialApp(
-            localizationsDelegates: GetxHost.delegates,
-            theme: GetxHost.light,
-            darkTheme: GetxHost.dark,
-            themeMode: size.width == 1100
-                ? GetxHost.lightMode
-                : GetxHost.darkMode,
+          MaterialApp(
+            navigatorKey: AppNavigator.rootKey,
+            localizationsDelegates: GlobalMaterialLocalizations.delegates,
+            theme: MaterialUiTheme.light,
+            darkTheme: MaterialUiTheme.dark,
+            themeMode: size.width == 1100 ? ThemeMode.light : ThemeMode.dark,
             builder: (context, child) => MediaQuery(
               data: MediaQuery.of(context).copyWith(
                 textScaler: TextScaler.linear(size.width == 320 ? 1.8 : 1),
               ),
               child: MaterialUiTheme(
-                brightness: GetxHost.brightness(context),
+                brightness: Theme.of(context).brightness,
                 child: child!,
               ),
             ),
-            home: const UserHomePage(),
+            home: UserHomePage(controller: menu),
           ),
         );
         await tester.pumpAndSettle();

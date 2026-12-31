@@ -1,10 +1,11 @@
+import 'test_services.dart';
+
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get/get.dart';
 import 'package:hive/hive.dart';
 import 'package:zai_x/services/comic_index/comic_index_service.dart';
 import 'package:zai_x/services/local_storage_service.dart';
@@ -48,26 +49,30 @@ class _FakeSources implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
-List<int> _index() => gzip.encode(utf8.encode(
-      '#ZCI1\t$_version\t2099-12-31T23:59:00Z\t2\t20\n'
-      '10\t测试作品\t\t作者甲\t1\t2\t5\n'
-      '20\t另一部\t\t作者乙\t0\t1\t3\n',
-    ));
+List<int> _index() => gzip.encode(
+  utf8.encode(
+    '#ZCI1\t$_version\t2099-12-31T23:59:00Z\t2\t20\n'
+    '10\t测试作品\t\t作者甲\t1\t2\t5\n'
+    '20\t另一部\t\t作者乙\t0\t1\t3\n',
+  ),
+);
 
-List<int> _meta(List<int> gz) => utf8.encode(jsonEncode({
-      'format': 1,
-      'version': _version,
-      'generatedAt': '2099-12-31T23:59:00Z',
-      'count': 2,
-      'maxId': 20,
-      'bytes': gz.length,
-      'file': 'comic_index.tsv.gz',
-    }));
+List<int> _meta(List<int> gz) => utf8.encode(
+  jsonEncode({
+    'format': 1,
+    'version': _version,
+    'generatedAt': '2099-12-31T23:59:00Z',
+    'count': 2,
+    'maxId': 20,
+    'bytes': gz.length,
+    'file': 'comic_index.tsv.gz',
+  }),
+);
 
 Map<String, List<int>> _files(List<int> gz, {List<int>? data}) => {
-      'comic_index.json': _meta(gz),
-      'comic_index.tsv.gz': data ?? gz,
-    };
+  'comic_index.json': _meta(gz),
+  'comic_index.tsv.gz': data ?? gz,
+};
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -78,12 +83,13 @@ void main() {
   late ComicIndexService service;
 
   setUp(() async {
-    Get.testMode = true;
     dir = await Directory.systemTemp.createTemp('zmh-comic-index-');
     storage = LocalStorageService();
-    storage.settingsBox =
-        await Hive.openBox('comic-index-settings', path: dir.path);
-    Get.put<LocalStorageService>(storage);
+    storage.settingsBox = await Hive.openBox(
+      'comic-index-settings',
+      path: dir.path,
+    );
+    provideService<LocalStorageService>(storage);
     sources = _FakeSources();
     now = DateTime.utc(2026, 9, 29, 12);
     service = ComicIndexService.forTest(
@@ -94,7 +100,7 @@ void main() {
   });
 
   tearDown(() async {
-    Get.reset();
+    resetServices();
     await storage.settingsBox.close();
     await dir.delete(recursive: true);
   });
@@ -104,7 +110,10 @@ void main() {
     final ms = t.millisecondsSinceEpoch;
     const hour = 3600 * 1000;
     bool due(int success, int failure) => ComicIndexService.isAutoCheckDue(
-        now: t, lastSuccess: success, lastFailure: failure);
+      now: t,
+      lastSuccess: success,
+      lastFailure: failure,
+    );
 
     expect(due(0, 0), isTrue);
     expect(due(ms - 23 * hour, 0), isFalse);
@@ -127,8 +136,10 @@ void main() {
     expect(service.info.value?.version, _version);
     expect(service.info.value?.downloaded, isTrue);
     expect((await service.load())?.lookup(10)?.isHidden, isTrue);
-    expect(File('${dir.path}/comic_index/comic_index.tsv.gz').readAsBytesSync(),
-        gz);
+    expect(
+      File('${dir.path}/comic_index/comic_index.tsv.gz').readAsBytesSync(),
+      gz,
+    );
 
     // 成功后 24 小时内不再自动检查
     sources.requests.clear();

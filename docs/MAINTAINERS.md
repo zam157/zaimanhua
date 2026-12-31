@@ -28,7 +28,7 @@ flutter run -d <设备ID>
 
 | 路径 | 职责 |
 | --- | --- |
-| [lib/modules/](../lib/modules/) | 按业务划分页面。已迁移模块使用 `*_provider.dart`，旧模块仍有 GetX 控制器。 |
+| [lib/modules/](../lib/modules/) | 按业务划分页面。共享请求见 `*_provider.dart`，交互逻辑见 `*_controller.dart`。 |
 | [lib/routes/](../lib/routes/) | 路由常量、页面绑定、导航帮助方法和资讯链接分流。 |
 | [lib/services/](../lib/services/) | 应用设置、账户生命周期、Hive、本地索引、AI、下载和更新。 |
 | [lib/requests/](../lib/requests/) | 各业务的官方 API 请求。共享 Dio 客户端、端点和鉴权逻辑在 `requests/common/`。 |
@@ -39,7 +39,7 @@ flutter run -d <设备ID>
 1. [main.dart](../lib/main.dart) 初始化 Flutter binding，Windows 先做单实例检查，随后初始化 Hive。
 2. `initServices()` 先打开本地设置，再让 `UserService` 恢复会话。注册 Hive adapter、打开业务 box 后合并云端阅读记录，接着准备字体、阅读统计、应用设置和下载服务。
 3. Android 与 iOS 初始化 Workmanager 并安排订阅检查。后台 `callbackDispatcher` 位于独立 isolate，使用通知服务自己的持久化状态。登录与退出会刷新后台任务的凭证，应用恢复前台会补查可领取任务。
-4. `DMZJApp` 通过 `GetMaterialApp` 进入 [IndexPage](../lib/modules/index/index_page.dart)。首页以 `IndexedStack` 保留已打开分区。分区 ID 由 [IndexController](../lib/modules/index/index_controller.dart) 维护，可选分区的显示顺序独立于 ID。
+4. `DMZJApp` 通过 material_ui 的 `MaterialApp` 进入 [IndexPage](../lib/modules/index/index_page.dart)。首页以 `IndexedStack` 保留已打开分区。分区 ID 由 [IndexController](../lib/modules/index/index_controller.dart) 维护，可选分区的显示顺序独立于 ID。
 
 界面改版按 [Material UI 改版规划](UI_REDESIGN.md) 分阶段推进。文档中的设计目标与当前已实现的行为分开验收。
 
@@ -57,18 +57,20 @@ flutter run -d <设备ID>
 - 阅读器退出时会检查详情页是否仍在内容栈，并处理部分 Android 设备的重复返回事件。改导航时覆盖正常返回、系统返回和详情页随阅读器一起被弹出的场景。
 - 列表、详情可复用 [BasePageController](../lib/app/controller/base_controller.dart) 的加载和错误状态。跨页面更新先查看 [EventBus](../lib/app/event_bus.dart) 的已有事件，例如章节完成和书架刷新。
 
-### 逐步减少 GetX 依赖
+### 状态与路由
 
 页面内的主题、尺寸和安全区从当前 BuildContext 获取。临时状态由组件持有，随页面销毁，参考 [图片预览](../lib/widgets/image_viewer.dart) 和[独立测试](../test/image_viewer_test.dart)。资讯控制器打开图片仍需通过 DialogUtils 获取全局上下文。
 
-应用在 [main.dart](../lib/main.dart) 的根节点创建 ProviderScope。共享状态使用 flutter_riverpod，不依赖代码生成。页面内的展开、焦点等临时状态可用 setState 或 ValueNotifier。
+[main.dart](../lib/main.dart) 在启动时按顺序初始化服务，用 UncontrolledProviderScope 将同一个 [appContainer](../lib/app/app_container.dart) 交给组件树。组件优先使用 ref.watch，启动流程和平台回调可以通过服务的 instance 读取同一实例。共享状态使用 flutter_riverpod，不依赖代码生成。页面内的展开、焦点等临时状态可用 setState 或 ValueNotifier。
 
 - [作者详情](../lib/modules/comic/author_detail/author_detail_provider.dart) 用 FutureProvider.autoDispose.family 按作者 ID 共享请求。最后一个监听者离开后释放状态。页面通过 ref.watch 渲染，失败时由用户触发 ref.invalidate 重试。不要在 build 中启动请求或创建服务实例。
 - [专题详情](../lib/modules/comic/special_detail/special_detail_provider.dart) 在异步请求完成后检查 ref.mounted 和账号，再同步订阅。登录后需要等新数据才能操作时，使用 ref.refresh(provider.future)。多步可变业务状态优先考虑 AsyncNotifier。
-- [共享依赖](../lib/services/comic_providers.dart) 暂时复用已有 UserService。旧订阅集合会原地修改，转换为不可变快照后按作品 ID 监听。不要在 Provider 中重复初始化或销毁 GetX 持有的服务。
+- [订阅按钮](../lib/widgets/comic_subscription_button.dart) 通过 Riverpod 获取 UserService，SignalBuilder 跟踪构建期间读取的订阅集合。控制器内多个关联字段一起更新时用 batch，手动 subscribe 的监听要在 onClose 取消。
+- [页面生命周期](../lib/app/controller/screen_controller.dart) 由 Flutter State 管理。页面自己创建的控制器在挂载时初始化，首帧后调用 onReady，卸载时释放。传入的控制器由父级负责初始化和释放。ReaderSession 保持阅读器状态至退场动画完成。
+- [分页](../lib/app/controller/base_controller.dart) 切换筛选用 refreshData，使旧请求失效。下拉刷新用 refreshKeepingContent 保留当前列表。PagedTabsController 按标签缓存控制器，随父页面释放。回归见 [screen_controller_test.dart](../test/screen_controller_test.dart)。
 - [专项测试](../test/comic_discovery_providers_test.dart) 使用 ProviderContainer.test 或 ProviderScope.overrides 替换接口与账号服务，验证请求隔离、释放、重试、登录和订阅同步。布局回归另见 material_remaining_test.dart 和 special_pages_layout_test.dart。
 
-后续按模块迁移列表分页、控制器和共享服务。最后通过 AppNavigator 迁移主路由和内容子路由，验证预测性返回、键鼠返回、阅读器退出和主题切换后再移除 GetMaterialApp 与 GetxHost。当前保留双层 Navigator 和 Hive 数据格式。
+[AppNavigator](../lib/routes/app_navigator.dart) 管理两层 Flutter Navigator，主路由打开全屏阅读器，内容子路由打开作品详情等页面。[AppRoute](../lib/routes/app_route.dart) 统一转场和墨水屏行为。修改导航时运行 content_transition_test.dart 和 reader_back_restore_test.dart，检查预测性返回取消、键鼠返回、阅读器退出以及主题切换。持久化仍使用原有 Hive 数据格式。
 
 ## 常见任务入口
 

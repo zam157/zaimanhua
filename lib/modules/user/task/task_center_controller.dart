@@ -1,9 +1,11 @@
+import 'package:zai_x/routes/app_navigator.dart';
+import 'package:signals_flutter/signals_flutter.dart';
+
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:zai_x/app/controller/base_controller.dart';
@@ -17,17 +19,18 @@ import 'package:zai_x/services/user_service.dart';
 class TaskCenterController extends BaseController {
   final UserRequest request = UserRequest();
 
-  final groups = <UserTaskGroup>[].obs;
+  final groups = ListSignal<UserTaskGroup>([]);
 
   /// 目前的积分
-  final credits = RxnInt();
+  final credits = Signal<int?>(null);
 
   /// 累计签到概况
-  final signSummary =
-      Rx<SignSummary>(SignSummary(continuousDays: 0, totalDays: 0));
+  final signSummary = Signal<SignSummary>(
+    SignSummary(continuousDays: 0, totalDays: 0),
+  );
 
   /// 手动展开的分组：全部领完的分组预设收起来
-  final expandedGroups = <String>{}.obs;
+  final expandedGroups = SetSignal<String>({});
 
   bool isExpanded(UserTaskGroup group) =>
       expandedGroups.contains(group.title) ||
@@ -64,7 +67,7 @@ class TaskCenterController extends BaseController {
       pageLoadding.value = groups.isEmpty;
       pageError.value = false;
       rawResponse = await request.taskListRaw();
-      groups.assignAll(parseUserTaskGroups(rawResponse));
+      groups.value = List.of(parseUserTaskGroups(rawResponse));
       credits.value = parseUserCredits(rawResponse);
       signSummary.value = parseSignSummary(rawResponse);
     } catch (e) {
@@ -107,9 +110,7 @@ class TaskCenterController extends BaseController {
           Log.logPrint(e);
         }
       }
-      SmartDialog.showToast(
-        done == 0 ? "领取失败".i18n : "已领取完成的任务奖励".i18n,
-      );
+      SmartDialog.showToast(done == 0 ? "领取失败".i18n : "已领取完成的任务奖励".i18n);
     } finally {
       SmartDialog.dismiss(status: SmartStatus.loading);
     }
@@ -128,7 +129,7 @@ class TaskCenterController extends BaseController {
       // iOS 没有外部存储；放在“文件”App 看得到的 Documents 目录
       var dir = Platform.isAndroid
           ? (await getExternalStorageDirectory() ??
-              await getApplicationSupportDirectory())
+                await getApplicationSupportDirectory())
           : await getApplicationDocumentsDirectory();
       var file = File(p.join(dir.path, 'task_list_raw.json'));
       await file.writeAsString(text);
@@ -141,7 +142,7 @@ class TaskCenterController extends BaseController {
   /// 长按任务看原始资料：接口字段有变动时可以直接对照
   void showRaw(UserTaskModel task) {
     showDialog(
-      context: Get.context!,
+      context: AppNavigator.context!,
       builder: (context) => SimpleDialog(
         title: Text(task.title.i18n),
         contentPadding: const EdgeInsets.fromLTRB(16, 8, 16, 16),

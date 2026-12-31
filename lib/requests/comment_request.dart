@@ -1,8 +1,8 @@
+import 'package:signals_flutter/signals_flutter.dart';
 import 'package:zai_x/models/comment/comment_item.dart';
 import 'package:zai_x/models/comment/user_comment_item.dart';
 import 'package:zai_x/requests/common/api.dart';
 import 'package:zai_x/requests/common/http_client.dart';
-import 'package:get/get.dart';
 import 'package:html_unescape/html_unescape.dart';
 
 class CommentRequest {
@@ -87,17 +87,19 @@ class CommentRequest {
       photo: (author?['photo'] ?? item['photo'] ?? '').toString(),
       createTime: int.tryParse(item['create_time'].toString()) ?? 0,
       images: images,
-      likeAmount: (int.tryParse(item['like_amount'].toString()) ?? 0).obs,
+      likeAmount: Signal((int.tryParse(item['like_amount'].toString()) ?? 0)),
       nickname: (author?['nickname'] ?? item['nickname'] ?? '').toString(),
       replyAmount: int.tryParse(item['reply_amount'].toString()) ?? 0,
       gender:
           int.tryParse((author?['sex'] ?? item['sex'] ?? 0).toString()) ?? 0,
-      userId: int.tryParse(
-              (author?['uid'] ?? item['sender_uid'] ?? 0).toString()) ??
+      userId:
+          int.tryParse(
+            (author?['uid'] ?? item['sender_uid'] ?? 0).toString(),
+          ) ??
           0,
       originId: int.tryParse(item['origin_comment_id'].toString()) ?? 0,
       toCommentId: int.tryParse(item['to_comment_id'].toString()) ?? 0,
-      isLike: (item['is_like'] == true).obs,
+      isLike: Signal((item['is_like'] == true)),
     );
   }
 
@@ -141,10 +143,7 @@ class CommentRequest {
     var result = await HttpClient.instance.postJson(
       "/comment/addLike",
       baseUrl: Api.BASE_URL,
-      data: {
-        "commentId": commentId,
-        "type": type,
-      },
+      data: {"commentId": commentId, "type": type},
       formUrlEncoded: true,
       needLogin: true,
     );
@@ -166,10 +165,7 @@ class CommentRequest {
     var result = await HttpClient.instance.postJson(
       "/comment/deleteLike",
       baseUrl: Api.BASE_URL,
-      data: {
-        "commentId": commentId,
-        "type": type,
-      },
+      data: {"commentId": commentId, "type": type},
       formUrlEncoded: true,
       needLogin: true,
     );

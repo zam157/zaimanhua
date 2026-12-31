@@ -1,9 +1,11 @@
+import 'package:zai_x/routes/app_navigator.dart';
+
+import 'test_services.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:zai_x/app/material_region.dart';
-import 'package:zai_x/app/getx_host.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get/get.dart';
 import 'package:zai_x/app/i18n.dart';
 import 'package:zai_x/models/comic/comic_topic_model.dart';
 import 'package:zai_x/modules/comic/special/special_list_controller.dart';
@@ -23,16 +25,17 @@ const _sizes = [
   Size(320, 800),
 ];
 
-Widget _app(Size size, Widget page) => GetMaterialApp(
-  localizationsDelegates: GetxHost.delegates,
-  theme: GetxHost.light,
-  darkTheme: GetxHost.dark,
-  themeMode: size.width == 840 ? GetxHost.darkMode : GetxHost.lightMode,
+Widget _app(Size size, Widget page) => MaterialApp(
+  navigatorKey: AppNavigator.rootKey,
+  localizationsDelegates: GlobalMaterialLocalizations.delegates,
+  theme: MaterialUiTheme.light,
+  darkTheme: MaterialUiTheme.dark,
+  themeMode: size.width == 840 ? ThemeMode.dark : ThemeMode.light,
   builder: (context, child) => MediaQuery(
     data: MediaQuery.of(context)
         .copyWith(textScaler: TextScaler.linear(size.width == 320 ? 1.8 : 1)),
     child: MaterialUiTheme(
-      brightness: GetxHost.brightness(context),
+      brightness: Theme.of(context).brightness,
       child: child!,
     ),
   ),
@@ -41,14 +44,13 @@ Widget _app(Size size, Widget page) => GetMaterialApp(
 
 void main() {
   setUp(() {
-    Get.testMode = true;
-    Get.put(LocalStorageService());
-    Get.put<UserService>(_User());
+    provideService(LocalStorageService());
+    provideService<UserService>(_User());
   });
 
   tearDown(() {
     AppI18n.useTraditional = false;
-    Get.reset();
+    resetServices();
   });
 
   testWidgets('topic list fits phones, foldables and tablets', (tester) async {

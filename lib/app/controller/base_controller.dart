@@ -1,3 +1,6 @@
+import 'package:zai_x/app/controller/screen_controller.dart';
+import 'package:signals_flutter/signals_flutter.dart';
+
 import 'dart:async';
 
 import 'package:easy_refresh/easy_refresh.dart';
@@ -5,26 +8,25 @@ import 'package:flutter/widgets.dart';
 import 'package:zai_x/app/log.dart';
 
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 
-class BaseController extends GetxController {
+class BaseController extends ScreenController {
   /// 加载中，更新页面
-  var pageLoadding = false.obs;
+  var pageLoadding = Signal(false);
 
   /// 加载中,不会更新页面
   var loadding = false;
 
   /// 空白页面
-  var pageEmpty = false.obs;
+  var pageEmpty = Signal(false);
 
   /// 页面错误
-  var pageError = false.obs;
+  var pageError = Signal(false);
 
   /// 未登录
-  var notLogin = false.obs;
+  var notLogin = Signal(false);
 
   /// 错误信息
-  var errorMsg = "".obs;
+  var errorMsg = Signal("");
 
   Error? error;
 
@@ -61,24 +63,40 @@ class BasePageController<T> extends BaseController {
   int count = 0;
   int maxPage = 0;
   int pageSize = 24;
-  var canLoadMore = false.obs;
-  var list = <T>[].obs;
+  var canLoadMore = Signal(false);
+  var list = ListSignal<T>([]);
+
+  @override
+  void onClose() {
+    scrollController.dispose();
+    easyRefreshController.dispose();
+    super.onClose();
+  }
+
+  int _generation = 0;
+  int get generation => _generation;
 
   Future refreshData() async {
+    if (isClosed) return;
+    // A changed query supersedes any outstanding page, even a load-more.
+    _generation++;
+    loadding = false;
+    canLoadMore.value = false;
     list.clear();
     await refreshKeepingContent();
   }
 
   /// A pull leaves the current rows visible until page one is ready.
   Future<void> refreshKeepingContent() async {
-    if (loadding) return;
+    if (isClosed || loadding) return;
     currentPage = 1;
     await loadData();
   }
 
   Future loadData() async {
+    if (isClosed || loadding) return;
+    final request = _generation;
     try {
-      if (loadding) return;
       loadding = true;
       pageError.value = false;
       pageEmpty.value = false;
@@ -88,28 +106,35 @@ class BasePageController<T> extends BaseController {
 
       final firstPage = currentPage == 1;
       var result = await getData(currentPage, pageSize);
-      //是否可以加载更多
-      if (result.isNotEmpty) {
-        currentPage++;
-        canLoadMore.value = true;
-        pageEmpty.value = false;
-      } else {
-        canLoadMore.value = false;
-        if (currentPage == 1) {
-          pageEmpty.value = true;
+      if (isClosed || request != _generation) return;
+      batch(() {
+        //是否可以加载更多
+        if (result.isNotEmpty) {
+          currentPage++;
+          canLoadMore.value = true;
+          pageEmpty.value = false;
+        } else {
+          canLoadMore.value = false;
+          if (currentPage == 1) {
+            pageEmpty.value = true;
+          }
         }
-      }
-      // 赋值数据
-      if (firstPage) {
-        list.assignAll(result);
-      } else {
-        list.addAll(result);
-      }
+        // 赋值数据
+        // A batch compares the old and new references. In-place mutation
+        // would hide appended rows from the viewport's length listener.
+        if (firstPage || result.isNotEmpty) {
+          list.value = [if (!firstPage) ...list.peek(), ...result];
+        }
+      });
     } catch (e) {
-      handleError(e, showPageError: currentPage == 1);
+      if (!isClosed && request == _generation) {
+        handleError(e, showPageError: currentPage == 1);
+      }
     } finally {
-      loadding = false;
-      pageLoadding.value = false;
+      if (!isClosed && request == _generation) {
+        loadding = false;
+        pageLoadding.value = false;
+      }
     }
   }
 
@@ -118,6 +143,7 @@ class BasePageController<T> extends BaseController {
   }
 
   void scrollToTopOrRefresh() {
+    if (!scrollController.hasClients) return;
     if (scrollController.offset > 0) {
       scrollController.animateTo(
         0,
@@ -127,5 +153,23 @@ class BasePageController<T> extends BaseController {
     } else {
       easyRefreshController.callRefresh();
     }
+  }
+}
+
+/// Keep a tab's data and scroll position until its parent screen is removed.
+abstract class PagedTabsController extends TabScreenController {
+  final _tabs = <int, BasePageController>{};
+  T tab<T extends BasePageController>(int id, T Function() create) =>
+      _tabs.putIfAbsent(id, () => create()..onInit()) as T;
+
+  void refreshTab(int id) => _tabs[id]?.scrollToTopOrRefresh();
+
+  @override
+  void onClose() {
+    for (final tab in _tabs.values) {
+      tab.dispose();
+    }
+    _tabs.clear();
+    super.onClose();
   }
 }

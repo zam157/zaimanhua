@@ -1,3 +1,4 @@
+import 'package:zai_x/app/controller/screen_controller.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/app/utils.dart';
 import 'package:zai_x/models/user/novel_history_model.dart';
@@ -6,14 +7,19 @@ import 'package:zai_x/routes/app_navigator.dart';
 import 'package:zai_x/widgets/keep_alive_wrapper.dart';
 import 'package:zai_x/widgets/reading_record.dart';
 import 'package:zai_x/widgets/book_list_view.dart';
-import 'package:get/get.dart';
 import 'package:zai_x/app/i18n.dart';
 
-class NovelHistoryView extends StatelessWidget {
-  final NovelHistoryController controller;
-  NovelHistoryView({super.key})
-      : controller = Get.put(NovelHistoryController());
+class NovelHistoryView extends ControllerScreen<NovelHistoryController> {
+  const NovelHistoryView({super.controller, super.key});
 
+  @override
+  State<NovelHistoryView> createState() => _NovelHistoryViewState();
+}
+
+class _NovelHistoryViewState
+    extends ScreenState<NovelHistoryView, NovelHistoryController> {
+  @override
+  NovelHistoryController createController() => NovelHistoryController();
   @override
   Widget build(BuildContext context) {
     return KeepAliveWrapper(
@@ -33,11 +39,12 @@ class NovelHistoryView extends StatelessWidget {
 
   Widget buildItem(UserNovelHistoryModel item) {
     return ReadingRecord(
-        cover: item.cover,
-        title: item.novelName.i18n,
-        progress:
-            '${item.volumeName} ${item.chapterName} · 第${item.record}页'.i18n,
-        time: Utils.formatTimestamp(item.viewingTime ?? 0),
-        onTap: () => AppNavigator.toNovelDetail(item.lnovelId));
+      cover: item.cover,
+      title: item.novelName.i18n,
+      progress:
+          '${item.volumeName} ${item.chapterName} · 第${item.record}页'.i18n,
+      time: Utils.formatTimestamp(item.viewingTime ?? 0),
+      onTap: () => AppNavigator.toNovelDetail(item.lnovelId),
+    );
   }
 }

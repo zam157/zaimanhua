@@ -1,6 +1,7 @@
+import 'package:zai_x/routes/app_navigator.dart';
+import 'package:signals_flutter/signals_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:zai_x/app/controller/base_controller.dart';
 import 'package:zai_x/app/i18n.dart';
 import 'package:zai_x/app/log.dart';
@@ -15,15 +16,15 @@ import 'package:zai_x/services/user_service.dart';
 class ProfileEditController extends BaseController {
   final UserRequest request = UserRequest();
 
-  final nickname = ''.obs;
-  final description = ''.obs;
-  final sex = 0.obs;
-  final birthday = ''.obs;
-  final address = ''.obs;
-  final photo = ''.obs;
+  final nickname = Signal('');
+  final description = Signal('');
+  final sex = Signal(0);
+  final birthday = Signal('');
+  final address = Signal('');
+  final photo = Signal('');
 
   /// 昵称还能不能改（官方有次数限制）
-  final canModifyName = false.obs;
+  final canModifyName = Signal(false);
 
   @override
   void onInit() {
@@ -95,14 +96,14 @@ class ProfileEditController extends BaseController {
 
   Future<void> editSex() async {
     var value = await showDialog<int>(
-      context: Get.context!,
+      context: AppNavigator.context!,
       builder: (context) => SimpleDialog(
         title: Text("性别".i18n),
         children: [
           for (var item in const [
             [0, '保密'],
             [1, '男'],
-            [2, '女']
+            [2, '女'],
           ])
             SimpleDialogOption(
               onPressed: () => Navigator.pop(context, item[0] as int),
@@ -119,7 +120,7 @@ class ProfileEditController extends BaseController {
     var now = DateTime.now();
     var current = DateTime.tryParse(birthday.value) ?? DateTime(2000, 1, 1);
     var picked = await showDatePicker(
-      context: Get.context!,
+      context: AppNavigator.context!,
       initialDate: current,
       firstDate: DateTime(1900),
       lastDate: now,
@@ -166,7 +167,7 @@ class ProfileEditController extends BaseController {
   }) {
     var value = initial;
     return showDialog<String>(
-      context: Get.context!,
+      context: AppNavigator.context!,
       builder: (context) => AlertDialog(
         scrollable: true,
         title: Text(title),

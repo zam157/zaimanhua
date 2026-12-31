@@ -1,15 +1,15 @@
+import 'package:signals_flutter/signals_flutter.dart';
 import 'package:zai_x/app/app_constant.dart';
 import 'package:zai_x/app/controller/base_controller.dart';
 import 'package:zai_x/models/user/user_center_model.dart';
 import 'package:zai_x/requests/user_request.dart';
-import 'package:get/get.dart';
 
 class UserCenterController extends BasePageController<UserCenterCommentItem> {
   final int userId;
   final UserRequest request = UserRequest();
-  final Rx<UserCenterInfo?> info = Rx<UserCenterInfo?>(null);
-  final isFocus = false.obs;
-  final focusLoadding = false.obs;
+  final Signal<UserCenterInfo?> info = Signal<UserCenterInfo?>(null);
+  final isFocus = Signal(false);
+  final focusLoadding = Signal(false);
 
   UserCenterController(this.userId) {
     pageSize = 10;
@@ -59,14 +59,14 @@ class UserCenterController extends BasePageController<UserCenterCommentItem> {
         isFocus.value = false;
         if (info.value != null && info.value!.fansNum > 0) {
           info.value!.fansNum--;
-          info.refresh();
+          info.set(info.peek(), force: true);
         }
       } else {
         await request.addFocus(userId: userId);
         isFocus.value = true;
         if (info.value != null) {
           info.value!.fansNum++;
-          info.refresh();
+          info.set(info.peek(), force: true);
         }
       }
     } catch (e) {

@@ -1,3 +1,5 @@
+import 'package:signals_flutter/signals_flutter.dart';
+
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -10,26 +12,21 @@ import 'package:zai_x/models/db/download_status.dart';
 import 'package:zai_x/requests/comic_request.dart';
 import 'package:zai_x/services/app_settings_service.dart';
 import 'package:zai_x/services/comic_download_service.dart';
-import 'package:get/get.dart';
 
 // ignore: depend_on_referenced_packages
 import 'package:path/path.dart' as p;
 import 'package:zai_x/app/i18n.dart';
 
 class ComicDownloader {
-  late Rx<ComicDownloadInfo> info;
+  late Signal<ComicDownloadInfo> info;
   final Function() onUpdateTask;
   ComicDownloader(ComicDownloadInfo item, {required this.onUpdateTask}) {
-    info = Rx<ComicDownloadInfo>(item);
+    info = Signal<ComicDownloadInfo>(item);
   }
   final ComicRequest request = ComicRequest();
   DownloadStatus get status => info.value.status;
   CancelToken? cancelToken;
-  Dio dio = Dio(BaseOptions(
-    headers: {
-      'Referer': "http://www.zaimanhua.com/",
-    },
-  ));
+  Dio dio = Dio(BaseOptions(headers: {'Referer': "http://www.zaimanhua.com/"}));
   void start() {
     _getPageUrls();
   }
@@ -44,8 +41,10 @@ class ComicDownloader {
   }
 
   void cancel() async {
-    var result = await DialogUtils.showAlertDialog("确定要取消此任务吗?".i18n,
-        title: "取消任务".i18n);
+    var result = await DialogUtils.showAlertDialog(
+      "确定要取消此任务吗?".i18n,
+      title: "取消任务".i18n,
+    );
     if (!result) {
       return;
     }
@@ -79,10 +78,12 @@ class ComicDownloader {
         updateStatus(DownloadStatus.errorLoad);
         return;
       }
-      info.update((val) {
-        val!.urls = detail.pageUrls;
+      {
+        final val = info.peek();
+        val.urls = detail.pageUrls;
         val.total = detail.pageUrls.length;
-      });
+        info.set(val, force: true);
+      }
       await _saveInfo();
       _startDownload();
     } catch (e) {
@@ -123,22 +124,22 @@ class ComicDownloader {
 
         var result = await dio.get(
           url,
-          options: Options(
-            responseType: ResponseType.bytes,
-          ),
+          options: Options(responseType: ResponseType.bytes),
           cancelToken: cancelToken,
         );
         bytes = result.data;
       }
       var baseName = Uri.parse(url).path;
       var fileName = await _saveImage(bytes, index, p.extension(baseName));
-      info.update((val) {
-        val!.index = index;
+      {
+        final val = info.peek();
+        val.index = index;
         // 續傳時會重跑最後一張，避免同一頁被記兩次
         if (!val.files.contains(fileName)) {
           val.files.add(fileName);
         }
-      });
+        info.set(val, force: true);
+      }
       await _saveInfo();
     } catch (e) {
       Log.logPrint(e);
@@ -160,7 +161,10 @@ class ComicDownloader {
   }
 
   Future<String> _saveImage(
-      Uint8List bytes, int index, String extension) async {
+    Uint8List bytes,
+    int index,
+    String extension,
+  ) async {
     var dir = info.value.savePath;
     var fileName = "${(index + 1).toString().padLeft(3, "0")}$extension";
     var file = File(p.join(dir, fileName));
@@ -172,9 +176,11 @@ class ComicDownloader {
   }
 
   void updateStatus(DownloadStatus e, {bool updateTask = true}) async {
-    info.update((val) {
-      val!.status = e;
-    });
+    {
+      final val = info.peek();
+      val.status = e;
+      info.set(val, force: true);
+    }
     if (updateTask) {
       onUpdateTask();
     }

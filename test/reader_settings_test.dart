@@ -1,6 +1,7 @@
+import 'test_services.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get/get.dart';
 import 'package:zai_x/app/app_style.dart';
 import 'package:zai_x/models/comic/detail_info.dart';
 import 'package:zai_x/models/novel/novel_detail_model.dart';
@@ -10,6 +11,7 @@ import 'package:zai_x/services/app_settings_service.dart';
 import 'package:zai_x/services/comic_reader_preferences.dart';
 import 'package:zai_x/services/novel_font_service.dart';
 import 'package:zai_x/widgets/reader_settings.dart';
+
 import 'activity_preview.dart';
 
 class _Settings extends AppSettingsService {
@@ -28,19 +30,21 @@ class _Settings extends AppSettingsService {
 
 class _Comic extends ComicReaderController {
   static final item = ComicDetailChapterItem(
-      chapterId: 1,
-      chapterTitle: '1',
-      updateTime: 0,
-      fileSize: 0,
-      chapterOrder: 1);
+    chapterId: 1,
+    chapterTitle: '1',
+    updateTime: 0,
+    fileSize: 0,
+    chapterOrder: 1,
+  );
   _Comic({bool strip = false})
-      : super(
-            comicId: 1,
-            comicTitle: '',
-            comicCover: '',
-            chapters: [item],
-            chapter: item,
-            isLongComic: strip);
+    : super(
+        comicId: 1,
+        comicTitle: '',
+        comicCover: '',
+        chapters: [item],
+        chapter: item,
+        isLongComic: strip,
+      );
   @override
   bool get supportsComments => !isLongComic;
   @override
@@ -64,45 +68,48 @@ void main() {
     (320.0, 700.0, 1.8),
     (390.0, 844.0, 1.0),
     (700.0, 320.0, 1.0),
-    (1200.0, 800.0, 1.0)
+    (1200.0, 800.0, 1.0),
   ]) {
     testWidgets('Reading settings at $width', (tester) async {
-      Get.testMode = true;
-      final settings = Get.put<AppSettingsService>(_Settings());
-      Get.put(NovelFontService());
+      final settings = provideService<AppSettingsService>(_Settings());
+      provideService(NovelFontService());
       final comic = _Comic();
       final item = NovelDetailChapter(
-          chapterId: 1,
-          chapterName: '1',
-          chapterOrder: 1,
-          volumeId: 1,
-          volumeName: '',
-          volumeOrder: 1);
+        chapterId: 1,
+        chapterName: '1',
+        chapterOrder: 1,
+        volumeId: 1,
+        volumeName: '',
+        volumeOrder: 1,
+      );
       final novel = NovelReaderController(
-          novelId: 1,
-          novelTitle: '',
-          novelCover: '',
-          chapters: [item],
-          chapter: item);
+        novelId: 1,
+        novelTitle: '',
+        novelCover: '',
+        chapters: [item],
+        chapter: item,
+      );
       addTearDown(() {
-        Get.reset();
+        resetServices();
         tester.view.reset();
       });
       await preparePreview(tester);
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = Size(width, height);
-      await tester.pumpWidget(MaterialApp(
-        localizationsDelegates: const [
-          GlobalMaterialLocalizations.delegate
-        ],
-        theme: width >= 700 ? AppStyle.darkTheme : AppStyle.lightTheme,
-        builder: (context, child) => MediaQuery(
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: const [GlobalMaterialLocalizations.delegate],
+          theme: width >= 700 ? AppStyle.darkTheme : AppStyle.lightTheme,
+          builder: (context, child) => MediaQuery(
             data: MediaQuery.of(context)
                 .copyWith(textScaler: TextScaler.linear(scale)),
-            child: RepaintBoundary(key: previewKey, child: child!)),
-        home: const Scaffold(
-            body: ColoredBox(color: Colors.black, child: SizedBox.expand())),
-      ));
+            child: RepaintBoundary(key: previewKey, child: child!),
+          ),
+          home: const Scaffold(
+            body: ColoredBox(color: Colors.black, child: SizedBox.expand()),
+          ),
+        ),
+      );
       Future<void> open(Widget panel) async {
         showReaderSettings(tester.element(find.byType(Scaffold)), panel);
         await tester.pumpAndSettle();

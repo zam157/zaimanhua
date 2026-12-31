@@ -1,5 +1,5 @@
+import 'package:signals_flutter/signals_flutter.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:get/get.dart';
 import 'package:zai_x/app/controller/base_controller.dart';
 import 'package:zai_x/widgets/page_list_view.dart' show PageListView;
 
@@ -32,65 +32,70 @@ class BookListView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(builder: (context, constraints) {
-      final columns = columnsFor(context, constraints.maxWidth);
-      return Obx(() {
-        final count = controller.list.length;
-        // A full API page can be shorter than the viewport after reflow.
-        if (loadMore && count > 0 && controller.canLoadMore.value) {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            final scroll = controller.scrollController;
-            if (!context.mounted ||
-                !scroll.hasClients ||
-                !controller.canLoadMore.value ||
-                controller.loadding ||
-                controller.list.length != count) {
-              return;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final columns = columnsFor(context, constraints.maxWidth);
+        return SignalBuilder(
+          builder: (_) {
+            final count = controller.list.length;
+            // A full API page can be shorter than the viewport after reflow.
+            if (loadMore && count > 0 && controller.canLoadMore.value) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                final scroll = controller.scrollController;
+                if (!context.mounted ||
+                    !scroll.hasClients ||
+                    !controller.canLoadMore.value ||
+                    controller.loadding ||
+                    controller.list.length != count) {
+                  return;
+                }
+                if (scroll.position.hasContentDimensions &&
+                    scroll.position.maxScrollExtent <= 0) {
+                  controller.loadData();
+                }
+              });
             }
-            if (scroll.position.hasContentDimensions &&
-                scroll.position.maxScrollExtent <= 0) {
-              controller.loadData();
-            }
-          });
-        }
-        return PageListView(
-          pageController: controller,
-          padding: padding,
-          firstRefresh: firstRefresh,
-          loadMore: loadMore,
-          showPageLoadding: showPageLoadding,
-          header: header,
-          itemCount: (count + columns - 1) ~/ columns,
-          separatorBuilder: (_, i) =>
-              rowSeparator ??
-              Divider(
-                endIndent: 12,
-                indent: 12,
-                height: 1,
-                color: Colors.grey.withValues(alpha: .2),
+            return PageListView(
+              pageController: controller,
+              padding: padding,
+              firstRefresh: firstRefresh,
+              loadMore: loadMore,
+              showPageLoadding: showPageLoadding,
+              header: header,
+              itemCount: (count + columns - 1) ~/ columns,
+              separatorBuilder: (_, i) =>
+                  rowSeparator ??
+                  Divider(
+                    endIndent: 12,
+                    indent: 12,
+                    height: 1,
+                    color: Colors.grey.withValues(alpha: .2),
+                  ),
+              itemBuilder: (context, row) => BookCardRow(
+                columns: columns,
+                start: row * columns,
+                count: controller.list.length,
+                itemBuilder: itemBuilder,
               ),
-          itemBuilder: (context, row) => BookCardRow(
-            columns: columns,
-            start: row * columns,
-            count: controller.list.length,
-            itemBuilder: itemBuilder,
-          ),
+            );
+          },
         );
-      });
-    });
+      },
+    );
   }
 }
 
 /// Measure the visible row only. Table lays out each card at its column
 /// width, then stretches it to the tallest sibling, including its tap target.
 class BookCardRow extends StatelessWidget {
-  const BookCardRow(
-      {super.key,
-      required this.columns,
-      required this.start,
-      required this.count,
-      required this.itemBuilder,
-      this.spacing = 0});
+  const BookCardRow({
+    super.key,
+    required this.columns,
+    required this.start,
+    required this.count,
+    required this.itemBuilder,
+    this.spacing = 0,
+  });
   final int columns, start, count;
   final IndexedWidgetBuilder itemBuilder;
   final double spacing;
@@ -109,12 +114,14 @@ class BookCardRow extends StatelessWidget {
                 2 * i - 1: FixedColumnWidth(spacing),
             },
       children: [
-        TableRow(children: [
-          for (var i = 0; i < columns; i++) ...[
-            if (i > 0 && spacing > 0) const SizedBox.shrink(),
-            cell(start + i),
+        TableRow(
+          children: [
+            for (var i = 0; i < columns; i++) ...[
+              if (i > 0 && spacing > 0) const SizedBox.shrink(),
+              cell(start + i),
+            ],
           ],
-        ]),
+        ),
       ],
     );
   }

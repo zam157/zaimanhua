@@ -1,12 +1,15 @@
+import 'package:signals_flutter/signals_flutter.dart';
 import 'package:zai_x/app/app_scroll_behavior.dart';
+
 import 'dart:async';
+
 import 'activity_preview.dart';
+
 import 'package:zai_x/app/material_region.dart';
 import 'package:zai_x/modules/common/comment/comment_composer.dart';
 import 'package:zai_x/modules/common/comment/comment_page.dart';
 import 'package:zai_x/app/app_style.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:get/get.dart';
 import 'package:zai_x/models/comic/detail_info.dart';
 import 'package:zai_x/modules/common/download/comic/comic_downloaded_detail_controller.dart';
 import 'package:zai_x/services/comic_download_service.dart';
@@ -21,75 +24,91 @@ import 'package:zai_x/widgets/tab_appbar.dart';
 
 void main() {
   testWidgets(
-      'Composer keeps failed drafts and never pops the discussion after dismissal',
-      (tester) async {
-    var pending = Completer<bool>();
-    var sends = 0;
-    await tester.pumpWidget(MaterialApp(
-        scrollBehavior: const AppScrollBehavior(),
-        localizationsDelegates: const [
-          GlobalMaterialLocalizations.delegate
-        ],
-        home: Scaffold(
+    'Composer keeps failed drafts and never pops the discussion after dismissal',
+    (tester) async {
+      var pending = Completer<bool>();
+      var sends = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          scrollBehavior: const AppScrollBehavior(),
+          localizationsDelegates: const [GlobalMaterialLocalizations.delegate],
+          home: Scaffold(
             body: MaterialRegion(
-                child: Builder(
-                    builder: (context) => TextButton(
-                        onPressed: () => showModalBottomSheet<void>(
-                            context: context,
-                            isScrollControlled: true,
-                            builder: (_) => CommentComposer(submit: (text) {
-                                  sends++;
-                                  expect(text, '草稿');
-                                  return pending.future;
-                                })),
-                        child: const Text('打开')))))));
-    await tester.tap(find.text('打开'));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), '  ');
-    await tester.pump();
-    await tester.tap(find.text('发布'));
-    expect(sends, 0);
-    await tester.enterText(find.byType(TextField), '草稿');
-    await tester.pump();
-    await tester.tap(find.text('发布'));
-    await tester.tap(find.text('发布'));
-    expect(sends, 1);
-    pending.complete(false);
-    await tester.pumpAndSettle();
-    expect(find.text('草稿'), findsOneWidget);
-    pending = Completer<bool>();
-    await tester.tap(find.text('发布'));
-    await tester.pump();
-    await tester.tap(find.byTooltip('关闭'));
-    await tester.pumpAndSettle();
-    pending.complete(true);
-    await tester.pumpAndSettle();
-    expect(find.text('打开'), findsOneWidget);
-    await tester.tap(find.text('打开'));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), '草稿');
-    await tester.pump();
-    await tester.tap(find.text('发布'));
-    await tester.pumpAndSettle();
-    expect(find.byType(CommentComposer), findsNothing);
-    expect(sends, 3);
-  });
+              child: Builder(
+                builder: (context) => TextButton(
+                  onPressed: () => showModalBottomSheet<void>(
+                    context: context,
+                    isScrollControlled: true,
+                    builder: (_) => CommentComposer(
+                      submit: (text) {
+                        sends++;
+                        expect(text, '草稿');
+                        return pending.future;
+                      },
+                    ),
+                  ),
+                  child: const Text('打开'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('打开'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), '  ');
+      await tester.pump();
+      await tester.tap(find.text('发布'));
+      expect(sends, 0);
+      await tester.enterText(find.byType(TextField), '草稿');
+      await tester.pump();
+      await tester.tap(find.text('发布'));
+      await tester.tap(find.text('发布'));
+      expect(sends, 1);
+      pending.complete(false);
+      await tester.pumpAndSettle();
+      expect(find.text('草稿'), findsOneWidget);
+      pending = Completer<bool>();
+      await tester.tap(find.text('发布'));
+      await tester.pump();
+      await tester.tap(find.byTooltip('关闭'));
+      await tester.pumpAndSettle();
+      pending.complete(true);
+      await tester.pumpAndSettle();
+      expect(find.text('打开'), findsOneWidget);
+      await tester.tap(find.text('打开'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), '草稿');
+      await tester.pump();
+      await tester.tap(find.text('发布'));
+      await tester.pumpAndSettle();
+      expect(find.byType(CommentComposer), findsNothing);
+      expect(sends, 3);
+    },
+  );
   test('Select all follows partial selection and exiting edit mode', () {
-    final chapters = List.generate(
+    final chapters = ListSignal(
+      List.generate(
         3,
         (i) => ComicDetailChapterItem(
-            chapterId: i,
-            chapterTitle: '第$i话',
-            updateTime: 0,
-            fileSize: 0,
-            chapterOrder: i)).obs;
-    final controller = ComicDownloadedDetailController(ComicDownloadedItem(
+          chapterId: i,
+          chapterTitle: '第$i话',
+          updateTime: 0,
+          fileSize: 0,
+          chapterOrder: i,
+        ),
+      ),
+    );
+    final controller = ComicDownloadedDetailController(
+      ComicDownloadedItem(
         comicName: '漫画',
         comicCover: '',
         comicId: 1,
         chapterCount: chapters.length,
         volumes: [ComicDetailVolume(title: '第一卷', chapters: chapters)],
-        isLongComic: false));
+        isLongComic: false,
+      ),
+    );
     controller.setEditMode();
     controller.selectAll();
     expect(controller.isSelectAll, isTrue);
@@ -103,25 +122,31 @@ void main() {
     expect(controller.selectItems.length, 3);
   });
   for (final width in [320.0, 390.0, 1280.0]) {
-    testWidgets('Reading records, discussions and downloads at $width',
-        (tester) async {
+    testWidgets('Reading records, discussions and downloads at $width', (
+      tester,
+    ) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = Size(width, 850);
       addTearDown(tester.view.reset);
       await preparePreview(tester);
       Future<void> capture(String name) => capturePreview(tester, name, width);
       Future<void> show(String name, Widget child) async {
-        await tester.pumpWidget(MaterialApp(
+        await tester.pumpWidget(
+          MaterialApp(
             scrollBehavior: const AppScrollBehavior(),
             localizationsDelegates: const [
-              GlobalMaterialLocalizations.delegate
+              GlobalMaterialLocalizations.delegate,
             ],
             theme: width > 900 ? AppStyle.darkTheme : AppStyle.lightTheme,
             builder: (context, child) => MediaQuery(
-                data: MediaQuery.of(context).copyWith(
-                    textScaler: TextScaler.linear(width == 320 ? 1.8 : 1)),
-                child: RepaintBoundary(key: previewKey, child: child!)),
-            home: child));
+              data: MediaQuery.of(
+                context,
+              ).copyWith(textScaler: TextScaler.linear(width == 320 ? 1.8 : 1)),
+              child: RepaintBoundary(key: previewKey, child: child!),
+            ),
+            home: child,
+          ),
+        );
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
         await capture(name);
@@ -129,21 +154,26 @@ void main() {
 
       var tapped = -1;
       await show(
-          'records',
-          Scaffold(
-              body: OfflineRows(
-                  count: 5,
-                  itemBuilder: (_, i) => ReadingRecord(
-                      title: '长标题和没有名字的故事$i',
-                      cover: '',
-                      progress: '第十卷 第十二章 · 第99页',
-                      time: '今天 12:00',
-                      onTap: () => tapped = i))));
+        'records',
+        Scaffold(
+          body: OfflineRows(
+            count: 5,
+            itemBuilder: (_, i) => ReadingRecord(
+              title: '长标题和没有名字的故事$i',
+              cover: '',
+              progress: '第十卷 第十二章 · 第99页',
+              time: '今天 12:00',
+              onTap: () => tapped = i,
+            ),
+          ),
+        ),
+      );
       final records = find.byType(ReadingRecord);
       expect(
-          tester.getTopLeft(records.at(1)).dy ==
-              tester.getTopLeft(records.first).dy,
-          width > 900);
+        tester.getTopLeft(records.at(1)).dy ==
+            tester.getTopLeft(records.first).dy,
+        width > 900,
+      );
       await tester.tap(records.first);
       expect(tapped, 0);
       final comment = CommentItem.createEmpty()
@@ -151,18 +181,22 @@ void main() {
         ..nickname = '读者'
         ..createTime = 1750000000;
       for (int i = 0; i < 3; i++) {
-        comment.parents.add(CommentItem.createEmpty()
-          ..nickname = '旅行者'
-          ..content = '引用$i');
+        comment.parents.add(
+          CommentItem.createEmpty()
+            ..nickname = '旅行者'
+            ..content = '引用$i',
+        );
       }
       await show(
-          'discussion',
-          Scaffold(
-              floatingActionButton:
-                  const CommentComposeButton(objId: 1, type: 1),
-              body: ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
-                  children: [CommentItemWidget(comment)])));
+        'discussion',
+        Scaffold(
+          floatingActionButton: const CommentComposeButton(objId: 1, type: 1),
+          body: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+            children: [CommentItemWidget(comment)],
+          ),
+        ),
+      );
       expect(find.text('点赞'), findsNothing);
       expect(find.byIcon(Icons.thumb_up_outlined), findsOneWidget);
       comment.likeAmount.value = 3;
@@ -207,66 +241,80 @@ void main() {
       void noop() {}
       var retried = false;
       await show(
-          'queue',
-          DefaultTabController(
-              length: 2,
-              initialIndex: 1,
-              child: Scaffold(
-                  appBar: const TabAppBar(
-                      title: '漫画下载',
-                      automaticallyImplyLeading: true,
-                      tabs: ['已完成', '下载中(1)']),
-                  body: DownloadQueue(
-                      count: 1,
-                      pauseAll: noop,
-                      resumeAll: noop,
-                      itemBuilder: (_, i) => DownloadTaskCard(
-                          title: '离线作品',
-                          chapter: '第一卷 · 第1话',
-                          status: DownloadStatus.error,
-                          current: 3,
-                          total: 5,
-                          start: noop,
-                          resume: noop,
-                          retry: () => retried = true,
-                          pause: noop,
-                          cancel: noop)))));
+        'queue',
+        DefaultTabController(
+          length: 2,
+          initialIndex: 1,
+          child: Scaffold(
+            appBar: const TabAppBar(
+              title: '漫画下载',
+              automaticallyImplyLeading: true,
+              tabs: ['已完成', '下载中(1)'],
+            ),
+            body: DownloadQueue(
+              count: 1,
+              pauseAll: noop,
+              resumeAll: noop,
+              itemBuilder: (_, i) => DownloadTaskCard(
+                title: '离线作品',
+                chapter: '第一卷 · 第1话',
+                status: DownloadStatus.error,
+                current: 3,
+                total: 5,
+                start: noop,
+                resume: noop,
+                retry: () => retried = true,
+                pause: noop,
+                cancel: noop,
+              ),
+            ),
+          ),
+        ),
+      );
       await tester.tap(find.text('重试'));
       expect(retried, isTrue);
       var removed = false;
       await show(
-          'chapters',
-          OfflineBook(
-              title: '离线阅读',
-              volumes: 1,
-              volumeBuilder: (_, i) => OfflineVolume(
-                  title: '第一卷',
-                  count: 2,
-                  chapterBuilder: (_, index) => OfflineChapter(
-                      title: '第$index话',
-                      current: false,
-                      editing: true,
-                      selected: true,
-                      onTap: noop)),
-              actions: OfflineActions(
-                  editing: true,
-                  selected: 2,
-                  allSelected: true,
-                  read: noop,
-                  detail: noop,
-                  add: noop,
-                  edit: noop,
-                  all: noop,
-                  remove: () => removed = true,
-                  close: noop,
-                  export: noop)));
+        'chapters',
+        OfflineBook(
+          title: '离线阅读',
+          volumes: 1,
+          volumeBuilder: (_, i) => OfflineVolume(
+            title: '第一卷',
+            count: 2,
+            chapterBuilder: (_, index) => OfflineChapter(
+              title: '第$index话',
+              current: false,
+              editing: true,
+              selected: true,
+              onTap: noop,
+            ),
+          ),
+          actions: OfflineActions(
+            editing: true,
+            selected: 2,
+            allSelected: true,
+            read: noop,
+            detail: noop,
+            add: noop,
+            edit: noop,
+            all: noop,
+            remove: () => removed = true,
+            close: noop,
+            export: noop,
+          ),
+        ),
+      );
       for (final confirm in [false, true]) {
         await tester.tap(find.text('删除 (2)'));
         await tester.pumpAndSettle();
         expect(find.byType(AlertDialog), findsOneWidget);
-        await tester.tap(find.descendant(
+        await tester.tap(
+          find.descendant(
             of: find.byType(AlertDialog),
-            matching: find.text(confirm ? '删除' : '取消')));
+            matching: find.text(confirm ? '删除' : '取消'),
+          ),
+        );
         await tester.pumpAndSettle();
         expect(removed, confirm);
       }

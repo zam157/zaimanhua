@@ -1,6 +1,6 @@
+import 'package:signals_flutter/signals_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:zai_x/app/controller/base_controller.dart';
 import 'package:zai_x/app/i18n.dart';
 import 'package:zai_x/app/log.dart';
@@ -16,19 +16,19 @@ import 'package:zai_x/services/user_service.dart';
 class UserLevelController extends BaseController {
   final UserRequest request = UserRequest();
 
-  final info = Rxn<UserLevelInfo>();
+  final info = Signal<UserLevelInfo?>(null);
 
   /// 目前积分（与任务中心同一个来源）
-  final credits = RxnInt();
+  final credits = Signal<int?>(null);
 
   /// 题库认证最近一次的成绩
-  final lastScore = Rxn<UserExamScore>();
+  final lastScore = Signal<UserExamScore?>(null);
 
   /// 题库认证现在能不能考
-  final prepare = Rxn<UserExamPrepare>();
+  final prepare = Signal<UserExamPrepare?>(null);
 
-  final reviewFirst = UserExamService.instance.reviewFirst.obs;
-  final remaining = UserExamService.instance.remainingToday.obs;
+  final reviewFirst = Signal(UserExamService.instance.reviewFirst);
+  final remaining = Signal(UserExamService.instance.remainingToday);
 
   @override
   void onInit() {
@@ -52,8 +52,10 @@ class UserLevelController extends BaseController {
       // 积分与试炼状态只是附加资讯，拿不到不影响页面
       final exam = level.exam;
       await Future.wait([
-        _quietly(() async =>
-            credits.value = parseUserCredits(await request.taskListRaw())),
+        _quietly(
+          () async =>
+              credits.value = parseUserCredits(await request.taskListRaw()),
+        ),
         if (exam != null && !exam.completed) ...[
           _quietly(() async => lastScore.value = await request.examReview()),
           _quietly(() async => prepare.value = await request.examPrepare()),
@@ -100,7 +102,7 @@ class UserLevelController extends BaseController {
         ? "AI 会领取一份新考卷，查询题目提到的作品资料后作答，再交给你检查与修改，请在 30 分钟内交卷。"
         : "AI 会领取一份新考卷，查询题目提到的作品资料后作答，并自动交卷。";
     final ok = await showDialog<bool>(
-      context: Get.context!,
+      context: AppNavigator.context!,
       builder: (context) => AlertDialog(
         scrollable: true,
         title: Text("AI 一键答题".i18n),

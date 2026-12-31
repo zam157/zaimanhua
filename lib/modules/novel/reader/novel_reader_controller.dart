@@ -1,3 +1,6 @@
+import 'package:zai_x/routes/app_navigator.dart';
+import 'package:signals_flutter/signals_flutter.dart';
+
 import 'dart:async';
 import 'dart:io';
 
@@ -20,7 +23,6 @@ import 'package:zai_x/services/reader_volume_key_service.dart';
 import 'package:zai_x/services/reading_stats_service.dart';
 import 'package:zai_x/services/user_service.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:html_unescape/html_unescape.dart';
 import 'package:zai_x/widgets/reader_directory.dart';
 
@@ -46,16 +48,16 @@ class NovelReaderController extends BaseController {
   }
 
   /// 当前章节索引
-  var chapterIndex = 0.obs;
+  var chapterIndex = Signal(0);
 
   /// 当前页面
-  var currentIndex = 0.obs;
+  var currentIndex = Signal(0);
 
   /// 最大页面
-  var maxPage = 0.obs;
+  var maxPage = Signal(0);
 
   /// 阅读进度，百分比
-  var progress = 0.0.obs;
+  var progress = Signal(0.0);
 
   final AppSettingsService settings = AppSettingsService.instance;
   final NovelRequest request = NovelRequest();
@@ -70,35 +72,36 @@ class NovelReaderController extends BaseController {
   StreamSubscription<BatteryState>? batterySubscription;
 
   /// 连接类型
-  Rx<ConnectivityResult> connectivityType =
-      Rx<ConnectivityResult>(ConnectivityResult.other);
+  Signal<ConnectivityResult> connectivityType = Signal<ConnectivityResult>(
+    ConnectivityResult.other,
+  );
 
   /// 电量信息
-  Rx<int> batteryLevel = 0.obs;
+  Signal<int> batteryLevel = Signal(0);
 
   /// 显示电量
-  RxBool showBattery = true.obs;
+  Signal<bool> showBattery = Signal(true);
 
   /// 文本内容
-  var content = "".obs;
+  var content = Signal("");
 
   /// 是否是图片
-  var isPicture = false.obs;
+  var isPicture = Signal(false);
 
   /// 是否为本地缓存
   var isLocal = false;
 
   /// 图片列表
-  RxList<String> pictures = RxList<String>();
+  ListSignal<String> pictures = ListSignal<String>([]);
 
   var contentLength = 0;
   int _restoreIndex = 0;
 
   /// 是否显示控制器
-  var showControls = false.obs;
+  var showControls = Signal(false);
 
   /// 阅读方向
-  var direction = 0.obs;
+  var direction = Signal(0);
 
   /// 左手模式
   bool get leftHandMode => settings.novelReaderLeftHandMode.value;
@@ -138,8 +141,9 @@ class NovelReaderController extends BaseController {
         return;
       }
       var battery = Battery();
-      batterySubscription =
-          battery.onBatteryStateChanged.listen((BatteryState state) async {
+      batterySubscription = battery.onBatteryStateChanged.listen((
+        BatteryState state,
+      ) async {
         try {
           var level = await battery.batteryLevel;
           batteryLevel.value = level;
@@ -158,8 +162,9 @@ class NovelReaderController extends BaseController {
   /// 初始化连接状态
   void initConnectivity() async {
     var connectivity = Connectivity();
-    connectivitySubscription =
-        connectivity.onConnectivityChanged.listen((results) {
+    connectivitySubscription = connectivity.onConnectivityChanged.listen((
+      results,
+    ) {
       final result = _pickConnectivityType(results);
       //提醒
       if (connectivityType.value != result &&
@@ -168,8 +173,9 @@ class NovelReaderController extends BaseController {
       }
       connectivityType.value = result;
     });
-    connectivityType.value =
-        _pickConnectivityType(await connectivity.checkConnectivity());
+    connectivityType.value = _pickConnectivityType(
+      await connectivity.checkConnectivity(),
+    );
   }
 
   ConnectivityResult _pickConnectivityType(List<ConnectivityResult> results) {
@@ -184,7 +190,8 @@ class NovelReaderController extends BaseController {
   /// 监听竖向模式时滚动百分比
   void listenVertical() {
     if (scrollController.position.maxScrollExtent > 0) {
-      progress.value = scrollController.position.pixels /
+      progress.value =
+          scrollController.position.pixels /
           scrollController.position.maxScrollExtent;
     }
   }
@@ -200,6 +207,9 @@ class NovelReaderController extends BaseController {
     exitFull();
     uploadHistory();
     _saveReadingTime();
+    pageController.dispose();
+    scrollController.dispose();
+    focusNode.dispose();
     super.onClose();
   }
 
@@ -234,8 +244,9 @@ class NovelReaderController extends BaseController {
       _restoreIndex = _historyIndexForCurrentChapter();
 
       //查询本地是否存在
-      var localInfo = NovelDownloadService.instance.box
-          .get("${novelId}_${chapter.volumeId}_${chapter.chapterId}");
+      var localInfo = NovelDownloadService.instance.box.get(
+        "${novelId}_${chapter.volumeId}_${chapter.chapterId}",
+      );
       if (localInfo != null && localInfo.status == DownloadStatus.complete) {
         return await loadFromLocal(localInfo);
       }
@@ -251,8 +262,11 @@ class NovelReaderController extends BaseController {
       //检查是否是插画
       if (subStr.contains(RegExp('<img.*?>'))) {
         List<String> imgs = [];
-        for (var item
-            in RegExp(r'<img.*?src=[' '""](.*?)[' '""].*?>').allMatches(text)) {
+        for (var item in RegExp(
+          r'<img.*?src=['
+          '""](.*?)['
+          '""].*?>',
+        ).allMatches(text)) {
           var src = item.group(1);
           if (src != null && src.isNotEmpty) {
             imgs.add(src);
@@ -303,16 +317,26 @@ class NovelReaderController extends BaseController {
   Future loadFromLocal(NovelDownloadInfo local) async {
     try {
       isLocal = true;
-      var file = File(p.join(NovelDownloadService.instance.savePath,
-          local.taskId, local.fileName));
+      var file = File(
+        p.join(
+          NovelDownloadService.instance.savePath,
+          local.taskId,
+          local.fileName,
+        ),
+      );
 
       var text = await file.readAsString();
 
       //检查是否是插画
       if (local.isImage) {
         List<String> imgs = local.imageFiles
-            .map((e) =>
-                p.join(NovelDownloadService.instance.savePath, local.taskId, e))
+            .map(
+              (e) => p.join(
+                NovelDownloadService.instance.savePath,
+                local.taskId,
+                e,
+              ),
+            )
             .toList();
 
         isPicture.value = true;
@@ -448,8 +472,11 @@ class NovelReaderController extends BaseController {
       scrollController.jumpTo(viewportHeight * page);
     } else {
       anime && pageAnimation
-          ? pageController.animateToPage(page,
-              duration: const Duration(milliseconds: 200), curve: Curves.linear)
+          ? pageController.animateToPage(
+              page,
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.linear,
+            )
           : pageController.jumpToPage(page);
     }
   }
@@ -464,7 +491,7 @@ class NovelReaderController extends BaseController {
   void showMenu() {
     setShowControls();
     showReaderDirectory(
-      Get.context!,
+      AppNavigator.context!,
       count: chapters.length,
       current: chapterIndex.value,
       title: (i) => chapters[i].chapterName.i18n,
@@ -501,10 +528,7 @@ class NovelReaderController extends BaseController {
 
   /// 进入全屏
   void setFull() {
-    SystemChrome.setEnabledSystemUIMode(
-      SystemUiMode.manual,
-      overlays: [],
-    );
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.manual, overlays: []);
   }
 
   /// 进入全屏edgeToEdge模式
@@ -513,12 +537,14 @@ class NovelReaderController extends BaseController {
       SystemUiMode.edgeToEdge,
       overlays: SystemUiOverlay.values,
     );
-    SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.light,
-      systemNavigationBarColor: Colors.transparent,
-      systemNavigationBarIconBrightness: Brightness.light,
-    ));
+    SystemChrome.setSystemUIOverlayStyle(
+      const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.light,
+        systemNavigationBarColor: Colors.transparent,
+        systemNavigationBarIconBrightness: Brightness.light,
+      ),
+    );
   }
 
   /// 退出全屏
@@ -569,6 +595,7 @@ class NovelReaderController extends BaseController {
   }
 
   void _tryRestoreByRatio(double ratio, {required int retry}) {
+    if (isClosed) return;
     if (direction.value == ReaderDirection.kUpToDown) {
       if (!scrollController.hasClients) {
         if (retry < 10) {
@@ -598,7 +625,8 @@ class NovelReaderController extends BaseController {
 
     var max = maxPage.value;
     if (max <= 0 && pageController.position.viewportDimension > 0) {
-      max = (pageController.position.maxScrollExtent /
+      max =
+          (pageController.position.maxScrollExtent /
                   pageController.position.viewportDimension)
               .round() +
           1;
@@ -631,8 +659,10 @@ class NovelReaderController extends BaseController {
     }
     final position = scrollController.position;
     final delta = position.viewportDimension * 0.9;
-    final target = (position.pixels + (forward ? delta : -delta))
-        .clamp(0.0, position.maxScrollExtent);
+    final target = (position.pixels + (forward ? delta : -delta)).clamp(
+      0.0,
+      position.maxScrollExtent,
+    );
     pageAnimation
         ? scrollController.animateTo(
             target,
@@ -646,7 +676,8 @@ class NovelReaderController extends BaseController {
     if (isTurnPageKey(key) && direction.value == ReaderDirection.kUpToDown) {
       // 上下滚动模式下左右键改成翻一屏
       scrollScreen(
-        forward: key == LogicalKeyboardKey.arrowRight ||
+        forward:
+            key == LogicalKeyboardKey.arrowRight ||
             key == LogicalKeyboardKey.pageDown,
       );
       return;

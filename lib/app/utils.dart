@@ -1,3 +1,5 @@
+import 'package:zai_x/routes/app_navigator.dart';
+
 import 'dart:io';
 
 import 'package:extended_image/extended_image.dart';
@@ -8,7 +10,6 @@ import 'package:zai_x/app/dialog_utils.dart';
 import 'package:zai_x/app/log.dart';
 import 'package:zai_x/requests/common_request.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:gal/gal.dart';
 import 'package:intl/intl.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -28,7 +29,7 @@ class Utils {
   /// iPad 的分享面板是 popover，必须指定锚点，否则 share_plus 会直接报错。
   /// 没有具体按钮可锚定时，就以屏幕中央为锚点。
   static Rect? sharePositionOrigin() {
-    var context = Get.context;
+    var context = AppNavigator.context;
     if (context == null) return null;
     var size = MediaQuery.maybeSizeOf(context);
     if (size == null || size.isEmpty) return null;
@@ -134,9 +135,11 @@ class Utils {
         SmartDialog.showToast("保存成功".i18n);
       }
     } on GalException catch (e) {
-      SmartDialog.showToast(e.type == GalExceptionType.permissionDenied
-          ? "请授予相册权限".i18n
-          : "保存失败".i18n);
+      SmartDialog.showToast(
+        e.type == GalExceptionType.permissionDenied
+            ? "请授予相册权限".i18n
+            : "保存失败".i18n,
+      );
     } catch (e) {
       SmartDialog.showToast("保存失败".i18n);
     }
@@ -157,7 +160,7 @@ class Utils {
   /// 分享
   static void share(String url, {String content = ""}) {
     showModalBottomSheet(
-      context: Get.context!,
+      context: AppNavigator.context!,
       showDragHandle: true,
       isScrollControlled: true,
       useSafeArea: true,

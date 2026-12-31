@@ -1,9 +1,10 @@
+import 'package:zai_x/routes/app_navigator.dart';
+import 'package:signals_flutter/signals_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/app/app_color.dart';
 import 'package:zai_x/app/controller/base_controller.dart';
 import 'package:zai_x/app/log.dart';
 import 'package:zai_x/services/user_service.dart';
-import 'package:get/get.dart';
 
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:zai_x/app/i18n.dart';
@@ -12,7 +13,7 @@ class WebViewPageController extends BaseController {
   final String url;
   WebViewPageController(this.url);
   final WebViewController webViewController = WebViewController();
-  var title = "加载中".i18n.obs;
+  var title = Signal("加载中".i18n);
   @override
   void onInit() {
     initWebView();
@@ -23,7 +24,8 @@ class WebViewPageController extends BaseController {
     webViewController.setJavaScriptMode(JavaScriptMode.unrestricted);
 
     webViewController.setBackgroundColor(
-        Get.isDarkMode ? Colors.black : AppColor.backgroundColor);
+      AppNavigator.isDarkMode ? Colors.black : AppColor.backgroundColor,
+    );
     webViewController.setNavigationDelegate(
       NavigationDelegate(
         onPageStarted: (String url) {
@@ -44,9 +46,12 @@ class WebViewPageController extends BaseController {
         },
       ),
     );
-    webViewController.loadRequest(Uri.parse(url), headers: {
-      "Cookie": UserService.instance.userProfile.value?.cookieVal ?? "",
-    });
+    webViewController.loadRequest(
+      Uri.parse(url),
+      headers: {
+        "Cookie": UserService.instance.userProfile.value?.cookieVal ?? "",
+      },
+    );
 
     /// TODO 无法加载Mixed Content
     /// 19年的问题了，Flutter还没解决...

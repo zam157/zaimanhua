@@ -1,11 +1,11 @@
+import 'package:signals_flutter/signals_flutter.dart';
 import 'package:zai_x/app/app_constant.dart';
 import 'package:zai_x/app/controller/base_controller.dart';
 import 'package:zai_x/models/db/local_favorite.dart';
 import 'package:zai_x/services/db_service.dart';
-import 'package:get/get.dart';
 
 class LocalFavoriteController extends BasePageController<LocalFavorite> {
-  var editMode = false.obs;
+  var editMode = Signal(false);
   @override
   Future<List<LocalFavorite>> getData(int page, int pageSize) async {
     if (page > 1) {

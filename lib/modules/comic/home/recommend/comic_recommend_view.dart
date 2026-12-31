@@ -1,3 +1,5 @@
+import 'package:zai_x/app/controller/screen_controller.dart';
+import 'package:signals_flutter/signals_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/app/app_style.dart';
 import 'package:zai_x/models/comic/recommend_model.dart';
@@ -9,14 +11,19 @@ import 'package:zai_x/widgets/recommendation_feed.dart';
 import 'package:zai_x/widgets/recommendation_section.dart';
 import 'package:zai_x/widgets/refresh_until_widget.dart';
 import 'package:zai_x/widgets/recommendation_banner.dart';
-import 'package:get/get.dart';
 import 'package:zai_x/app/i18n.dart';
 
-class ComicRecommendView extends StatelessWidget {
-  final ComicRecommendController controller;
-  ComicRecommendView({super.key, ComicRecommendController? controller})
-      : controller = controller ?? Get.put(ComicRecommendController());
+class ComicRecommendView extends ControllerScreen<ComicRecommendController> {
+  const ComicRecommendView({super.controller, super.key});
 
+  @override
+  State<ComicRecommendView> createState() => _ComicRecommendViewState();
+}
+
+class _ComicRecommendViewState
+    extends ScreenState<ComicRecommendView, ComicRecommendController> {
+  @override
+  ComicRecommendController createController() => ComicRecommendController();
   @override
   Widget build(BuildContext context) {
     return KeepAliveWrapper(
@@ -25,8 +32,8 @@ class ComicRecommendView extends StatelessWidget {
         visible: (item) => item.categoryId != 45 && item.data.isNotEmpty,
         bookCount: (item) =>
             const {49, 47, 52, 54, 56}.contains(item.categoryId)
-                ? item.data.length
-                : 0,
+            ? item.data.length
+            : 0,
         section: (context, item) {
           //大图推荐
           if (item.categoryId == 95) {
@@ -50,15 +57,21 @@ class ComicRecommendView extends StatelessWidget {
             //刷新国漫
             if (item.categoryId == 47) {
               action = RefreshUntilWidget(
-                  text: "换一批".i18n, onRefresh: controller.refreshRecommend);
+                text: "换一批".i18n,
+                onRefresh: controller.refreshRecommend,
+              );
             }
             if (item.categoryId == 52) {
               action = RefreshUntilWidget(
-                  text: "换一批".i18n, onRefresh: controller.refreshGuoman);
+                text: "换一批".i18n,
+                onRefresh: controller.refreshGuoman,
+              );
             }
             if (item.categoryId == 54) {
               action = RefreshUntilWidget(
-                  text: "换一批".i18n, onRefresh: controller.refreshHot);
+                text: "换一批".i18n,
+                onRefresh: controller.refreshHot,
+              );
             }
             return RecommendationSection(
               title: item.title.toString(),
@@ -91,12 +104,14 @@ class ComicRecommendView extends StatelessWidget {
   }
 
   Widget buildBanner(ComicRecommendModel item) {
-    return Obx(() => RecommendationBanner(
-          images: item.data.map((entry) => entry.cover).toList(),
-          titles: item.data.map((entry) => entry.title.i18n).toList(),
-          autoplay: !AppSettingsService.instance.eInkMode.value,
-          onSelected: (index) => controller.openDetail(item.data[index]),
-        ));
+    return SignalBuilder(
+      builder: (_) => RecommendationBanner(
+        images: item.data.map((entry) => entry.cover).toList(),
+        titles: item.data.map((entry) => entry.title.i18n).toList(),
+        autoplay: !AppSettingsService.instance.eInkMode.value,
+        onSelected: (index) => controller.openDetail(item.data[index]),
+      ),
+    );
   }
 
   Widget buildBookGrid(List<ComicRecommendItemModel> items) {
@@ -105,10 +120,11 @@ class ComicRecommendView extends StatelessWidget {
       itemBuilder: (_, i) {
         final item = items[i];
         return RecommendationBook(
-            title: item.title.i18n,
-            subtitle: (item.subTitle ?? item.status ?? '').i18n,
-            cover: item.cover,
-            onTap: () => controller.openDetail(item));
+          title: item.title.i18n,
+          subtitle: (item.subTitle ?? item.status ?? '').i18n,
+          cover: item.cover,
+          onTap: () => controller.openDetail(item),
+        );
       },
     );
   }

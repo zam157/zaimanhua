@@ -1,3 +1,5 @@
+import 'package:signals_flutter/signals_flutter.dart';
+
 import 'dart:convert';
 import 'dart:io';
 
@@ -16,7 +18,6 @@ import 'package:zai_x/routes/news_image_navigation_resolver.dart';
 import 'package:zai_x/services/app_settings_service.dart';
 import 'package:zai_x/services/user_service.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:html/parser.dart' as html;
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:zai_x/app/i18n.dart';
@@ -27,35 +28,41 @@ class NewsDetailController extends BaseController {
   final int id;
   final NewsRequest request = NewsRequest();
   AppSettingsService get settings => AppSettingsService.instance;
-  NewsDetailController(
-      {required this.newsUrl, this.title = "资讯详情", required this.id}) {
+  NewsDetailController({
+    required this.newsUrl,
+    this.title = "资讯详情",
+    required this.id,
+  }) {
     newsTitle.value = title;
     if (id == 0) {
-      newsId = int.tryParse(
-              RegExp(r"/(\d+).html").firstMatch(newsUrl)?.group(1) ?? "0") ??
+      newsId =
+          int.tryParse(
+            RegExp(r"/(\d+).html").firstMatch(newsUrl)?.group(1) ?? "0",
+          ) ??
           0;
     } else {
       newsId = id;
     }
   }
-  WebViewController? webViewController =
-      (Platform.isAndroid || Platform.isIOS) ? WebViewController() : null;
+  WebViewController? webViewController = (Platform.isAndroid || Platform.isIOS)
+      ? WebViewController()
+      : null;
 
   /// 评论数
-  var commentAmount = 0.obs;
+  var commentAmount = Signal(0);
 
   /// 是否已经收藏
-  var collected = false.obs;
+  var collected = Signal(false);
 
   var newsId = 0;
 
-  var newsTitle = "资讯详情".i18n.obs;
+  var newsTitle = Signal("资讯详情".i18n);
 
-  var htmlContent = "".obs;
-  var author = "".obs;
-  var photo = "".obs;
-  var src = "".obs;
-  var time = "".obs;
+  var htmlContent = Signal("");
+  var author = Signal("");
+  var photo = Signal("");
+  var src = Signal("");
+  var time = Signal("");
 
   var images = <String>[];
 
@@ -81,7 +88,8 @@ class NewsDetailController extends BaseController {
   void initWebView() {
     webViewController!.setJavaScriptMode(JavaScriptMode.unrestricted);
     webViewController!.setBackgroundColor(
-        Get.isDarkMode ? Colors.black : AppColor.backgroundColor);
+      AppNavigator.isDarkMode ? Colors.black : AppColor.backgroundColor,
+    );
     webViewController!.setNavigationDelegate(
       NavigationDelegate(
         onPageStarted: (String url) {
@@ -91,7 +99,7 @@ class NewsDetailController extends BaseController {
           try {
             await setFontSize();
             //防止亮瞎24K钛合金狗眼
-            if (Get.isDarkMode) {
+            if (AppNavigator.isDarkMode) {
               await webViewController!.runJavaScript("""
 document.body.style.background="#000000";
 document.getElementsByClassName("min_box")[0].style.background="#000000";
@@ -109,8 +117,8 @@ document.getElementsByClassName("min_box_tit")[0].style.color="#fff";
 });""");
             //读取全部的图片
 
-            var imagesResult =
-                await webViewController?.runJavaScriptReturningResult('''
+            var imagesResult = await webViewController
+                ?.runJavaScriptReturningResult('''
 function getImgLinks(){
 	var imgLinks = [];
   \$('.news_box img').each(function() {
@@ -153,9 +161,7 @@ getImgLinks();
       pageLoadding.value = true;
       var result = await Dio().get(
         newsUrl,
-        options: Options(
-          responseType: ResponseType.plain,
-        ),
+        options: Options(responseType: ResponseType.plain),
       );
       parseArticle(result.data);
     } catch (e) {
@@ -255,10 +261,7 @@ getImgLinks();
       return;
     }
     if (images.contains(imgSrc)) {
-      DialogUtils.showImageViewer(
-        images.indexOf(imgSrc),
-        images,
-      );
+      DialogUtils.showImageViewer(images.indexOf(imgSrc), images);
     } else {
       DialogUtils.showImageViewer(0, [imgSrc]);
     }
@@ -308,51 +311,74 @@ getImgLinks();
       setFontSize();
     }
 
-    AppNavigator.showBottomSheet(MaterialRegion(
+    AppNavigator.showBottomSheet(
+      MaterialRegion(
         transparent: true,
         child: SafeArea(
-            child: SingleChildScrollView(
-                padding: const EdgeInsets.all(16),
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  ListTile(
-                      title: Text("设置".i18n),
-                      trailing: IconButton(
-                          onPressed: AppNavigator.closePage,
-                          icon: const Icon(Icons.close))),
-                  Card.filled(
-                      child: Padding(
-                          padding: const EdgeInsets.all(12),
-                          child: Wrap(
-                              alignment: WrapAlignment.spaceBetween,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              spacing: 16,
-                              children: [
-                                Text("字体大小".i18n),
-                                Row(mainAxisSize: MainAxisSize.min, children: [
-                                  IconButton.filledTonal(
-                                      tooltip: '减小字号'.i18n,
-                                      onPressed: () => adjust(-1),
-                                      icon: const Icon(Icons.remove)),
-                                  Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 12),
-                                      child: Obx(() => Text(
-                                          "${settings.newsFontSize.value}"))),
-                                  IconButton.filledTonal(
-                                      tooltip: '增大字号'.i18n,
-                                      onPressed: () => adjust(1),
-                                      icon: const Icon(Icons.add))
-                                ])
-                              ]))),
-                  ListTile(
-                      leading: const Icon(Icons.photo_outlined),
-                      title: Text("进入看图模式".i18n),
-                      onTap: () {
-                        AppNavigator.closePage();
-                        photoView();
-                      },
-                      trailing: const Icon(Icons.chevron_right))
-                ])))));
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ListTile(
+                  title: Text("设置".i18n),
+                  trailing: IconButton(
+                    onPressed: AppNavigator.closePage,
+                    icon: const Icon(Icons.close),
+                  ),
+                ),
+                Card.filled(
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 16,
+                      children: [
+                        Text("字体大小".i18n),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton.filledTonal(
+                              tooltip: '减小字号'.i18n,
+                              onPressed: () => adjust(-1),
+                              icon: const Icon(Icons.remove),
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                              ),
+                              child: SignalBuilder(
+                                builder: (_) =>
+                                    Text("${settings.newsFontSize.value}"),
+                              ),
+                            ),
+                            IconButton.filledTonal(
+                              tooltip: '增大字号'.i18n,
+                              onPressed: () => adjust(1),
+                              icon: const Icon(Icons.add),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.photo_outlined),
+                  title: Text("进入看图模式".i18n),
+                  onTap: () {
+                    AppNavigator.closePage();
+                    photoView();
+                  },
+                  trailing: const Icon(Icons.chevron_right),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   Future setFontSize() async {
@@ -361,9 +387,10 @@ getImgLinks();
         return;
       }
       await webViewController!.runJavaScript(
-          '''document.getElementsByClassName("news_box")[0].style.fontSize="${settings.newsFontSize}px";
+        '''document.getElementsByClassName("news_box")[0].style.fontSize="${settings.newsFontSize}px";
 document.getElementsByClassName("news_box")[0].style.lineHeight="1.6em";
-''');
+''',
+      );
     } catch (e) {
       Log.logPrint(e);
     }

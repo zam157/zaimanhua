@@ -1,7 +1,11 @@
+import 'test_services.dart';
+
+import 'package:signals_flutter/signals_flutter.dart';
+
 import 'dart:io';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get/get.dart';
 import 'package:hive/hive.dart';
 import 'package:zai_x/models/comic/chapter_info.dart';
 import 'package:zai_x/models/comic/detail_info.dart';
@@ -20,20 +24,22 @@ class _Settings extends AppSettingsService {
 
 class _Reader extends ComicReaderController {
   _Reader(ComicReaderSource source)
-      : super(
-            comicId: 7,
-            comicTitle: 'Test',
-            comicCover: '',
-            chapter: item,
-            chapters: [item],
-            isLongComic: false,
-            externalSource: source);
+    : super(
+        comicId: 7,
+        comicTitle: 'Test',
+        comicCover: '',
+        chapter: item,
+        chapters: [item],
+        isLongComic: false,
+        externalSource: source,
+      );
   static final item = ComicDetailChapterItem(
-      chapterId: 7,
-      chapterTitle: 'Test',
-      updateTime: 0,
-      fileSize: 0,
-      chapterOrder: 0);
+    chapterId: 7,
+    chapterTitle: 'Test',
+    updateTime: 0,
+    fileSize: 0,
+    chapterOrder: 0,
+  );
   @override
   void jumpToPage(int page, {bool anime = false}) {
     currentIndex.value = page;
@@ -42,17 +48,15 @@ class _Reader extends ComicReaderController {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  test(
-      'shared reader resumes and writes external progress without Zaimanhua services',
-      () async {
-    Get.testMode = true;
+  test('shared reader resumes and writes external progress without Zaimanhua services', () async {
     final dir = await Directory.systemTemp.createTemp('external-reader-');
     final box = await Hive.openBox('external_settings', path: dir.path);
-    Get.put(LocalStorageService()..settingsBox = box);
-    Get.put<AppSettingsService>(_Settings());
+    provideService(LocalStorageService()..settingsBox = box);
+    provideService<AppSettingsService>(_Settings());
     var saved = -1;
-    final reader = _Reader(ComicReaderSource(
-      load: () async => ComicChapterDetail(
+    final reader = _Reader(
+      ComicReaderSource(
+        load: () async => ComicChapterDetail(
           chapterId: 7,
           comicId: 7,
           chapterOrder: 0,
@@ -60,16 +64,18 @@ void main() {
           chapterTitle: 'Test',
           pageUrls: ['1', '2', '3', '4', '5'],
           picnum: 5,
-          commentCount: 0),
-      readPage: () => 3,
-      writePage: (page) async {
-        saved = page;
-      },
-      headers: const {'Referer': 'https://hitomi.la/'},
-      preferencesNamespace: 'HitomiReaderPreferencesV1',
-      favorite: false.obs,
-      toggleFavorite: () async {},
-    ));
+          commentCount: 0,
+        ),
+        readPage: () => 3,
+        writePage: (page) async {
+          saved = page;
+        },
+        headers: const {'Referer': 'https://hitomi.la/'},
+        preferencesNamespace: 'HitomiReaderPreferencesV1',
+        favorite: Signal(false),
+        toggleFavorite: () async {},
+      ),
+    );
     try {
       reader.loadDetail();
       await Future<void>.delayed(const Duration(milliseconds: 180));
@@ -94,15 +100,16 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 180));
       expect(ComicReaderPreferencesStore(box).read(7).direction, isNull);
       expect(
-          ComicReaderPreferencesStore(box,
-                  namespace: 'HitomiReaderPreferencesV1')
-              .read(7)
-              .direction,
-          1);
+        ComicReaderPreferencesStore(
+          box,
+          namespace: 'HitomiReaderPreferencesV1',
+        ).read(7).direction,
+        1,
+      );
     } finally {
       reader.focusNode.dispose();
       reader.preloadPageController.dispose();
-      Get.reset();
+      resetServices();
       await box.close();
       await dir.delete(recursive: true);
     }

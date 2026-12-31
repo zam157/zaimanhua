@@ -1,3 +1,4 @@
+import 'package:signals_flutter/signals_flutter.dart';
 import 'package:easy_refresh/easy_refresh.dart';
 import 'package:zai_x/widgets/app_refresh.dart';
 import 'package:material_ui/material_ui.dart';
@@ -5,8 +6,6 @@ import 'package:zai_x/app/controller/base_controller.dart';
 import 'package:zai_x/widgets/status/app_empty_widget.dart';
 import 'package:zai_x/widgets/status/app_error_widget.dart';
 import 'package:zai_x/widgets/status/app_loadding_widget.dart';
-
-import 'package:get/get.dart';
 
 typedef IndexedWidgetBuilder = Widget Function(BuildContext context, int index);
 
@@ -37,13 +36,16 @@ class PageListView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Obx(
-      () => Stack(
+    return SignalBuilder(
+      builder: (_) => Stack(
         children: [
           AppRefresh(
             footer: loadMore
                 ? const MaterialFooter(
-                    clamping: false, infiniteOffset: 70, triggerOffset: 70)
+                    clamping: false,
+                    infiniteOffset: 70,
+                    triggerOffset: 70,
+                  )
                 : null,
             controller: pageController.easyRefreshController,
             refreshOnStart: firstRefresh,
@@ -52,7 +54,8 @@ class PageListView extends StatelessWidget {
             child: ListView.separated(
               padding: padding ?? EdgeInsets.zero,
               controller: pageController.scrollController,
-              itemCount: (itemCount ?? pageController.list.length) +
+              itemCount:
+                  (itemCount ?? pageController.list.length) +
                   (header == null ? 0 : 1),
               itemBuilder: header == null
                   ? itemBuilder
@@ -80,7 +83,8 @@ class PageListView extends StatelessWidget {
             ),
           ),
           Visibility(
-            visible: (firstRefresh || showPageLoadding) &&
+            visible:
+                (firstRefresh || showPageLoadding) &&
                 pageController.pageLoadding.value,
             child: const AppLoaddingWidget(),
           ),

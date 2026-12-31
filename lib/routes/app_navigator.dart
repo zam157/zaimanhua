@@ -1,3 +1,5 @@
+import 'package:zai_x/routes/app_route.dart';
+
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
@@ -12,7 +14,6 @@ import 'package:zai_x/routes/route_path.dart';
 import 'package:zai_x/services/comic_download_service.dart';
 import 'package:zai_x/services/novel_download_service.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 import 'package:zai_x/app/i18n.dart';
 
@@ -20,29 +21,32 @@ class AppNavigator {
   /// 当前内容路由的名称
   static String currentContentRouteName = "/";
 
-  /// 子路由ID
-  static const int kSubNavigatorID = 1;
-
-  /// 子路由Key
-  static GlobalKey<NavigatorState>? get subNavigatorKey =>
-      Get.nestedKey(kSubNavigatorID);
+  static final rootKey = GlobalKey<NavigatorState>();
+  static final subNavigatorKey = GlobalKey<NavigatorState>();
+  static BuildContext? get context => rootKey.currentContext;
+  static bool get isDarkMode =>
+      context != null && Theme.of(context!).brightness == Brightness.dark;
+  static Route<dynamic>? contentRoute;
+  static Future<T?> push<T>(Widget Function() page) =>
+      rootKey.currentState!.push(AppRoute<T>(page: page));
+  static void pop() => rootKey.currentState!.pop();
 
   /// 子路由的Context
   static BuildContext get subNavigatorContext =>
-      subNavigatorKey!.currentContext!;
+      subNavigatorKey.currentContext!;
 
   /// 跳转子路由页面
   static void toContentPage(String name, {dynamic arg, bool replace = false}) {
     if (currentContentRouteName == name && replace) {
-      Get.offAndToNamed(name, arguments: arg, id: kSubNavigatorID);
+      subNavigatorKey.currentState!.pushReplacementNamed(name, arguments: arg);
     } else {
-      Get.toNamed(name, arguments: arg, id: kSubNavigatorID);
+      subNavigatorKey.currentState!.pushNamed(name, arguments: arg);
     }
   }
 
   /// 子路由栈里是否还有内容页(即 '/' 之上还有页面)
   static bool get hasContentPage =>
-      subNavigatorKey?.currentState?.canPop() ?? false;
+      subNavigatorKey.currentState?.canPop() ?? false;
 
   /// 主路由(阅读器等)最近一次被关闭的时间
   static DateTime? _lastMainRoutePop;
@@ -76,10 +80,10 @@ class AppNavigator {
   /// 关闭页面
   /// 优先关闭主路由的页面
   static void closePage() {
-    if (Navigator.canPop(Get.context!)) {
-      Get.back();
+    if (rootKey.currentState?.canPop() == true) {
+      pop();
     } else {
-      Get.back(id: 1);
+      subNavigatorKey.currentState?.maybePop();
     }
   }
 
@@ -96,11 +100,10 @@ class AppNavigator {
     }
     //https://news.dmzj.com/article/77288.html
     if (resolvedUrl.contains("article/")) {
-      toContentPage(RoutePath.kNewsDetail, arg: {
-        "title": title,
-        "newsUrl": resolvedUrl,
-        "newsId": newsId,
-      });
+      toContentPage(
+        RoutePath.kNewsDetail,
+        arg: {"title": title, "newsUrl": resolvedUrl, "newsId": newsId},
+      );
     } else {
       toWebView(resolvedUrl);
     }
@@ -118,14 +121,8 @@ class AppNavigator {
   }
 
   /// 打开评论
-  static void toComment({
-    required int objId,
-    required int type,
-  }) {
-    toContentPage(RoutePath.kComment, arg: {
-      "objId": objId,
-      "type": type,
-    });
+  static void toComment({required int objId, required int type}) {
+    toContentPage(RoutePath.kComment, arg: {"objId": objId, "type": type});
   }
 
   /// 打开WebView
@@ -228,7 +225,10 @@ class AppNavigator {
   ///
   /// 走主路由，作答中按返回会先确认；关闭后确保内容区仍停在等级页。
   static Future toUserExam({required bool reviewFirst}) async {
-    await Get.toNamed(RoutePath.kUserExam, arguments: reviewFirst);
+    await rootKey.currentState!.pushNamed(
+      RoutePath.kUserExam,
+      arguments: reviewFirst,
+    );
     markMainRoutePopped();
     if (currentContentRouteName != RoutePath.kUserLevel || !hasContentPage) {
       toContentPage(RoutePath.kUserLevel);
@@ -251,14 +251,17 @@ class AppNavigator {
   }) async {
     // 使用主路由跳转
     final fromDetail = currentContentRouteName == RoutePath.kComicDetail;
-    await Get.toNamed(RoutePath.kComicReader, arguments: {
-      "comicId": comicId,
-      "comicTitle": comicTitle,
-      "comicCover": comicCover,
-      "chapters": chapters,
-      "chapter": chapter,
-      "isLongComic": isLongComic,
-    });
+    await rootKey.currentState!.pushNamed(
+      RoutePath.kComicReader,
+      arguments: {
+        "comicId": comicId,
+        "comicTitle": comicTitle,
+        "comicCover": comicCover,
+        "chapters": chapters,
+        "chapter": chapter,
+        "isLongComic": isLongComic,
+      },
+    );
     markMainRoutePopped();
     if (fromDetail) {
       _restoreDetailPage(RoutePath.kComicDetail, comicId);
@@ -275,13 +278,16 @@ class AppNavigator {
   }) async {
     // 使用主路由跳转
     final fromDetail = currentContentRouteName == RoutePath.kNovelDetail;
-    await Get.toNamed(RoutePath.kNovelReader, arguments: {
-      "novelId": novelId,
-      "novelTitle": novelTitle,
-      "novelCover": novelCover,
-      "chapters": chapters,
-      "chapter": chapter,
-    });
+    await rootKey.currentState!.pushNamed(
+      RoutePath.kNovelReader,
+      arguments: {
+        "novelId": novelId,
+        "novelTitle": novelTitle,
+        "novelCover": novelCover,
+        "chapters": chapters,
+        "chapter": chapter,
+      },
+    );
     markMainRoutePopped();
     if (fromDetail) {
       _restoreDetailPage(RoutePath.kNovelDetail, novelId);
@@ -329,8 +335,11 @@ class AppNavigator {
     required int type,
     CommentItem? replyItem,
   }) {
-    final controller =
-        AddCommentController(objId: objId, type: type, replyItem: replyItem);
+    final controller = AddCommentController(
+      objId: objId,
+      type: type,
+      replyItem: replyItem,
+    );
     return showModalBottomSheet<void>(
       context: context,
       routeSettings: const RouteSettings(name: RoutePath.kCommentAdd),

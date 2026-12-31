@@ -1,29 +1,37 @@
+import 'package:zai_x/app/controller/screen_controller.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/widgets/discovery_categories.dart';
 import 'package:zai_x/models/comic/comic_tag_cover.dart';
 import 'package:zai_x/modules/comic/home/category/comic_category_controller.dart';
 import 'package:zai_x/widgets/net_image.dart';
-import 'package:get/get.dart';
 import 'package:remixicon/remixicon.dart';
 import 'package:zai_x/app/i18n.dart';
 
-class ComicCategoryView extends StatelessWidget {
-  final ComicCategoryController controller;
-  ComicCategoryView({super.key})
-      : controller = Get.put(ComicCategoryController());
+class ComicCategoryView extends ControllerScreen<ComicCategoryController> {
+  const ComicCategoryView({super.controller, super.key});
 
   @override
+  State<ComicCategoryView> createState() => _ComicCategoryViewState();
+}
+
+class _ComicCategoryViewState
+    extends ScreenState<ComicCategoryView, ComicCategoryController> {
+  @override
+  ComicCategoryController createController() => ComicCategoryController();
+  @override
   Widget build(BuildContext context) => DiscoveryCategories(
-      controller: controller,
-      itemBuilder: (context, i) {
-        final item = controller.list[i];
-        return CategoryTile(
-            title: item.title.i18n,
-            onTap: () => controller.toDetail(item),
-            cover: item.cover.isEmpty
-                ? _LocalTagCover(tagId: item.tagId)
-                : NetImage(item.cover, thumbnail: true));
-      });
+    controller: controller,
+    itemBuilder: (context, i) {
+      final item = controller.list[i];
+      return CategoryTile(
+        title: item.title.i18n,
+        onTap: () => controller.toDetail(item),
+        cover: item.cover.isEmpty
+            ? _LocalTagCover(tagId: item.tagId)
+            : NetImage(item.cover, thumbnail: true),
+      );
+    },
+  );
 }
 
 /// 无封面标签的本地封面

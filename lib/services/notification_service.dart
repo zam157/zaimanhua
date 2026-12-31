@@ -12,16 +12,22 @@ class NotifyChannel {
   final String description;
 
   /// 订阅更新
-  static const NotifyChannel subscribe =
-      NotifyChannel('subscribe_update', '订阅更新', '订阅的漫画有新话时通知');
+  static const NotifyChannel subscribe = NotifyChannel(
+    'subscribe_update',
+    '订阅更新',
+    '订阅的漫画有新话时通知',
+  );
 
   /// 签到结果
-  static const NotifyChannel signIn =
-      NotifyChannel('sign_in_result', '签到结果', '每日自动签到的结果通知');
+  static const NotifyChannel signIn = NotifyChannel(
+    'sign_in_result',
+    '签到结果',
+    '每日自动签到的结果通知',
+  );
 }
 
 /// 本地通知（訂閱更新提醒、簽到結果）
-/// 主進程與 Workmanager 背景 isolate 都會用到，因此不依賴任何 GetX 服務。
+/// 主進程與 Workmanager 背景 isolate 都會用到，因此不依賴任何主進程服務。
 class AppNotification {
   AppNotification._();
 
@@ -73,13 +79,21 @@ class AppNotification {
         return true;
       }
       if (Platform.isAndroid) {
-        final android = _plugin.resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin>();
+        final android = _plugin
+            .resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin
+            >();
         return await android?.requestNotificationsPermission() ?? false;
       }
-      final ios = _plugin.resolvePlatformSpecificImplementation<
-          IOSFlutterLocalNotificationsPlugin>();
-      return await ios?.requestPermissions(alert: true, badge: true, sound: true) ??
+      final ios = _plugin
+          .resolvePlatformSpecificImplementation<
+            IOSFlutterLocalNotificationsPlugin
+          >();
+      return await ios?.requestPermissions(
+            alert: true,
+            badge: true,
+            sound: true,
+          ) ??
           false;
     } catch (e) {
       Log.logPrint(e);
