@@ -230,7 +230,7 @@ class _ComicStripViewportState extends State<ComicStripViewport>
           behavior: HitTestBehavior.opaque,
           onTapUp: (details) {
             if (!_pinching) {
-              widget.onTap(details.localPosition.dx / context.size!.width);
+              widget.onTap(details.localPosition.dy / context.size!.height);
             }
           },
           onDoubleTapDown: enabled

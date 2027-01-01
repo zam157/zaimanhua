@@ -1,7 +1,7 @@
+import 'package:zai_x/widgets/comic_reading_options.dart';
 import 'package:signals_flutter/signals_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/app/app_color.dart';
-import 'package:zai_x/app/app_constant.dart';
 import 'package:zai_x/app/i18n.dart';
 import 'package:zai_x/app/material_region.dart';
 import 'package:zai_x/modules/comic/reader/comic_reader_controller.dart';
@@ -190,78 +190,39 @@ class ComicReaderSettings extends StatelessWidget {
     builder: (_) {
       final settings = reader.settings;
       final custom = reader.preferences.value.isCustom;
-      final horizontal =
-          !reader.isLongComic &&
-          reader.direction.value != ReaderDirection.kUpToDown;
       return _Sections(
         [
-          if (!reader.isLongComic || custom)
-            _Group('本作品阅读设置'.i18n, [
-              if (!reader.isLongComic)
-                readingDirection(reader.direction.value, reader.setDirection),
-              if (horizontal) ...[
-                const Divider(height: 1, indent: 16, endIndent: 16),
-                Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Wrap(
-                        spacing: 12,
-                        runSpacing: 4,
-                        children: [
-                          Text('双页对开'.i18n),
-                          Text(
-                            reader.dualPageActive.value
-                                ? '当前：双页'.i18n
-                                : '当前：单页'.i18n,
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 6,
-                        children: [
-                          for (final option in [
-                            (0, '关闭'),
-                            (1, '宽屏'),
-                            (2, '总是'),
-                          ])
-                            ChoiceChip(
-                              label: Text(option.$2.i18n),
-                              selected: reader.dualPageMode == option.$1,
-                              showCheckmark: false,
-                              onSelected: (_) =>
-                                  reader.setDualPageMode(option.$1),
-                            ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                if (reader.dualPageMode != 0)
-                  _toggle(
-                    '封面单独一页'.i18n,
-                    reader.coverAlone,
-                    reader.setCoverAlone,
-                    '第一页不与第二页并排显示'.i18n,
-                  ),
-              ],
-              if (custom)
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: Padding(
-                    padding: const EdgeInsets.only(right: 8, bottom: 4),
+          Card.filled(
+            margin: EdgeInsets.zero,
+            clipBehavior: Clip.antiAlias,
+            child: ExpansionTile(
+              title: Text('全局阅读设置'.i18n),
+              expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+              children: comicReadingOptions(settings, reader: reader),
+            ),
+          ),
+          Card.filled(
+            margin: EdgeInsets.zero,
+            clipBehavior: Clip.antiAlias,
+            child: ExpansionTile(
+              title: Text('本作阅读设置'.i18n),
+              subtitle: Text(custom ? '已自定义，未修改的选项跟随全局'.i18n : '跟随全局设置'.i18n),
+              initiallyExpanded: true,
+              expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ...comicReadingOptions(settings, reader: reader, forWork: true),
+                if (custom)
+                  Align(
+                    alignment: Alignment.centerRight,
                     child: TextButton.icon(
                       onPressed: reader.resetPreferences,
                       icon: const Icon(Icons.restore),
                       label: Text('恢复全局'.i18n),
                     ),
                   ),
-                ),
-            ]),
+              ],
+            ),
+          ),
           if (settings.brightnessSupported) _brightness(settings),
         ],
         [
@@ -282,25 +243,6 @@ class ComicReaderSettings extends StatelessWidget {
               '显示状态信息'.i18n,
               settings.comicReaderShowStatus.value,
               settings.setComicReaderShowStatus,
-            ),
-            if (reader.supportsComments)
-              _toggle(
-                '显示吐槽'.i18n,
-                settings.comicReaderShowViewPoint.value,
-                settings.setComicReaderShowViewPoint,
-              ),
-          ]),
-          _Group('翻页操作'.i18n, [
-            _toggle(
-              '操作反转'.i18n,
-              settings.comicReaderLeftHandMode.value,
-              settings.setComicReaderLeftHandMode,
-              '点击左侧下一页，右侧上一页'.i18n,
-            ),
-            _toggle(
-              '翻页动画'.i18n,
-              settings.comicReaderPageAnimation.value,
-              settings.setComicReaderPageAnimation,
             ),
           ]),
         ],

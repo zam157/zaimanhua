@@ -1,3 +1,4 @@
+import 'package:zai_x/widgets/comic_reading_options.dart';
 import 'package:zai_x/app/controller/screen_controller.dart';
 import 'package:signals_flutter/signals_flutter.dart';
 
@@ -267,45 +268,11 @@ class _SettingsPageState extends ScreenState<SettingsPage, SettingsController> {
     }
     return SignalBuilder(
       builder: (_) => _groups([
-        _group('翻页操作'.i18n, Icons.swipe_outlined, [
-          readingDirection(
-            controller.settings.comicReaderDirection.value,
-            controller.settings.setComicReaderDirection,
-          ),
-          SwitchListTile(
-            value: controller.settings.comicReaderLeftHandMode.value,
-            onChanged: (e) {
-              controller.settings.setComicReaderLeftHandMode(e);
-            },
-            title: Text("操作反转".i18n),
-            subtitle: Text("点击左侧下一页，右侧上一页".i18n),
-          ),
-          ListTile(
-            title: Text("翻页触控区宽度".i18n),
-            subtitle: Text("左右两侧各占屏宽比例，点击中间区域呼出菜单".i18n),
-            trailing: Text(
-              "${controller.settings.comicReaderTapZone.value}%",
-              style: const TextStyle(fontSize: 14),
-            ),
-          ),
-          Slider(
-            value: controller.settings.comicReaderTapZone.value.toDouble(),
-            min: 5,
-            max: 40,
-            divisions: 35,
-            label: "${controller.settings.comicReaderTapZone.value}%",
-            onChanged: (e) {
-              controller.settings.setComicReaderTapZone(e.round());
-            },
-          ),
-          SwitchListTile(
-            value: controller.settings.comicReaderPageAnimation.value,
-            onChanged: (e) {
-              controller.settings.setComicReaderPageAnimation(e);
-            },
-            title: Text("翻页动画".i18n),
-          ),
-        ]),
+        _group(
+          '全局阅读设置'.i18n,
+          Icons.swipe_outlined,
+          comicReadingOptions(controller.settings),
+        ),
         _group('阅读显示'.i18n, Icons.auto_stories_outlined, [
           SwitchListTile(
             value: controller.settings.comicReaderHD.value,
@@ -328,13 +295,6 @@ class _SettingsPageState extends ScreenState<SettingsPage, SettingsController> {
               controller.settings.setComicReaderShowStatus(e);
             },
             title: Text("显示状态信息".i18n),
-          ),
-          SwitchListTile(
-            value: controller.settings.comicReaderShowViewPoint.value,
-            onChanged: (e) {
-              controller.settings.setComicReaderShowViewPoint(e);
-            },
-            title: Text("显示吐槽".i18n),
           ),
           SwitchListTile(
             value: controller.settings.comicReaderOldViewPoint.value,

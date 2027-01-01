@@ -151,11 +151,32 @@ class ComicReaderController extends BaseController with WidgetsBindingObserver {
   ComicCompletionService? _completion;
   int get pageGeneration => _loadGeneration;
 
-  /// 左手模式
-  bool get leftHandMode => settings.comicReaderLeftHandMode.value;
+  bool get vertical =>
+      isLongComic || direction.value == ReaderDirection.kUpToDown;
+  bool get reverseInput =>
+      preferences.value.reverseInput ?? settings.comicReaderLeftHandMode.value;
+  bool get leftHandMode => !vertical && reverseInput;
+  int get tapWidth =>
+      preferences.value.tapWidth ?? settings.comicReaderTapZone.value;
+  int get tapHeight =>
+      preferences.value.tapHeight ?? settings.comicReaderTapHeight.value;
 
   /// 翻页动画
-  bool get pageAnimation => settings.comicReaderPageAnimation.value;
+  bool get pageAnimation =>
+      !settings.eInkMode.value &&
+      (preferences.value.pageAnimation ??
+          settings.comicReaderPageAnimation.value);
+
+  void handlePageTap(double fraction) {
+    final zone = (vertical ? tapHeight : tapWidth) / 100;
+    if (fraction < zone) {
+      forwardPageByInput();
+    } else if (fraction > 1 - zone) {
+      nextPageByInput();
+    } else {
+      setShowControls();
+    }
+  }
 
   /// 观点、吐槽
   ListSignal<ComicViewPointModel> viewPoints = ListSignal<ComicViewPointModel>(
@@ -180,12 +201,7 @@ class ComicReaderController extends BaseController with WidgetsBindingObserver {
     if (externalSource == null) _completion = ComicCompletionService.current();
     initConnectivity();
     initBattery();
-    if (isLongComic) {
-      direction.value = ReaderDirection.kUpToDown;
-    } else {
-      direction.value =
-          preferences.value.direction ?? settings.comicReaderDirection.value;
-    }
+    direction.value = _effectiveDirection;
 
     if (settings.comicReaderFullScreen.value) {
       setFull();
@@ -795,7 +811,17 @@ class ComicReaderController extends BaseController with WidgetsBindingObserver {
     //竖向
     if (direction.value == ReaderDirection.kUpToDown) {
       if (itemScrollController.isAttached) {
-        itemScrollController.jumpTo(index: page);
+        if (anime && pageAnimation) {
+          unawaited(
+            itemScrollController.scrollTo(
+              index: page,
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeOut,
+            ),
+          );
+        } else {
+          itemScrollController.jumpTo(index: page);
+        }
       }
       return;
     }
@@ -813,13 +839,34 @@ class ComicReaderController extends BaseController with WidgetsBindingObserver {
         : preloadPageController.jumpToPage(page);
   }
 
+  int get _effectiveDirection => isLongComic
+      ? ReaderDirection.kUpToDown
+      : preferences.value.direction ?? settings.comicReaderDirection.value;
+
+  void _changeLayout(void Function() change) {
+    final page = currentIndex.value;
+    final previousCover = coverAlone;
+    change();
+    if (direction.value == _effectiveDirection &&
+        (!isDualPaging || previousCover == coverAlone)) {
+      return;
+    }
+    direction.value = _effectiveDirection;
+    buildPageGroups();
+    _restoreAfterLayout(page);
+  }
+
+  void setGlobalDirection(int value) =>
+      _changeLayout(() => settings.setComicReaderDirection(value));
+
+  void setGlobalCoverAlone(bool value) =>
+      _changeLayout(() => settings.setComicReaderDualPageCover(value));
+
   void setDirection(int value) {
     if (isLongComic || value == direction.value) return;
-    initialIndex = currentIndex.value;
-    _savePreferences(preferences.value.copyWith(direction: value));
-    direction.value = value;
-    buildPageGroups();
-    _restoreAfterLayout(initialIndex);
+    _changeLayout(
+      () => _savePreferences(preferences.value.copyWith(direction: value)),
+    );
   }
 
   void _savePreferences(ComicReaderPreferences value) {
@@ -836,23 +883,27 @@ class ComicReaderController extends BaseController with WidgetsBindingObserver {
   }
 
   void setCoverAlone(bool value) {
-    final page = currentIndex.value;
-    _savePreferences(preferences.value.copyWith(coverAlone: value));
-    buildPageGroups();
-    _restoreAfterLayout(page);
+    _changeLayout(
+      () => _savePreferences(preferences.value.copyWith(coverAlone: value)),
+    );
   }
 
+  void setReverseInput(bool value) =>
+      _savePreferences(preferences.value.copyWith(reverseInput: value));
+  void setPageAnimation(bool value) =>
+      _savePreferences(preferences.value.copyWith(pageAnimation: value));
+  void setTapWidth(int value) => _savePreferences(
+    preferences.value.copyWith(tapWidth: value.clamp(5, 40)),
+  );
+  void setTapHeight(int value) => _savePreferences(
+    preferences.value.copyWith(tapHeight: value.clamp(5, 40)),
+  );
+
   void resetPreferences() {
-    final page = currentIndex.value;
-    preferences.value = const ComicReaderPreferences();
+    _changeLayout(() => preferences.value = const ComicReaderPreferences());
     unawaited(
       _preferencesStore.reset(comicId).catchError((e) => Log.logPrint(e)),
     );
-    direction.value = isLongComic
-        ? ReaderDirection.kUpToDown
-        : settings.comicReaderDirection.value;
-    buildPageGroups();
-    _restoreAfterLayout(page);
   }
 
   void _restoreAfterLayout(int page) {
@@ -1042,35 +1093,22 @@ class ComicReaderController extends BaseController with WidgetsBindingObserver {
         key == LogicalKeyboardKey.pageDown) {
       return true;
     }
-    // 纵向滚动模式保留上下键的滚动行为
-    if (direction.value == ReaderDirection.kUpToDown) {
-      return false;
-    }
     return key == LogicalKeyboardKey.arrowUp ||
         key == LogicalKeyboardKey.arrowDown ||
-        key == LogicalKeyboardKey.space;
+        (!vertical && key == LogicalKeyboardKey.space);
   }
 
   void keyDown(LogicalKeyboardKey key) {
-    // 横向翻页时上下键与空白键也当成翻页
-    if (direction.value != ReaderDirection.kUpToDown) {
-      if (key == LogicalKeyboardKey.arrowUp) {
-        forwardPageByInput();
-        return;
-      }
-      if (key == LogicalKeyboardKey.arrowDown ||
-          key == LogicalKeyboardKey.space) {
-        nextPageByInput();
-        return;
-      }
-    }
-    if (key == LogicalKeyboardKey.arrowLeft ||
+    if (key == LogicalKeyboardKey.arrowUp ||
+        key == LogicalKeyboardKey.arrowLeft ||
         key == LogicalKeyboardKey.pageUp ||
         (!Platform.isAndroid &&
             settings.readerVolumeKeyTurnPage.value &&
             key == LogicalKeyboardKey.audioVolumeUp)) {
       forwardPageByInput();
-    } else if (key == LogicalKeyboardKey.arrowRight ||
+    } else if (key == LogicalKeyboardKey.arrowDown ||
+        key == LogicalKeyboardKey.arrowRight ||
+        (!vertical && key == LogicalKeyboardKey.space) ||
         key == LogicalKeyboardKey.pageDown ||
         (!Platform.isAndroid &&
             settings.readerVolumeKeyTurnPage.value &&

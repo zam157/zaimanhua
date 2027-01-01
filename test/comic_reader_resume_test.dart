@@ -18,6 +18,7 @@ import 'package:zai_x/modules/comic/reader/comic_reader_page.dart';
 import 'package:zai_x/app/app_constant.dart';
 import 'package:zai_x/requests/comic_request.dart';
 import 'package:zai_x/services/app_settings_service.dart';
+import 'package:zai_x/services/comic_reader_preferences.dart';
 import 'package:zai_x/services/db_service.dart';
 import 'package:zai_x/services/comic_completion_service.dart';
 
@@ -70,6 +71,114 @@ void main() {
     await db.comicReadChapterBox.close();
     await storage.settingsBox.close();
     await directory.delete(recursive: true);
+  });
+
+  test(
+    'work overrides follow global changes only for inherited options',
+    () async {
+      final reader = _Reader(_ChapterRequest());
+      final store = ComicReaderPreferencesStore(storage.settingsBox);
+      expect(reader.tapWidth, 10);
+      expect(reader.tapHeight, 20);
+      reader.setGlobalDirection(ReaderDirection.kRightToLeft);
+      expect(reader.direction.value, ReaderDirection.kRightToLeft);
+      expect(store.read(7).isCustom, isFalse);
+      reader.setDirection(ReaderDirection.kUpToDown);
+      reader.setTapHeight(30);
+      reader.setPageAnimation(false);
+      reader.setReverseInput(true);
+      reader.setGlobalDirection(ReaderDirection.kLeftToRight);
+      settings.setComicReaderTapZone(15);
+      settings.setComicReaderTapHeight(25);
+      expect(reader.direction.value, ReaderDirection.kUpToDown);
+      expect(reader.tapHeight, 30);
+      expect(reader.tapWidth, 15);
+      expect(reader.pageAnimation, isFalse);
+      expect(reader.leftHandMode, isFalse);
+      expect(settings.comicReaderPageAnimation.value, isTrue);
+      expect(settings.comicReaderLeftHandMode.value, isFalse);
+      expect(
+        storage.settingsBox.get(LocalStorageService.kComicReaderTapHeight),
+        25,
+      );
+      expect(
+        storage.settingsBox.get(LocalStorageService.kComicReaderTapZone),
+        15,
+      );
+      expect(store.read(7).tapHeight, 30);
+      expect(store.read(7).pageAnimation, isFalse);
+      expect(store.read(7).reverseInput, isTrue);
+      expect(store.read(8).isCustom, isFalse);
+      reader.setDirection(ReaderDirection.kRightToLeft);
+      expect(reader.leftHandMode, isTrue);
+      reader.setTapWidth(35);
+      expect(reader.tapWidth, 35);
+      expect(reader.tapHeight, 30);
+      reader.resetPreferences();
+      expect(reader.tapHeight, 25);
+      expect(reader.tapWidth, 15);
+      expect(reader.direction.value, ReaderDirection.kLeftToRight);
+      expect(reader.pageAnimation, isTrue);
+      expect(store.read(7).isCustom, isFalse);
+      reader.setPageAnimation(true);
+      settings.eInkMode.value = true;
+      expect(reader.pageAnimation, isFalse);
+      await storage.settingsBox.flush();
+      reader.dispose();
+    },
+  );
+
+  testWidgets('strip taps use height and arrow keys ignore reversed controls', (
+    tester,
+  ) async {
+    settings.comicReaderLeftHandMode.value = true;
+    final reader = _Reader(_ChapterRequest());
+    reader.direction.value = ReaderDirection.kUpToDown;
+    reader.detail.value = _chapter();
+    reader.currentIndex.value = 5;
+    final page = _ReadingArea(reader);
+    await tester.pumpWidget(
+      MaterialApp(home: Builder(builder: page.buildReadingArea)),
+    );
+    await tester.pumpAndSettle();
+    Future<void> tap(Offset point, int index) async {
+      await tester.tapAt(point);
+      await tester.pump(kDoubleTapTimeout + const Duration(milliseconds: 10));
+      expect(reader.currentIndex.value, index);
+    }
+
+    await tap(const Offset(799, 115), 4);
+    await tap(const Offset(1, 485), 5);
+    await tap(const Offset(1, 130), 5);
+    await tap(const Offset(799, 470), 5);
+    expect(reader.menuTaps, 2);
+    settings.comicReaderTapHeight.value = 30;
+    await tap(const Offset(400, 150), 4);
+    for (final key in [
+      LogicalKeyboardKey.arrowDown,
+      LogicalKeyboardKey.arrowRight,
+      LogicalKeyboardKey.arrowLeft,
+      LogicalKeyboardKey.arrowUp,
+    ]) {
+      expect(reader.consumesKey(key), isTrue);
+      final previous = reader.currentIndex.value;
+      reader.keyDown(key);
+      expect(
+        reader.currentIndex.value,
+        previous +
+            (key == LogicalKeyboardKey.arrowDown ||
+                    key == LogicalKeyboardKey.arrowRight
+                ? 1
+                : -1),
+      );
+    }
+    await tester.pumpWidget(const SizedBox.shrink());
+    reader.direction.value = ReaderDirection.kLeftToRight;
+    reader.handlePageTap(.05);
+    expect(reader.currentIndex.value, 5);
+    reader.handlePageTap(.15);
+    expect(reader.menuTaps, 3);
+    reader.dispose();
   });
 
   test(
@@ -142,7 +251,6 @@ void main() {
   // chapter request and platform view are replaced, so no login/network is used.
   for (final page in [8, 20]) {
     test('exit and continue keeps page $page of 20', () async {
-      settings.comicReaderShowViewPoint.value = false;
       final first = _Reader(_ChapterRequest());
       first.loadDetail();
       await _settleReader();
@@ -278,7 +386,6 @@ void main() {
   test(
     'resume retries and renews stale URLs without resetting progress',
     () async {
-      settings.comicReaderShowViewPoint.value = true;
       final request = _ChapterRequest();
       final reader = _Reader(request)..loadDetail();
       await _settleReader();
@@ -320,7 +427,6 @@ void main() {
 
   test('legacy comment page resumes at the last comic image', () async {
     await save(21);
-    settings.comicReaderShowViewPoint.value = true;
     final reader = _Reader(_ChapterRequest());
     reader.loadDetail();
     await _settleReader();
@@ -503,7 +609,8 @@ class _Reader extends ComicReaderController {
   Future<void> loadViewPoints() async {}
 
   @override
-  void setShowControls() {}
+  void setShowControls() => menuTaps++;
+  int menuTaps = 0;
 
   @override
   void jumpToPage(int page, {bool anime = false}) {

@@ -153,9 +153,7 @@ class ComicReaderPage extends StatelessWidget {
                   builder: (_) {
                     final index = controller.chapterIndex.value;
                     final source = controller.externalSource;
-                    final showComments =
-                        controller.settings.comicReaderShowViewPoint.value &&
-                        controller.supportsComments;
+                    final showComments = controller.supportsComments;
                     return ReaderControls(
                       brightness: Theme.of(context).brightness,
                       book: controller.comicTitle.i18n,
@@ -206,16 +204,6 @@ class ComicReaderPage extends StatelessWidget {
           return const SizedBox.shrink();
         }
         final animateZoom = !controller.settings.eInkMode.value;
-        final zone = controller.settings.comicReaderTapZone.value / 100;
-        void onTap(double x) {
-          if (x < zone) {
-            controller.forwardPageByInput();
-          } else if (x > 1 - zone) {
-            controller.nextPageByInput();
-          } else {
-            controller.setShowControls();
-          }
-        }
 
         if (vertical) {
           return ComicStripViewport(
@@ -223,13 +211,13 @@ class ComicReaderPage extends StatelessWidget {
             animateZoom: animateZoom,
             onPrevious: controller.forwardChapter,
             onNext: controller.nextChapter,
-            onTap: onTap,
+            onTap: controller.handlePageTap,
             builder: (_, scrollLocked) =>
                 SignalBuilder(builder: (_) => buildVertical(scrollLocked)),
           );
         }
 
-        return buildHorizontal(size, onTap);
+        return buildHorizontal(size, controller.handlePageTap);
       },
     );
   }

@@ -42,9 +42,6 @@ class LocalStorageService {
   /// 漫画阅读显示状态信息
   static const String kComicReaderShowStatus = "ComicReaderShowStatus";
 
-  /// 漫画阅读器底栏显示吐槽入口
-  static const String kComicReaderShowViewPoint = "ComicReaderShowViewPoint";
-
   /// 启用旧版吐槽
   static const String kComicReaderOldViewPoint = "ComicReaderOldViewPoint";
 
@@ -101,6 +98,9 @@ class LocalStorageService {
 
   /// 漫画阅读器左右翻页触控区宽度（占屏宽百分比，单侧）
   static const String kComicReaderTapZone = "ComicReaderTapZone";
+
+  /// 向下阅读时顶部、底部触控区各自占屏高的百分比
+  static const String kComicReaderTapHeight = "ComicReaderTapHeight";
 
   /// 漫画双页对开模式 0=关闭 1=宽屏自动 2=总是
   static const String kComicReaderDualPage = "ComicReaderDualPage";

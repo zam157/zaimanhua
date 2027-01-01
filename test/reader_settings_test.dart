@@ -125,7 +125,18 @@ void main() {
       }
 
       await open(ComicReaderSettings(comic));
+      expect(find.text('全局阅读设置'), findsOneWidget);
+      expect(find.text('本作阅读设置'), findsOneWidget);
+      expect(find.text('显示吐槽'), findsNothing);
+      expect(find.text('操作反转'), findsOneWidget);
       await capturePreview(tester, 'comic-settings', width);
+      await tap(find.text('本作阅读设置'));
+      await tap(find.text('全局阅读设置'));
+      expect(find.text('左右翻页触控区宽度'), findsOneWidget);
+      expect(find.text('向下翻页触控区高度'), findsOneWidget);
+      expect(find.text('20%'), findsOneWidget);
+      await tap(find.text('全局阅读设置'));
+      await tap(find.text('本作阅读设置'));
       await tap(find.text('总是'));
       expect(comic.dualPageMode, 2);
       await tap(find.widgetWithText(ChoiceChip, '向下'));
@@ -140,6 +151,8 @@ void main() {
       await tap(find.byTooltip('关闭'));
       await open(ComicReaderSettings(_Comic(strip: true)));
       expect(find.text('阅读方向'), findsNothing);
+      expect(find.text('操作反转'), findsNothing);
+      expect(find.text('向下翻页触控区高度'), findsOneWidget);
       expect(find.text('显示吐槽'), findsNothing);
       await tap(find.byTooltip('关闭'));
       await open(NovelReaderSettings(novel));

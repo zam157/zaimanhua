@@ -47,10 +47,6 @@ class AppSettingsService {
       LocalStorageService.kComicReaderShowStatus,
       true,
     );
-    comicReaderShowViewPoint.value = LocalStorageService.instance.getValue(
-      LocalStorageService.kComicReaderShowViewPoint,
-      true,
-    );
     comicReaderLeftHandMode.value = LocalStorageService.instance.getValue(
       LocalStorageService.kComicReaderLeftHandMode,
       false,
@@ -70,7 +66,11 @@ class AppSettingsService {
     comicReaderTapZone.value = LocalStorageService.instance.getValue(
       LocalStorageService.kComicReaderTapZone,
       10,
-    );
+    ).clamp(5, 40);
+    comicReaderTapHeight.value = LocalStorageService.instance.getValue(
+      LocalStorageService.kComicReaderTapHeight,
+      20,
+    ).clamp(5, 40);
     comicReaderDualPage.value = LocalStorageService.instance.getValue(
       LocalStorageService.kComicReaderDualPage,
       1,
@@ -296,16 +296,6 @@ class AppSettingsService {
     comicReaderShowStatus.value = value;
     LocalStorageService.instance.setValue(
       LocalStorageService.kComicReaderShowStatus,
-      value,
-    );
-  }
-
-  /// 漫画阅读器底栏显示吐槽入口
-  Signal<bool> comicReaderShowViewPoint = Signal(true);
-  void setComicReaderShowViewPoint(bool value) {
-    comicReaderShowViewPoint.value = value;
-    LocalStorageService.instance.setValue(
-      LocalStorageService.kComicReaderShowViewPoint,
       value,
     );
   }
@@ -711,6 +701,15 @@ class AppSettingsService {
     LocalStorageService.instance.setValue(
       LocalStorageService.kComicReaderTapZone,
       value,
+    );
+  }
+
+  final comicReaderTapHeight = Signal(20);
+  void setComicReaderTapHeight(int value) {
+    comicReaderTapHeight.value = value.clamp(5, 40);
+    LocalStorageService.instance.setValue(
+      LocalStorageService.kComicReaderTapHeight,
+      comicReaderTapHeight.value,
     );
   }
 
