@@ -9,7 +9,7 @@ import 'package:zai_x/modules/comic/reader/comic_reader_pan.dart';
 const kComicReaderFitScale = 1.0;
 const kComicReaderDoubleTapScale = 2.5;
 const kComicReaderMaxScale = 4.0;
-const kComicReaderZoomDuration = Duration(milliseconds: 320);
+const kComicReaderZoomDuration = Duration(milliseconds: 380);
 
 /// One page or a two-page spread. Each image fills an equal-width slot.
 class ComicPageImages extends Row {
