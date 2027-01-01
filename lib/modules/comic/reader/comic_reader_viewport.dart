@@ -1,6 +1,7 @@
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
+import 'package:preload_page_view/preload_page_view.dart' as preload;
 import 'package:zai_x/widgets/chapter_transition.dart';
 import 'package:zai_x/modules/comic/reader/comic_reader_pan.dart';
 
@@ -230,11 +231,21 @@ class _ComicReaderViewportState extends State<ComicReaderViewport>
     }
   }
 
+  bool _isBetweenPages(ScrollMetrics metrics) {
+    if (metrics is! preload.PageMetrics) return false;
+    final page = metrics.page;
+    return page != null && (page - page.round()).abs() > 1e-6;
+  }
+
   bool _onScroll(ScrollNotification notification) {
     if (notification.depth != 0) return false;
     if (notification is ScrollStartNotification) {
       _scrolling = true;
     } else if (notification is ScrollEndNotification) {
+      // A pointer down interrupts ballistic scrolling with a scroll end
+      // even when two pages are still visible. Keep zoom local to each
+      // page until the pager actually snaps to a page boundary.
+      if (_isBetweenPages(notification.metrics)) return false;
       _scrolling = false;
       if (_restoreAfterScroll) {
         // Restoring zoom locks user scrolling. Let the pager settle first.

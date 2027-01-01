@@ -503,6 +503,26 @@ void main() {
       expect(transform.value.getMaxScaleOnAxis(), 1);
       expect(paintedScale(), 2.5);
       await back.up();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 32));
+      expect(pages.page, inExclusiveRange(0, .5));
+      // Touching a coasting pager holds it between the two pages. Its
+      // ScrollEndNotification must not transfer A's zoom to the whole pager.
+      final hold = await tester.startGesture(center);
+      final heldPage = pages.page!;
+      final pageB = find.byKey(const ValueKey('page-1'));
+      final beforeHold = tester.getTopLeft(pageB);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 32));
+      expect(pages.page, closeTo(heldPage, 1e-6));
+      expect(transform.value.getMaxScaleOnAxis(), 1);
+      expect(paintedScale(), 2.5);
+      expect(tester.getTopLeft(pageB), beforeHold);
+      expect(
+        tester.renderObject(pageB).getTransformTo(null).getMaxScaleOnAxis(),
+        1,
+      );
+      await hold.up();
       await tester.pumpAndSettle();
       expect(pages.page, 0);
       expect(transform.value.getMaxScaleOnAxis(), 2.5);
