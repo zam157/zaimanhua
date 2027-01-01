@@ -56,7 +56,7 @@ Future<
     TransformationController Function(int) matrix,
   })
 >
-_mountPager(WidgetTester tester, bool reverse) async {
+_mountPager(WidgetTester tester, bool reverse, {int count = 2}) async {
   final pages = PreloadPageController();
   addTearDown(pages.dispose);
   var currentPage = 0;
@@ -74,7 +74,7 @@ _mountPager(WidgetTester tester, bool reverse) async {
           builder: (_, decoratePage) => PreloadPageView.builder(
             controller: pages,
             reverse: reverse,
-            itemCount: 2,
+            itemCount: count,
             physics: const NeverScrollableScrollPhysics(),
             onPageChanged: (index) => rebuild(() => currentPage = index),
             itemBuilder: (_, index) => decoratePage(
@@ -423,6 +423,80 @@ void main() {
   for (final reverse in [false, true]) {
     const center = Offset(400, 300);
     final sign = reverse ? 1.0 : -1.0;
+
+    testWidgets('a second swipe takes over a moving pager (RTL: $reverse)', (
+      tester,
+    ) async {
+      final pager = await _mountPager(tester, reverse, count: 3);
+      final pages = pager.pages;
+      await tester.flingFrom(center, Offset(sign * 250, 0), 1000);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 150));
+      final before = pages.page!;
+      expect(before, inExclusiveRange(.5, 1));
+      final drag = await tester.startGesture(center);
+      await tester.pump(const Duration(milliseconds: 40));
+      await drag.moveBy(Offset(sign * 100, 0));
+      await tester.pump();
+      expect(pages.page, closeTo(before + 100 / 800, 1e-6));
+      await drag.moveBy(Offset(sign * 550, 0));
+      await drag.up();
+      await tester.pumpAndSettle();
+      expect(pages.page, 2);
+      expect(pager.currentPage(), 2);
+      expect(pager.nextChapters(), 0);
+
+      await tester.flingFrom(center, Offset(-sign * 250, 0), 1000);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 120));
+      expect(pages.page, inExclusiveRange(1, 1.5));
+      await tester.flingFrom(center, Offset(sign * 220, 0), 1200);
+      await tester.pumpAndSettle();
+      expect(pages.page, 2);
+    });
+
+    testWidgets(
+      'rapid flings chain across a zoomed page and survive settling under the finger (RTL: $reverse)',
+      (tester) async {
+        final pager = await _mountPager(tester, reverse, count: 5);
+        final pages = pager.pages;
+        pages.jumpToPage(1);
+        await tester.pumpAndSettle();
+        await _doubleTap(tester, center);
+        final zoom = pager.matrix(1).value.clone();
+        pages.jumpToPage(0);
+        await tester.pumpAndSettle();
+        for (var i = 0; i < 3; i++) {
+          await tester.flingFrom(center, Offset(sign * 350, 0), 1600);
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 160));
+          expect(pages.page, inExclusiveRange(i + .5, i + 1));
+          if (i < 2) expect(pager.matrix(1).value, zoom);
+        }
+        await tester.pumpAndSettle();
+        expect(pages.page, 3);
+        // Hit testing happened during animation. The first move comes after it.
+        unawaited(
+          pages.animateToPage(
+            4,
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.linear,
+          ),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 190));
+        final finger = await tester.startGesture(center);
+        await tester.pump(const Duration(milliseconds: 20));
+        expect(pages.page, 4);
+        await finger.moveBy(Offset(-sign * 200, 0));
+        await tester.pump();
+        expect(pages.page, closeTo(3.75, 1e-6));
+        await finger.cancel();
+        await tester.pumpAndSettle();
+        expect(pages.page, 4);
+        expect(pager.nextChapters(), 0);
+      },
+    );
     testWidgets(
       'page travel is independent of zoom and immediate double tap uses the destination (RTL: $reverse)',
       (tester) async {

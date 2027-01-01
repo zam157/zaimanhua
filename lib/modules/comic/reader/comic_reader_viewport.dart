@@ -173,11 +173,40 @@ class _ComicReaderViewportState extends State<ComicReaderViewport> {
   int? _holdingPointer;
   final _contacts = <int>{};
 
+  // Scrollable ignores hits on its children while settling. Keep this
+  // pointer in viewport coordinates even if settling ends before touch slop.
+  final _continuation = ComicReaderPan();
+  Drag? _activeDrag;
+
+  void _move(PointerMoveEvent event) {
+    if (event.pointer != _holdingPointer) return;
+    final delta = _continuation.update(event);
+    if (delta == null) return;
+    final pager = widget.pager;
+    if (pager == null || !pager.hasClients) return;
+    if (_activeDrag == null) {
+      if (delta.dx.abs() <= delta.dy.abs()) {
+        _continuation.cancel();
+        return;
+      }
+      _pendingHold?.cancel();
+      _activeDrag = _startDrag(pager.position, event, () => _activeDrag = null);
+    }
+    _updateDrag(_activeDrag!, delta.dx, event);
+  }
+
   void _release(PointerEvent event) {
     _contacts.remove(event.pointer);
     if (_holdingPointer != event.pointer) return;
     _holdingPointer = null;
     _pendingHold?.cancel();
+    if (event is PointerUpEvent) {
+      final velocity = _continuation.end(event);
+      if (velocity != null) _finishDrag(_activeDrag, velocity.dx);
+    } else {
+      _continuation.cancel();
+      _activeDrag?.cancel();
+    }
     _hold?.cancel();
   }
 
@@ -206,8 +235,7 @@ class _ComicReaderViewportState extends State<ComicReaderViewport> {
             _contacts.add(event.pointer);
             if (_contacts.length > 1) return;
             final pager = widget.pager;
-            if (!_coasting ||
-                pager == null ||
+            if (pager == null ||
                 !pager.hasClients ||
                 _holdingPointer != null ||
                 !pager.position.shouldIgnorePointer) {
@@ -215,17 +243,57 @@ class _ComicReaderViewportState extends State<ComicReaderViewport> {
             }
             // A brief contact must not cancel the fling before its midpoint.
             _holdingPointer = event.pointer;
+            _continuation.begin(
+              event,
+              MediaQuery.maybeGestureSettingsOf(context),
+            );
+            if (!_coasting) return;
             _pendingHold = Timer(const Duration(milliseconds: 30), () {
               if (_coasting && pager.hasClients && widget.pager == pager) {
                 _hold = pager.position.hold(() => _hold = null);
               }
             });
           },
+          onPointerMove: _move,
           onPointerUp: _release,
           onPointerCancel: _release,
           child: widget.builder(context, _page),
         ),
       );
+}
+
+Drag _startDrag(
+  ScrollPosition position,
+  PointerMoveEvent event,
+  VoidCallback cancel,
+) => position.drag(
+  DragStartDetails(
+    globalPosition: event.position,
+    sourceTimeStamp: event.timeStamp,
+    kind: event.kind,
+  ),
+  cancel,
+);
+
+void _updateDrag(Drag drag, double delta, PointerMoveEvent event) {
+  drag.update(
+    DragUpdateDetails(
+      globalPosition: event.position,
+      sourceTimeStamp: event.timeStamp,
+      delta: Offset(delta, 0),
+      primaryDelta: delta,
+    ),
+  );
+}
+
+void _finishDrag(Drag? drag, double velocity) {
+  final speed = velocity.clamp(-kMaxFlingVelocity, kMaxFlingVelocity);
+  drag?.end(
+    DragEndDetails(
+      primaryVelocity: speed,
+      velocity: Velocity(pixelsPerSecond: Offset(speed, 0)),
+    ),
+  );
 }
 
 class _ZoomPage extends StatefulWidget {
@@ -359,14 +427,7 @@ class _ZoomPageState extends State<_ZoomPage> with TickerProviderStateMixin {
     final p = _position;
     if (p != null && (_next(dx) ? p.extentAfter > 0 : p.extentBefore > 0)) {
       _startPixels = p.pixels;
-      _drag = p.drag(
-        DragStartDetails(
-          globalPosition: event.position,
-          sourceTimeStamp: event.timeStamp,
-          kind: event.kind,
-        ),
-        () => _drag = null,
-      );
+      _drag = _startDrag(p, event, () => _drag = null);
     }
     _slide(dx, event);
   }
@@ -385,14 +446,7 @@ class _ZoomPageState extends State<_ZoomPage> with TickerProviderStateMixin {
     final moved = (_position!.pixels - _startPixels) * (view.reverse ? 1 : -1);
     final target = ((moved + dx) * _turnSign).clamp(0.0, width) * _turnSign;
     final delta = target - moved;
-    drag.update(
-      DragUpdateDetails(
-        globalPosition: event.position,
-        sourceTimeStamp: event.timeStamp,
-        delta: Offset(delta, 0),
-        primaryDelta: delta,
-      ),
-    );
+    _updateDrag(drag, delta, event);
   }
 
   void _up(PointerUpEvent event) {
@@ -403,13 +457,8 @@ class _ZoomPageState extends State<_ZoomPage> with TickerProviderStateMixin {
       final moved = (_position!.pixels - _startPixels).abs();
       final speed = moved <= kTouchSlop || moved >= context.size!.width - 1e-6
           ? 0.0
-          : velocity.dx.clamp(-kMaxFlingVelocity, kMaxFlingVelocity);
-      _drag!.end(
-        DragEndDetails(
-          primaryVelocity: speed,
-          velocity: Velocity(pixelsPerSecond: Offset(speed, 0)),
-        ),
-      );
+          : velocity.dx;
+      _finishDrag(_drag, speed);
     } else if (_turning) {
       final pull = _chapterPull.value * context.size!.width;
       _chapterPull.value = 0;
