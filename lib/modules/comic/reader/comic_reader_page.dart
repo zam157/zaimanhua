@@ -208,13 +208,20 @@ class ComicReaderPage extends StatelessWidget {
         }
         final animateZoom = !controller.settings.eInkMode.value;
         final zone = controller.settings.comicReaderTapZone.value / 100;
+        bool? tapDirection(double x) {
+          if (x < zone) return controller.leftHandMode;
+          if (x > 1 - zone) return !controller.leftHandMode;
+          return null;
+        }
+
         void onTap(double x) {
-          if (x < zone) {
-            controller.forwardPageByInput();
-          } else if (x > 1 - zone) {
-            controller.nextPageByInput();
-          } else {
-            controller.setShowControls();
+          switch (tapDirection(x)) {
+            case true:
+              controller.nextPage();
+            case false:
+              controller.forwardPage();
+            case null:
+              controller.setShowControls();
           }
         }
 
@@ -271,6 +278,7 @@ class ComicReaderPage extends StatelessWidget {
             return (pageKey: (detail.chapterId, first), child: child);
           },
           onTap: onTap,
+          zoomedTapDirection: controller.pageAnimation ? tapDirection : null,
           builder: (_, scrollLocked, decoratePage) => SignalBuilder(
             builder: (_) => buildHorizontal(scrollLocked, decoratePage),
           ),

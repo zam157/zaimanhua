@@ -3,6 +3,7 @@ import 'test_services.dart';
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:material_ui/material_ui.dart' show MaterialApp;
@@ -159,6 +160,73 @@ void main() {
       expect(db.getComicHistory(7)!.page, page);
       resumed.dispose();
     });
+  }
+
+  for (final direction in [
+    ReaderDirection.kLeftToRight,
+    ReaderDirection.kRightToLeft,
+  ]) {
+    testWidgets(
+      'tap during zoomed page turn keeps one smooth turn ($direction)',
+      (tester) async {
+        settings.comicReaderDualPage.value = 0;
+        final reader = _Reader(_ChapterRequest(), realPager: true);
+        reader.direction.value = direction;
+        reader.detail.value = _chapter();
+        reader.buildPageGroups();
+        final page = _ReadingArea(reader);
+        await tester.pumpWidget(
+          MaterialApp(home: Builder(builder: page.buildReadingArea)),
+        );
+        addTearDown(() async {
+          await tester.pumpWidget(const SizedBox.shrink());
+          reader.dispose();
+        });
+        await tester.pumpAndSettle();
+        const center = Offset(400, 300);
+        const edge = Offset(770, 300);
+        await tester.tapAt(center);
+        await tester.pump(kDoubleTapMinTime);
+        await tester.tapAt(center);
+        await tester.pumpAndSettle();
+        final image = find.text('page-0');
+        double scale() =>
+            tester.renderObject(image).getTransformTo(null).getMaxScaleOnAxis();
+        expect(scale(), 2.5);
+        await tester.tapAt(edge);
+        await tester.pump(kDoubleTapTimeout);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 60));
+        final sign = direction == ReaderDirection.kRightToLeft ? 1 : -1;
+        double travel() => (tester.getCenter(image).dx - center.dx) * sign;
+        final before = travel();
+        expect(before, inExclusiveRange(0, 800));
+        await tester.tapAt(edge);
+        await tester.pump(const Duration(milliseconds: 65));
+        expect(scale(), 2.5);
+        expect(travel(), inExclusiveRange(before, 800));
+        await tester.pumpAndSettle();
+        await tester.pump(kDoubleTapTimeout);
+        await tester.pumpAndSettle();
+        expect(reader.currentIndex.value, 1);
+        expect(reader.preloadPageController.page, 1);
+        expect(tester.getCenter(find.text('page-1')).dx, closeTo(400, 1));
+
+        // The next page has its own zoom. In left-hand mode the right edge
+        // now returns to the original page, with its previous zoom intact.
+        await tester.tapAt(center);
+        await tester.pump(kDoubleTapMinTime);
+        await tester.tapAt(center);
+        await tester.pumpAndSettle();
+        settings.comicReaderLeftHandMode.value = true;
+        await tester.tapAt(edge);
+        await tester.pump(kDoubleTapTimeout);
+        await tester.pumpAndSettle();
+        expect(reader.currentIndex.value, 0);
+        expect(scale(), 2.5);
+        expect(travel(), closeTo(0, 1));
+      },
+    );
   }
 
   for (final direction in [
@@ -405,7 +473,8 @@ class _ReadingArea extends ComicReaderPage {
 }
 
 class _Reader extends ComicReaderController {
-  _Reader(this._request)
+  final bool realPager;
+  _Reader(this._request, {this.realPager = false})
     : super(
         comicId: 7,
         comicTitle: 'Test comic',
@@ -438,6 +507,7 @@ class _Reader extends ComicReaderController {
 
   @override
   void jumpToPage(int page, {bool anime = false}) {
+    if (realPager) return super.jumpToPage(page, anime: anime);
     lastJump = page;
     currentIndex.value = page;
   }

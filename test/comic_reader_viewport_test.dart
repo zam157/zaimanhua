@@ -464,6 +464,14 @@ void main() {
       await tester.pumpAndSettle();
       final beforeTurn = transform.value.clone();
       await tester.flingFrom(center, Offset(sign * 250, 0), 1000);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 60));
+      final sliding = tester.getTopLeft(viewport).dx * sign;
+      expect(sliding, inExclusiveRange(250, 800));
+      await tester.tapAt(center);
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(tester.getTopLeft(viewport).dx * sign, greaterThan(sliding));
+      expect(transform.value, beforeTurn);
       await tester.pumpAndSettle();
       expect(pages.page, 1);
       expect(currentPage, 1);

@@ -122,6 +122,7 @@ class ComicReaderViewport extends StatefulWidget {
     required this.resetToken,
     required this.pageKey,
     required this.onTap,
+    this.zoomedTapDirection,
     required this.onPreviousPage,
     required this.onNextPage,
     required this.builder,
@@ -136,6 +137,8 @@ class ComicReaderViewport extends StatefulWidget {
   final Object resetToken;
   final Object pageKey;
   final ValueChanged<double> onTap;
+  /// True for next, false for previous, null for controls or a normal tap.
+  final bool? Function(double x)? zoomedTapDirection;
   final VoidCallback? onPreviousPage;
   final VoidCallback? onNextPage;
   final Widget Function(
@@ -389,12 +392,33 @@ class _ComicReaderViewportState extends State<ComicReaderViewport>
       return;
     }
 
+    _completeTurn(offset.sign * extent, turn);
+  }
+
+  void _handleTap(TapUpDetails details) {
+    if (_pinching || _pageSlide.value != 0) return;
+    final width = context.size!.width;
+    final x = details.localPosition.dx / width;
+    final next = _zoomed ? widget.zoomedTapDirection?.call(x) : null;
+    if (next != null && !(next ? widget.atLastPage : widget.atFirstPage)) {
+      final turn = next ? widget.onNextPage : widget.onPreviousPage;
+      if (turn != null) {
+        // Slide the two clipped pages, never the pager inside the zoom matrix.
+        _stopZoomAnimation();
+        _completeTurn(next == widget.reverse ? width : -width, turn);
+        return;
+      }
+    }
+    widget.onTap(x);
+  }
+
+  void _completeTurn(double target, VoidCallback turn) {
     if (!_animate) {
       _pageSlide.value = 0;
       turn();
       return;
     }
-    _settleSlide(offset.sign * extent).then((_) {
+    _settleSlide(target).then((_) {
       if (!mounted) return;
       turn();
       // Chapter throttling or a failed jump can leave the same page active.
@@ -539,43 +563,49 @@ class _ComicReaderViewportState extends State<ComicReaderViewport>
   @override
   Widget build(BuildContext context) {
     return SizedBox.expand(
-      child: Listener(
-        onPointerDown: _onPointerDown,
-        onPointerMove: _onPointerMove,
-        onPointerUp: _onPointerUp,
-        onPointerCancel: (event) {
-          _pan.cancel();
-          _pageSlide.value = 0;
-          _onPointerEnd(event);
-        },
-        child: GestureDetector(
-          onTapUp: (details) {
-            if (_pinching || _pageSlide.value != 0) return;
-            widget.onTap(details.localPosition.dx / context.size!.width);
+      // Block new pointers at hit testing. A tap-up can otherwise arrive
+      // after the turn because the double-tap recognizer defers single taps.
+      child: AnimatedBuilder(
+        animation: _pageSlide,
+        builder: (_, child) => AbsorbPointer(
+          absorbing: _pageSlide.isAnimating,
+          child: child,
+        ),
+        child: Listener(
+          onPointerDown: _onPointerDown,
+          onPointerMove: _onPointerMove,
+          onPointerUp: _onPointerUp,
+          onPointerCancel: (event) {
+            _pan.cancel();
+            _pageSlide.value = 0;
+            _onPointerEnd(event);
           },
-          onDoubleTapDown: widget.zoomEnabled
-              ? (details) => _doubleTapPosition = details.localPosition
-              : null,
-          onDoubleTap: widget.zoomEnabled ? _toggleZoom : null,
-          child: _withPageSlide(InteractiveViewer(
-            alignment: Alignment.topLeft,
-            transformationController: _transform,
-            minScale: kComicReaderFitScale,
-            maxScale: kComicReaderMaxScale,
-            panEnabled: false,
-            onInteractionStart: (_) => _stopZoomAnimation(),
-            onInteractionUpdate: _onInteractionUpdate,
-            // Keep mouse-wheel events with the scrollable at fit scale.
-            scaleEnabled: widget.zoomEnabled && _pinching,
-            child: NotificationListener<ScrollNotification>(
-              onNotification: _onScroll,
-              child: widget.builder(
-                context,
-                _zoomed || _pinching || _zoomAnimation.isAnimating,
-                _decoratePage,
+          child: GestureDetector(
+            onTapUp: _handleTap,
+            onDoubleTapDown: widget.zoomEnabled
+                ? (details) => _doubleTapPosition = details.localPosition
+                : null,
+            onDoubleTap: widget.zoomEnabled ? _toggleZoom : null,
+            child: _withPageSlide(InteractiveViewer(
+              alignment: Alignment.topLeft,
+              transformationController: _transform,
+              minScale: kComicReaderFitScale,
+              maxScale: kComicReaderMaxScale,
+              panEnabled: false,
+              onInteractionStart: (_) => _stopZoomAnimation(),
+              onInteractionUpdate: _onInteractionUpdate,
+              // Keep mouse-wheel events with the scrollable at fit scale.
+              scaleEnabled: widget.zoomEnabled && _pinching,
+              child: NotificationListener<ScrollNotification>(
+                onNotification: _onScroll,
+                child: widget.builder(
+                  context,
+                  _zoomed || _pinching || _zoomAnimation.isAnimating,
+                  _decoratePage,
+                ),
               ),
-            ),
-          )),
+            )),
+          ),
         ),
       ),
     );
