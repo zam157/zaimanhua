@@ -137,21 +137,22 @@ class ComicReaderViewport extends StatefulWidget {
   });
 
   final Object resetToken;
-  final Object pageKey;
+  final int pageKey;
   final ScrollController? pager;
   final bool reverse;
   final bool animateZoom;
   final VoidCallback? onPreviousChapter;
   final VoidCallback? onNextChapter;
   final ValueChanged<double> onTap;
-  final Widget Function(BuildContext, Widget Function(Object, Widget)) builder;
+  final Widget Function(BuildContext, Widget Function(int, Widget)) builder;
 
   @override
   State<ComicReaderViewport> createState() => _ComicReaderViewportState();
 }
 
 class _ComicReaderViewportState extends State<ComicReaderViewport> {
-  final _saved = <Object, Matrix4>{};
+  final _saved = <int, Matrix4>{};
+  final _mountedPages = <int, _ZoomPageState>{};
 
   @override
   void didUpdateWidget(ComicReaderViewport oldWidget) {
@@ -159,10 +160,11 @@ class _ComicReaderViewportState extends State<ComicReaderViewport> {
     if (oldWidget.resetToken != widget.resetToken) _saved.clear();
   }
 
-  Widget _page(Object id, Widget child) => _ZoomPage(
+  Widget _page(int id, Widget child) => _ZoomPage(
     key: ValueKey((widget.resetToken, id)),
     id: id,
     saved: _saved,
+    mountedPages: _mountedPages,
     viewport: widget,
     child: child,
   );
@@ -177,6 +179,7 @@ class _ComicReaderViewportState extends State<ComicReaderViewport> {
   // pointer in viewport coordinates even if settling ends before touch slop.
   final _continuation = ComicReaderPan();
   Drag? _activeDrag;
+  _ZoomPageState? _panTarget;
 
   void _move(PointerMoveEvent event) {
     if (event.pointer != _holdingPointer) return;
@@ -184,6 +187,11 @@ class _ComicReaderViewportState extends State<ComicReaderViewport> {
     if (delta == null) return;
     final pager = widget.pager;
     if (pager == null || !pager.hasClients) return;
+    final target = _panTarget;
+    if (target != null) {
+      if (target.mounted) target._applyMove(delta, event);
+      return;
+    }
     if (_activeDrag == null) {
       if (delta.dx.abs() <= delta.dy.abs()) {
         _continuation.cancel();
@@ -192,7 +200,29 @@ class _ComicReaderViewportState extends State<ComicReaderViewport> {
       _pendingHold?.cancel();
       _activeDrag = _startDrag(pager.position, event, () => _activeDrag = null);
     }
-    _updateDrag(_activeDrag!, delta.dx, event);
+    // Finish the visible part of the turn before panning the incoming
+    // image. Its page index may differ from onPageChanged until halfway.
+    if (delta.dx == 0) return;
+    final position = pager.position;
+    final width = position.viewportDimension;
+    final pixels = position.pixels;
+    final page = pixels / width;
+    final forward = widget.reverse ? delta.dx > 0 : delta.dx < 0;
+    final index = forward ? page.ceil() : page.floor();
+    final incoming = _mountedPages[index];
+    final distance = index * width - pixels;
+    if (incoming == null ||
+        !incoming._zoomed ||
+        distance.abs() > delta.dx.abs()) {
+      _updateDrag(_activeDrag!, delta.dx, event);
+      return;
+    }
+    final travel = widget.reverse ? distance : -distance;
+    if (travel != 0) _updateDrag(_activeDrag!, travel, event);
+    _finishDrag(_activeDrag, 0);
+    _panTarget = incoming;
+    incoming._beginPan();
+    incoming._applyMove(delta * (1 - (travel / delta.dx).abs()), event);
   }
 
   void _release(PointerEvent event) {
@@ -200,11 +230,20 @@ class _ComicReaderViewportState extends State<ComicReaderViewport> {
     if (_holdingPointer != event.pointer) return;
     _holdingPointer = null;
     _pendingHold?.cancel();
+    final target = _panTarget;
+    _panTarget = null;
     if (event is PointerUpEvent) {
       final velocity = _continuation.end(event);
-      if (velocity != null) _finishDrag(_activeDrag, velocity.dx);
+      if (velocity != null) {
+        if (target != null && target.mounted) {
+          target._finishMove(velocity);
+        } else {
+          _finishDrag(_activeDrag, velocity.dx);
+        }
+      }
     } else {
       _continuation.cancel();
+      if (target != null && target.mounted) target._cancelMove();
       _activeDrag?.cancel();
     }
     _hold?.cancel();
@@ -301,11 +340,13 @@ class _ZoomPage extends StatefulWidget {
     required super.key,
     required this.id,
     required this.saved,
+    required this.mountedPages,
     required this.viewport,
     required this.child,
   });
-  final Object id;
-  final Map<Object, Matrix4> saved;
+  final int id;
+  final Map<int, Matrix4> saved;
+  final Map<int, _ZoomPageState> mountedPages;
   final ComicReaderViewport viewport;
   final Widget child;
 
@@ -341,6 +382,7 @@ class _ZoomPageState extends State<_ZoomPage> with TickerProviderStateMixin {
   @override
   void initState() {
     super.initState();
+    widget.mountedPages[widget.id] = this;
     _transform.value = widget.saved[widget.id]?.clone() ?? Matrix4.identity();
     _transform.addListener(_save);
     _momentum = ComicReaderPanMomentum(this, _setPanPosition);
@@ -367,13 +409,17 @@ class _ZoomPageState extends State<_ZoomPage> with TickerProviderStateMixin {
     }
   }
 
-  void _down(PointerDownEvent event) {
+  void _beginPan() {
     _momentum.stop();
+    _dragDelta = Offset.zero;
+    _turning = false;
+    _turnSign = 0;
+  }
+
+  void _down(PointerDownEvent event) {
     _pointers.add(event.pointer);
     if (_pointers.length == 1) {
-      _dragDelta = Offset.zero;
-      _turning = false;
-      _turnSign = 0;
+      _beginPan();
       _pan.begin(event, MediaQuery.maybeGestureSettingsOf(context));
     } else if (_pointers.length == 2 && !_turning) {
       _pan.cancel();
@@ -385,6 +431,10 @@ class _ZoomPageState extends State<_ZoomPage> with TickerProviderStateMixin {
   void _move(PointerMoveEvent event) {
     final delta = _pan.update(event);
     if (delta == null) return;
+    _applyMove(delta, event);
+  }
+
+  void _applyMove(Offset delta, PointerMoveEvent event) {
     _stopZoomAnimation();
     if (_turning) {
       _slide(delta.dx, event);
@@ -452,7 +502,15 @@ class _ZoomPageState extends State<_ZoomPage> with TickerProviderStateMixin {
   void _up(PointerUpEvent event) {
     final velocity = _pan.end(event);
     _end(event);
-    if (velocity == null) return;
+    if (velocity != null) _finishMove(velocity);
+  }
+
+  void _cancelMove() {
+    _drag?.cancel();
+    _chapterPull.value = 0;
+  }
+
+  void _finishMove(Offset velocity) {
     if (_drag != null) {
       final moved = (_position!.pixels - _startPixels).abs();
       final speed = moved <= kTouchSlop || moved >= context.size!.width - 1e-6
@@ -530,6 +588,9 @@ class _ZoomPageState extends State<_ZoomPage> with TickerProviderStateMixin {
 
   @override
   void dispose() {
+    if (widget.mountedPages[widget.id] == this) {
+      widget.mountedPages.remove(widget.id);
+    }
     _momentum.dispose();
     _zoomAnimation.dispose();
     _transform.dispose();
@@ -545,8 +606,7 @@ class _ZoomPageState extends State<_ZoomPage> with TickerProviderStateMixin {
       onPointerUp: _up,
       onPointerCancel: (event) {
         _pan.cancel();
-        _drag?.cancel();
-        _chapterPull.value = 0;
+        _cancelMove();
         _end(event);
       },
       child: GestureDetector(

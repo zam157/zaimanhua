@@ -455,23 +455,74 @@ void main() {
       expect(pages.page, 2);
     });
 
+    for (final back in [false, true]) {
+      testWidgets(
+        'continued swipe pans zoomed destination before turning (RTL: $reverse, back: $back)',
+        (tester) async {
+          final pager = await _mountPager(tester, reverse, count: 3);
+          final pages = pager.pages;
+          final direction = back ? -sign : sign;
+          pages.jumpToPage(1);
+          await tester.pumpAndSettle();
+          await _doubleTap(tester, center);
+          pages.jumpToPage(back ? 2 : 0);
+          await tester.pumpAndSettle();
+          await tester.flingFrom(center, Offset(direction * 350, 0), 1600);
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 160));
+          final remaining = (pages.page! - 1).abs() * 800;
+          expect(remaining, inExclusiveRange(0, 300));
+          final drag = await tester.startGesture(center);
+          await tester.pump(const Duration(milliseconds: 40));
+          await drag.moveBy(Offset(direction * (remaining + 150), 0));
+          await tester.pump();
+          expect(pages.page, closeTo(1, 1e-6));
+          double x() => pager.matrix(1).value.getTranslation().x;
+          expect(x(), closeTo(-600 + direction * 150, 1e-6));
+          await drag.moveBy(Offset(direction * 550, 0));
+          await tester.pump();
+          expect(x(), closeTo(-600 + direction * 600, 1e-6));
+          expect(pages.page, closeTo(back ? .875 : 1.125, 1e-6));
+          await drag.up();
+          await tester.pumpAndSettle();
+          expect(pages.page, 1);
+          expect(pager.nextChapters(), 0);
+        },
+      );
+    }
+    testWidgets('continued fling stays on a zoomed image (RTL: $reverse)', (
+      tester,
+    ) async {
+      final pager = await _mountPager(tester, reverse, count: 3);
+      final pages = pager.pages;
+      pages.jumpToPage(1);
+      await tester.pumpAndSettle();
+      await _doubleTap(tester, center);
+      pages.jumpToPage(0);
+      await tester.pumpAndSettle();
+      await tester.flingFrom(center, Offset(sign * 350, 0), 1600);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 160));
+      expect(pages.page, inExclusiveRange(.5, 1));
+      await tester.flingFrom(center, Offset(sign * 350, 0), 1600);
+      await tester.pumpAndSettle();
+      expect(pages.page, 1);
+      final image = pager.matrix(1).value;
+      expect(image.getMaxScaleOnAxis(), 2.5);
+      expect((image.getTranslation().x + 600) * sign, greaterThan(0));
+    });
+
     testWidgets(
-      'rapid flings chain across a zoomed page and survive settling under the finger (RTL: $reverse)',
+      'rapid flings chain across normal pages and survive settling under the finger (RTL: $reverse)',
       (tester) async {
         final pager = await _mountPager(tester, reverse, count: 5);
         final pages = pager.pages;
-        pages.jumpToPage(1);
-        await tester.pumpAndSettle();
-        await _doubleTap(tester, center);
-        final zoom = pager.matrix(1).value.clone();
-        pages.jumpToPage(0);
-        await tester.pumpAndSettle();
+
         for (var i = 0; i < 3; i++) {
           await tester.flingFrom(center, Offset(sign * 350, 0), 1600);
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 160));
           expect(pages.page, inExclusiveRange(i + .5, i + 1));
-          if (i < 2) expect(pager.matrix(1).value, zoom);
         }
         await tester.pumpAndSettle();
         expect(pages.page, 3);

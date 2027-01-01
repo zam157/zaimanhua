@@ -263,13 +263,16 @@ class ComicReaderPage extends StatelessWidget {
           builder: (_) => ComicReaderViewport(
             key: ObjectKey(pager),
             pager: pager,
-            resetToken: (generation, dualActive, controller.coverAlone, size),
-            pageKey: (
+            resetToken: (
               detail.chapterId,
-              dualActive
-                  ? groups[controller.currentGroupIndex].first
-                  : controller.currentIndex.value,
+              generation,
+              dualActive,
+              controller.coverAlone,
+              size,
             ),
+            pageKey: dualActive
+                ? controller.currentGroupIndex
+                : controller.currentIndex.value,
             reverse: reverse,
             animateZoom: !controller.settings.eInkMode.value,
             onPreviousChapter: controller.chapterIndex.value > 0
@@ -303,10 +306,7 @@ class ComicReaderPage extends StatelessWidget {
               itemBuilder: (_, i) {
                 if (dualActive && i >= groups.length) return const SizedBox();
                 final pages = dualActive ? groups[i] : [i];
-                return decoratePage((
-                  detail.chapterId,
-                  pages.first,
-                ), buildPageGroup(pages, urls, reverse));
+                return decoratePage(i, buildPageGroup(pages, urls, reverse));
               },
             ),
           ),
