@@ -16,7 +16,6 @@ import 'package:zai_x/modules/comic/reader/comic_reader_controller.dart';
 import 'package:zai_x/modules/comic/reader/comic_reader_viewport.dart';
 import 'package:zai_x/modules/comic/reader/comic_strip_viewport.dart';
 import 'package:zai_x/widgets/chapter_transition.dart';
-import 'package:zai_x/widgets/chapter_swipe_boundary.dart';
 import 'package:zai_x/widgets/local_image.dart';
 import 'package:zai_x/widgets/net_image.dart';
 import 'package:zai_x/widgets/reader_controls.dart';
@@ -208,20 +207,13 @@ class ComicReaderPage extends StatelessWidget {
         }
         final animateZoom = !controller.settings.eInkMode.value;
         final zone = controller.settings.comicReaderTapZone.value / 100;
-        bool? tapDirection(double x) {
-          if (x < zone) return controller.leftHandMode;
-          if (x > 1 - zone) return !controller.leftHandMode;
-          return null;
-        }
-
         void onTap(double x) {
-          switch (tapDirection(x)) {
-            case true:
-              controller.nextPage();
-            case false:
-              controller.forwardPage();
-            case null:
-              controller.setShowControls();
+          if (x < zone) {
+            controller.forwardPageByInput();
+          } else if (x > 1 - zone) {
+            controller.nextPageByInput();
+          } else {
+            controller.setShowControls();
           }
         }
 
@@ -237,62 +229,12 @@ class ComicReaderPage extends StatelessWidget {
           );
         }
 
-        final index = controller.currentIndex.value;
-        final reverse = direction == ReaderDirection.kRightToLeft;
-        final dual = controller.isDualPaging;
-        final groups = controller.pageGroups.toList();
-        final page = dual ? controller.currentGroupIndex : index;
-        final pageCount = dual ? groups.length : detail.pageUrls.length;
-        final chapter = controller.chapterIndex.value;
-        return ComicReaderViewport(
-          zoomEnabled: index >= 0 && index < detail.pageUrls.length,
-          resetToken: (direction, dual, controller.coverAlone, size),
-          pageKey: (
-            detail.chapterId,
-            dual && page < groups.length ? groups[page].first : index,
-          ),
-          animateZoom: animateZoom,
-          reverse: reverse,
-          onPreviousPage: page > 0 || chapter > 0
-              ? () => controller.forwardPage(anime: false)
-              : null,
-          onNextPage:
-              page < pageCount - 1 || chapter < controller.chapters.length - 1
-              ? () => controller.nextPage(anime: false)
-              : null,
-          atFirstPage: page == 0,
-          atLastPage: page == pageCount - 1,
-          previewBuilder: (next) {
-            final adjacent = page + (next ? 1 : -1);
-            if (adjacent < 0 || adjacent >= pageCount) return null;
-            final pages = dual ? groups[adjacent] : [adjacent];
-            final first = pages.first;
-            final urls = detail.pageUrls;
-            if (first >= urls.length) return null;
-            final child = buildPageGroup(
-              pages,
-              urls,
-              reverse,
-              reportLoaded: false,
-            );
-            return (pageKey: (detail.chapterId, first), child: child);
-          },
-          onTap: onTap,
-          zoomedTapDirection: controller.pageAnimation ? tapDirection : null,
-          builder: (_, scrollLocked, decoratePage) => SignalBuilder(
-            builder: (_) => buildHorizontal(scrollLocked, decoratePage),
-          ),
-        );
+        return buildHorizontal(size, onTap);
       },
     );
   }
 
-  Widget buildHorizontal(
-    bool scrollLocked,
-    ComicReaderPageDecorator decoratePage,
-  ) {
-    // 響應式讀取必須留在 Watch 的 build 期間：LayoutBuilder 的 builder 於 layout 階段
-    // 才執行，屆時的 .value 讀取不會被外層 Watch 追蹤，故先在此取值再往下傳。
+  Widget buildHorizontal(Size size, ValueChanged<double> onTap) {
     var mode = controller.dualPageMode;
     var dualActive = controller.isDualPaging;
     var groups = controller.pageGroups.toList();
@@ -315,20 +257,30 @@ class ComicReaderPage extends StatelessWidget {
           });
           return const SizedBox.shrink();
         }
+        if (dualActive && groups.isEmpty) return const SizedBox.shrink();
         final pager = controller.preloadPageController;
         return SignalBuilder(
-          builder: (_) => ChapterSwipeBoundary(
-            key: ValueKey(generation),
-            reduceMotion: controller.settings.eInkMode.value,
-            enabled: !scrollLocked && !controller.pageLoadding.value,
+          builder: (_) => ComicReaderViewport(
+            key: ObjectKey(pager),
+            pager: pager,
+            resetToken: (generation, dualActive, controller.coverAlone, size),
+            pageKey: (
+              detail.chapterId,
+              dualActive
+                  ? groups[controller.currentGroupIndex].first
+                  : controller.currentIndex.value,
+            ),
             reverse: reverse,
-            canGoPrevious: controller.currentIndex.value == 0,
-            canGoNext: dualActive
-                ? controller.currentGroupIndex == groups.length - 1
-                : controller.currentIndex.value == urls.length - 1,
-            onPrevious: () => controller.forwardChapter(toLastPage: true),
-            onNext: controller.nextChapter,
-            child: PreloadPageView.builder(
+            animateZoom: !controller.settings.eInkMode.value,
+            onPreviousChapter: controller.chapterIndex.value > 0
+                ? () => controller.forwardChapter(toLastPage: true)
+                : null,
+            onNextChapter:
+                controller.chapterIndex.value < controller.chapters.length - 1
+                ? controller.nextChapter
+                : null,
+            onTap: onTap,
+            builder: (_, decoratePage) => PreloadPageView.builder(
               key: ObjectKey(pager),
               controller: pager,
               onPageChanged: (e) {
@@ -345,9 +297,7 @@ class ComicReaderPage extends StatelessWidget {
                 controller.markCompletedIfVisible();
               },
               reverse: reverse,
-              physics: scrollLocked
-                  ? const NeverScrollableScrollPhysics()
-                  : null,
+              physics: const NeverScrollableScrollPhysics(),
               itemCount: dualActive ? groups.length : urls.length,
               preloadPagesCount: preload,
               itemBuilder: (_, i) {

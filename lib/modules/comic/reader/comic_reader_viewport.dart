@@ -1,7 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
-import 'package:preload_page_view/preload_page_view.dart' as preload;
 import 'package:zai_x/widgets/chapter_transition.dart';
 import 'package:zai_x/modules/comic/reader/comic_reader_pan.dart';
 
@@ -10,19 +11,16 @@ const kComicReaderDoubleTapScale = 2.5;
 const kComicReaderMaxScale = 4.0;
 const kComicReaderZoomDuration = Duration(milliseconds: 320);
 
-typedef ComicReaderPageDecorator = Widget Function(
-    Object pageKey, Widget child);
-
 /// One page or a two-page spread. Each image fills an equal-width slot.
 class ComicPageImages extends Row {
   ComicPageImages({super.key, required List<Widget> images})
-      : super(children: [for (final image in images) Expanded(child: image)]);
+    : super(children: [for (final image in images) Expanded(child: image)]);
 
   @override
   RenderFlex createRenderObject(BuildContext context) => _PageImageRow(
-        getEffectiveTextDirection(context),
-        (bounds) => bounds.dispatch(context),
-      );
+    getEffectiveTextDirection(context),
+    (bounds) => bounds.dispatch(context),
+  );
 }
 
 class _PageBounds extends Notification {
@@ -38,10 +36,14 @@ class _PageBounds extends Notification {
     final right = -image.left * scale;
     final top = viewport.height - image.bottom * scale;
     final bottom = -image.top * scale;
-    final centerX =
-        ((left + right) / 2).clamp(viewport.width * (1 - scale), 0.0);
-    final centerY =
-        ((top + bottom) / 2).clamp(viewport.height * (1 - scale), 0.0);
+    final centerX = ((left + right) / 2).clamp(
+      viewport.width * (1 - scale),
+      0.0,
+    );
+    final centerY = ((top + bottom) / 2).clamp(
+      viewport.height * (1 - scale),
+      0.0,
+    );
     return Rect.fromLTRB(
       left <= right ? left : centerX,
       top <= bottom ? top : centerY,
@@ -85,7 +87,7 @@ class _PageTransform extends TransformationController {
 
 class _PageImageRow extends RenderFlex {
   _PageImageRow(TextDirection? direction, this.report)
-      : super(textDirection: direction);
+    : super(textDirection: direction);
 
   final ValueChanged<_PageBounds> report;
   _PageBounds? _lastBounds;
@@ -100,8 +102,11 @@ class _PageImageRow extends RenderFlex {
       // Expanded forces the slot width. Loose constraints recover the decoded
       // aspect ratio, including for small images upscaled by BoxFit.contain.
       final natural = image.getDryLayout(image.constraints.loosen());
-      final fitted =
-          applyBoxFit(BoxFit.contain, natural, slot.size).destination;
+      final fitted = applyBoxFit(
+        BoxFit.contain,
+        natural,
+        slot.size,
+      ).destination;
       final rect = Alignment.center.inscribe(fitted, slot);
       content = content?.expandToInclude(rect) ?? rect;
     }
@@ -115,229 +120,318 @@ class _PageImageRow extends RenderFlex {
   }
 }
 
-/// Zooms the visible reading area without changing the layout of its pages.
+/// The pager owns horizontal movement. Each page owns its transform, even
+/// while two pages share the viewport. Only matrices survive lazy eviction.
 class ComicReaderViewport extends StatefulWidget {
   const ComicReaderViewport({
     super.key,
-    required this.zoomEnabled,
     required this.resetToken,
     required this.pageKey,
     required this.onTap,
-    this.zoomedTapDirection,
-    required this.onPreviousPage,
-    required this.onNextPage,
     required this.builder,
-    this.previewBuilder,
-    this.atFirstPage = false,
-    this.atLastPage = false,
+    this.pager,
     this.reverse = false,
     this.animateZoom = true,
+    this.onPreviousChapter,
+    this.onNextChapter,
   });
 
-  final bool zoomEnabled;
   final Object resetToken;
   final Object pageKey;
-  final ValueChanged<double> onTap;
-  /// True for next, false for previous, null for controls or a normal tap.
-  final bool? Function(double x)? zoomedTapDirection;
-  final VoidCallback? onPreviousPage;
-  final VoidCallback? onNextPage;
-  final Widget Function(
-    BuildContext context,
-    bool scrollLocked,
-    ComicReaderPageDecorator decoratePage,
-  ) builder;
-  final ({Object pageKey, Widget child})? Function(bool next)? previewBuilder;
+  final ScrollController? pager;
   final bool reverse;
   final bool animateZoom;
-  final bool atFirstPage;
-  final bool atLastPage;
+  final VoidCallback? onPreviousChapter;
+  final VoidCallback? onNextChapter;
+  final ValueChanged<double> onTap;
+  final Widget Function(BuildContext, Widget Function(Object, Widget)) builder;
 
   @override
   State<ComicReaderViewport> createState() => _ComicReaderViewportState();
 }
 
-class _ComicReaderViewportState extends State<ComicReaderViewport>
-    with TickerProviderStateMixin {
+class _ComicReaderViewportState extends State<ComicReaderViewport> {
+  final _saved = <Object, Matrix4>{};
+
+  @override
+  void didUpdateWidget(ComicReaderViewport oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.resetToken != widget.resetToken) _saved.clear();
+  }
+
+  Widget _page(Object id, Widget child) => _ZoomPage(
+    key: ValueKey((widget.resetToken, id)),
+    id: id,
+    saved: _saved,
+    viewport: widget,
+    child: child,
+  );
+
+  ScrollHoldController? _hold;
+  bool _coasting = false;
+  Timer? _pendingHold;
+  int? _holdingPointer;
+  final _contacts = <int>{};
+
+  void _release(PointerEvent event) {
+    _contacts.remove(event.pointer);
+    if (_holdingPointer != event.pointer) return;
+    _holdingPointer = null;
+    _pendingHold?.cancel();
+    _hold?.cancel();
+  }
+
+  @override
+  void dispose() {
+    _pendingHold?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      NotificationListener<ScrollNotification>(
+        onNotification: (event) {
+          if (event.depth == 0 && event is ScrollStartNotification) {
+            _coasting = event.dragDetails != null;
+          }
+          if (event.depth == 0 && event is ScrollEndNotification) {
+            _coasting = false;
+            _pendingHold?.cancel();
+          }
+          return false;
+        },
+        child: Listener(
+          behavior: HitTestBehavior.translucent,
+          onPointerDown: (event) {
+            _contacts.add(event.pointer);
+            if (_contacts.length > 1) return;
+            final pager = widget.pager;
+            if (!_coasting ||
+                pager == null ||
+                !pager.hasClients ||
+                _holdingPointer != null ||
+                !pager.position.shouldIgnorePointer) {
+              return;
+            }
+            // A brief contact must not cancel the fling before its midpoint.
+            _holdingPointer = event.pointer;
+            _pendingHold = Timer(const Duration(milliseconds: 30), () {
+              if (_coasting && pager.hasClients && widget.pager == pager) {
+                _hold = pager.position.hold(() => _hold = null);
+              }
+            });
+          },
+          onPointerUp: _release,
+          onPointerCancel: _release,
+          child: widget.builder(context, _page),
+        ),
+      );
+}
+
+class _ZoomPage extends StatefulWidget {
+  const _ZoomPage({
+    required super.key,
+    required this.id,
+    required this.saved,
+    required this.viewport,
+    required this.child,
+  });
+  final Object id;
+  final Map<Object, Matrix4> saved;
+  final ComicReaderViewport viewport;
+  final Widget child;
+
+  @override
+  State<_ZoomPage> createState() => _ZoomPageState();
+}
+
+class _ZoomPageState extends State<_ZoomPage> with TickerProviderStateMixin {
   final _transform = _PageTransform();
-  final _pageTransforms = <Object, Matrix4>{};
-  final _pageBounds = <Object, _PageBounds>{};
   final _pointers = <int>{};
   final _pan = ComicReaderPan();
   late final ComicReaderPanMomentum _momentum;
   late final AnimationController _zoomAnimation;
-  late final AnimationController _pageSlide;
   late Animation<Matrix4> _zoomTransition;
   Offset _doubleTapPosition = Offset.zero;
   Offset _dragDelta = Offset.zero;
-  double _pageDragSign = 0;
-  bool _zoomed = false;
   bool _pinching = false;
-  bool _scrolling = false;
-  bool _restoreAfterScroll = false;
+  bool _turning = false;
+  double _startPixels = 0;
+  double _turnSign = 0;
+  Drag? _drag;
+
+  final _chapterPull = ValueNotifier<double>(0);
+
+  ComicReaderViewport get view => widget.viewport;
+  ScrollPosition? get _position =>
+      view.pager?.hasClients == true ? view.pager!.position : null;
+  bool get _zoomed =>
+      _transform.value.getMaxScaleOnAxis() > kComicReaderFitScale + 1e-6;
+  bool get _animate =>
+      view.animateZoom && !MediaQuery.disableAnimationsOf(context);
 
   @override
   void initState() {
     super.initState();
-    _transform.addListener(_updateZoomState);
+    _transform.value = widget.saved[widget.id]?.clone() ?? Matrix4.identity();
+    _transform.addListener(_save);
     _momentum = ComicReaderPanMomentum(this, _setPanPosition);
-    _zoomAnimation = AnimationController(
-      vsync: this,
-      duration: kComicReaderZoomDuration,
-    )
-      ..addListener(() {
-        final frame = _zoomTransition.value;
-        if (_zoomAnimation.isCompleted) {
-          // A newly decoded image may have changed the bounds mid-animation.
-          _transform.value = frame;
-        } else {
-          _transform.setZoomFrame(frame);
-        }
-      })
-      ..addStatusListener((_) => setState(() {}));
-    _pageSlide = AnimationController.unbounded(vsync: this);
-  }
-
-  @override
-  void didUpdateWidget(covariant ComicReaderViewport oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    final layoutChanged = oldWidget.resetToken != widget.resetToken;
-    if (layoutChanged ||
-        oldWidget.pageKey != widget.pageKey ||
-        oldWidget.zoomEnabled != widget.zoomEnabled) {
-      if (layoutChanged) {
-        _pageTransforms.clear();
-        _pageBounds.clear();
-      } else if (oldWidget.zoomEnabled && !_restoreAfterScroll) {
-        if (_zoomed) {
-          final current = _transform.value;
-          _pageTransforms[oldWidget.pageKey] =
-              (_transform.bounds?.constrain(current) ?? current).clone();
-        } else {
-          _pageTransforms.remove(oldWidget.pageKey);
-        }
-      }
-      _zoomAnimation.stop();
-      _pan.cancel();
-      _momentum.stop();
-      _pageSlide.value = 0;
-      if (layoutChanged || !widget.zoomEnabled) _scrolling = false;
-      final saved = widget.zoomEnabled ? _pageTransforms[widget.pageKey] : null;
-      _restoreAfterScroll = saved != null && _scrolling;
-      _transform.bounds = _pageBounds[widget.pageKey];
-      _transform.value = _restoreAfterScroll
-          ? Matrix4.identity()
-          : saved?.clone() ?? Matrix4.identity();
-    }
-  }
-
-  bool _isBetweenPages(ScrollMetrics metrics) {
-    if (metrics is! preload.PageMetrics) return false;
-    final page = metrics.page;
-    return page != null && (page - page.round()).abs() > 1e-6;
-  }
-
-  bool _onScroll(ScrollNotification notification) {
-    if (notification.depth != 0) return false;
-    if (notification is ScrollStartNotification) {
-      _scrolling = true;
-    } else if (notification is ScrollEndNotification) {
-      // A pointer down interrupts ballistic scrolling with a scroll end
-      // even when two pages are still visible. Keep zoom local to each
-      // page until the pager actually snaps to a page boundary.
-      if (_isBetweenPages(notification.metrics)) return false;
-      _scrolling = false;
-      if (_restoreAfterScroll) {
-        // Restoring zoom locks user scrolling. Let the pager settle first.
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (!mounted || _scrolling || !_restoreAfterScroll) return;
-          _restoreAfterScroll = false;
-          _transform.value =
-              _pageTransforms[widget.pageKey]?.clone() ?? Matrix4.identity();
+    _zoomAnimation =
+        AnimationController(
+          vsync: this,
+          duration: kComicReaderZoomDuration,
+        )..addListener(() {
+          final frame = _zoomTransition.value;
+          if (_zoomAnimation.isCompleted) {
+            // A newly decoded image may have changed the bounds mid-animation.
+            _transform.value = frame;
+          } else {
+            _transform.setZoomFrame(frame);
+          }
         });
-        WidgetsBinding.instance.ensureVisualUpdate();
-      }
-    }
-    return false;
   }
 
-  void _updateZoomState() {
-    final zoomed =
-        _transform.value.getMaxScaleOnAxis() > kComicReaderFitScale + 1e-6;
-    if (zoomed != _zoomed) {
-      setState(() => _zoomed = zoomed);
+  void _save() {
+    if (_zoomed) {
+      widget.saved[widget.id] = _transform.value;
+    } else {
+      widget.saved.remove(widget.id);
     }
   }
 
-  void _onPointerDown(PointerDownEvent event) {
+  void _down(PointerDownEvent event) {
     _momentum.stop();
     _pointers.add(event.pointer);
-    if (_zoomed && widget.zoomEnabled && _pointers.length == 1) {
+    if (_pointers.length == 1) {
       _dragDelta = Offset.zero;
-      _pageDragSign = 0;
+      _turning = false;
+      _turnSign = 0;
       _pan.begin(event, MediaQuery.maybeGestureSettingsOf(context));
-    }
-    if (widget.zoomEnabled && _pointers.length == 2 && !_pinching) {
-      // Stop the scrollable from claiming a drag as soon as a second finger
-      // lands, even before the scale crosses its gesture threshold.
-      _stopZoomAnimation();
+    } else if (_pointers.length == 2 && !_turning) {
       _pan.cancel();
-      _restoreAfterScroll = false;
-      _pageSlide.value = 0;
+      _stopZoomAnimation();
       setState(() => _pinching = true);
     }
   }
 
-  void _onPointerMove(PointerMoveEvent event) {
+  void _move(PointerMoveEvent event) {
     final delta = _pan.update(event);
     if (delta == null) return;
     _stopZoomAnimation();
-    _pageSlide.stop();
-    // A turn owns the rest of this drag, even if the finger pulls the
-    // preview all the way back. A new touch can pan the image again.
-    if (_pageDragSign == 0) _pageDragSign = _pageSlide.value.sign;
-    if (_pageDragSign != 0) {
-      _slidePageBy(delta.dx);
+    if (_turning) {
+      _slide(delta.dx, event);
       return;
     }
     _dragDelta += delta;
-    _dragPan(delta, canSlide: _dragDelta.dx.abs() > _dragDelta.dy.abs());
-  }
-
-  void _onPointerUp(PointerUpEvent event) {
-    final velocity = _pan.end(event);
-    _onPointerEnd(event);
-    if (velocity != null) _finishDrag(velocity);
-  }
-
-  void _onPointerEnd(PointerEvent event) {
-    _pointers.remove(event.pointer);
-    if (_pinching && _pointers.isEmpty) {
-      setState(() => _pinching = false);
+    final horizontal = _dragDelta.dx.abs() > _dragDelta.dy.abs();
+    if (!_zoomed) {
+      if (horizontal) _beginTurn(_dragDelta.dx, event);
+      return;
     }
+    final start = _panPosition;
+    final bounds = _panBounds;
+    final proposed = start + delta;
+    final x = proposed.dx.clamp(bounds.left, bounds.right);
+    final overflow = proposed.dx - x;
+    if (horizontal && delta.dx != 0 && overflow != 0 && _canTurn(overflow)) {
+      final fraction = (x - start.dx) / delta.dx;
+      _setPanPosition(Offset(x, start.dy + delta.dy * fraction));
+      _beginTurn(overflow, event);
+    } else {
+      _setPanPosition(Offset(x, proposed.dy.clamp(bounds.top, bounds.bottom)));
+    }
+  }
+
+  bool _next(double dx) => view.reverse ? dx > 0 : dx < 0;
+  VoidCallback? _chapter(double dx) =>
+      _next(dx) ? view.onNextChapter : view.onPreviousChapter;
+
+  bool _canTurn(double dx) {
+    final p = _position;
+    return _chapter(dx) != null ||
+        (p != null && (_next(dx) ? p.extentAfter > 0 : p.extentBefore > 0));
+  }
+
+  void _beginTurn(double dx, PointerMoveEvent event) {
+    if (!_canTurn(dx)) return;
+    _turning = true;
+    _turnSign = dx.sign;
+    final p = _position;
+    if (p != null && (_next(dx) ? p.extentAfter > 0 : p.extentBefore > 0)) {
+      _startPixels = p.pixels;
+      _drag = p.drag(
+        DragStartDetails(
+          globalPosition: event.position,
+          sourceTimeStamp: event.timeStamp,
+          kind: event.kind,
+        ),
+        () => _drag = null,
+      );
+    }
+    _slide(dx, event);
+  }
+
+  void _slide(double dx, PointerMoveEvent event) {
+    final drag = _drag;
+    final width = context.size!.width;
+    if (drag == null) {
+      if (_chapter(_turnSign) != null) {
+        _chapterPull.value =
+            ((_chapterPull.value + dx / width) * _turnSign).clamp(0.0, 1.0) *
+            _turnSign;
+      }
+      return;
+    }
+    final moved = (_position!.pixels - _startPixels) * (view.reverse ? 1 : -1);
+    final target = ((moved + dx) * _turnSign).clamp(0.0, width) * _turnSign;
+    final delta = target - moved;
+    drag.update(
+      DragUpdateDetails(
+        globalPosition: event.position,
+        sourceTimeStamp: event.timeStamp,
+        delta: Offset(delta, 0),
+        primaryDelta: delta,
+      ),
+    );
+  }
+
+  void _up(PointerUpEvent event) {
+    final velocity = _pan.end(event);
+    _end(event);
+    if (velocity == null) return;
+    if (_drag != null) {
+      final moved = (_position!.pixels - _startPixels).abs();
+      final speed = moved <= kTouchSlop || moved >= context.size!.width - 1e-6
+          ? 0.0
+          : velocity.dx.clamp(-kMaxFlingVelocity, kMaxFlingVelocity);
+      _drag!.end(
+        DragEndDetails(
+          primaryVelocity: speed,
+          velocity: Velocity(pixelsPerSecond: Offset(speed, 0)),
+        ),
+      );
+    } else if (_turning) {
+      final pull = _chapterPull.value * context.size!.width;
+      _chapterPull.value = 0;
+      if (pull.abs() > context.size!.width / 3 ||
+          (pull.abs() > kTouchSlop && velocity.dx * pull.sign >= 450)) {
+        _chapter(pull)?.call();
+      }
+    } else if (_zoomed && _animate) {
+      _momentum.fling(_panPosition, velocity, _panBounds);
+    }
+  }
+
+  void _end(PointerEvent event) {
+    _pointers.remove(event.pointer);
+    if (_pointers.isEmpty && _pinching) setState(() => _pinching = false);
   }
 
   void _stopZoomAnimation() {
     if (_zoomAnimation.isAnimating) {
-      setState(_zoomAnimation.stop);
+      _zoomAnimation.stop();
       final bounds = _transform.bounds;
       if (bounds != null) _transform.updateBounds(bounds);
-    }
-  }
-
-  bool _isNext(double offset) => widget.reverse ? offset > 0 : offset < 0;
-
-  bool get _animate =>
-      widget.animateZoom && !MediaQuery.disableAnimationsOf(context);
-
-  void _onInteractionUpdate(ScaleUpdateDetails details) {
-    // Pointer drags are handled from the first movement. The viewer still
-    // handles pinches and supplies trackpad deltas without a down event.
-    if (_zoomed &&
-        _pointers.isEmpty &&
-        details.scale == 1 &&
-        _pageSlide.value == 0) {
-      _dragPan(details.focalPointDelta, canSlide: false);
     }
   }
 
@@ -358,107 +452,19 @@ class _ComicReaderViewportState extends State<ComicReaderViewport>
       ..setTranslationRaw(position.dx, position.dy, 0);
   }
 
-  void _dragPan(Offset delta, {required bool canSlide}) {
-    final bounds = _panBounds;
-    final start = _panPosition;
-    final proposed = start + delta;
-    final x = proposed.dx.clamp(bounds.left, bounds.right);
-    final overflow = proposed.dx - x;
-    final turn = _isNext(overflow) ? widget.onNextPage : widget.onPreviousPage;
-    if (!canSlide || overflow == 0 || turn == null) {
-      _setPanPosition(Offset(x, proposed.dy.clamp(bounds.top, bounds.bottom)));
-      return;
-    }
-
-    // A diagonal movement can cross the edge partway through one event.
-    // Only the part inside the image contributes to vertical panning.
-    final fraction = (x - start.dx) / delta.dx;
-    final y = start.dy + delta.dy * fraction;
-    _setPanPosition(Offset(x, y.clamp(bounds.top, bounds.bottom)));
-    _pageDragSign = overflow.sign;
-    _slidePageBy(overflow);
-  }
-
-  void _slidePageBy(double dx) {
-    final distance = (_pageSlide.value + dx) * _pageDragSign;
-    final offset = distance.clamp(0.0, context.size!.width) * _pageDragSign;
-    if (offset != _pageSlide.value) _pageSlide.value = offset;
-  }
-
-  void _finishDrag(Offset velocity) {
-    final offset = _pageSlide.value;
-    if (offset == 0) {
-      if (_pageDragSign == 0 && _animate && _zoomed) {
-        _momentum.fling(_panPosition, velocity, _panBounds);
-      }
-      return;
-    }
-    final extent = context.size!.width;
-    final speed = velocity.dx;
-    final fling = speed.sign == offset.sign && speed.abs() >= 450;
-    final turn = _isNext(offset) ? widget.onNextPage : widget.onPreviousPage;
-    if (turn == null ||
-        (offset.abs() < extent / 3 && !(fling && offset.abs() > kTouchSlop))) {
-      _settleSlide(0);
-      return;
-    }
-
-    _completeTurn(offset.sign * extent, turn);
-  }
-
-  void _handleTap(TapUpDetails details) {
-    if (_pinching || _pageSlide.value != 0) return;
-    final width = context.size!.width;
-    final x = details.localPosition.dx / width;
-    final next = _zoomed ? widget.zoomedTapDirection?.call(x) : null;
-    if (next != null && !(next ? widget.atLastPage : widget.atFirstPage)) {
-      final turn = next ? widget.onNextPage : widget.onPreviousPage;
-      if (turn != null) {
-        // Slide the two clipped pages, never the pager inside the zoom matrix.
-        _stopZoomAnimation();
-        _completeTurn(next == widget.reverse ? width : -width, turn);
-        return;
-      }
-    }
-    widget.onTap(x);
-  }
-
-  void _completeTurn(double target, VoidCallback turn) {
-    if (!_animate) {
-      _pageSlide.value = 0;
-      turn();
-      return;
-    }
-    _settleSlide(target).then((_) {
-      if (!mounted) return;
-      turn();
-      // Chapter throttling or a failed jump can leave the same page active.
-      // Give a successful jump a frame to update its page key first.
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && _pageSlide.value != 0 && !_pageSlide.isAnimating) {
-          _settleSlide(0);
-        }
-      });
-      WidgetsBinding.instance.ensureVisualUpdate();
-    });
-  }
-
-  Future<void> _settleSlide(double offset) => _pageSlide.animateTo(
-        offset,
-        duration: _animate ? const Duration(milliseconds: 180) : Duration.zero,
-        curve: Curves.easeOutCubic,
-      );
-
   void _toggleZoom() {
-    if (_pageSlide.value != 0) return;
-    _restoreAfterScroll = false;
+    if (view.pageKey != widget.id) return;
     final matrix = Matrix4.identity();
     if (!_zoomed) {
       final offset = _doubleTapPosition * (1 - kComicReaderDoubleTapScale);
       matrix
         ..translateByDouble(offset.dx, offset.dy, 0, 1)
-        ..scaleByDouble(kComicReaderDoubleTapScale, kComicReaderDoubleTapScale,
-            kComicReaderDoubleTapScale, 1);
+        ..scaleByDouble(
+          kComicReaderDoubleTapScale,
+          kComicReaderDoubleTapScale,
+          kComicReaderDoubleTapScale,
+          1,
+        );
     }
     if (!_animate) {
       _zoomAnimation.stop();
@@ -466,157 +472,82 @@ class _ComicReaderViewportState extends State<ComicReaderViewport>
       return;
     }
     final target = _transform.bounds?.constrain(matrix) ?? matrix;
-    _zoomTransition = Matrix4Tween(begin: _transform.value, end: target)
-        .chain(CurveTween(curve: Curves.easeInOutCubic))
-        .animate(_zoomAnimation);
+    _zoomTransition = Matrix4Tween(
+      begin: _transform.value,
+      end: target,
+    ).chain(CurveTween(curve: Curves.easeInOutCubic)).animate(_zoomAnimation);
     _zoomAnimation.forward(from: 0);
-  }
-
-  Widget _withPageSlide(Widget child) {
-    return LayoutBuilder(
-      builder: (_, constraints) {
-        final previews = <bool, ({Object pageKey, Widget child})?>{};
-        return ValueListenableBuilder<double>(
-          valueListenable: _pageSlide,
-          child: child,
-          builder: (_, offset, child) {
-            final extent = constraints.maxWidth;
-            final next = _isNext(offset);
-            final preview = offset == 0
-                ? null
-                : previews.putIfAbsent(
-                    next, () => widget.previewBuilder?.call(next));
-            return ClipRect(
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  Transform.translate(
-                    offset: Offset(offset, 0),
-                    transformHitTests: false,
-                    child: child!,
-                  ),
-                  if (offset != 0 &&
-                      (next ? widget.atLastPage : widget.atFirstPage))
-                    ChapterIndicator(
-                      side:
-                          offset > 0 ? AxisDirection.left : AxisDirection.right,
-                      next: next,
-                      progress: offset.abs() / (extent / 3),
-                      reduceMotion: !_animate,
-                    ),
-                  if (preview != null)
-                    IgnorePointer(
-                      child: Transform.translate(
-                        offset: Offset(offset - offset.sign * extent, 0),
-                        child: ClipRect(
-                          child: Transform(
-                            transform: _pageTransforms[preview.pageKey] ??
-                                Matrix4.identity(),
-                            child: preview.child,
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            );
-          },
-        );
-      },
-    );
-  }
-
-  Widget _decoratePage(Object pageKey, Widget child) {
-    // The pager is at fit scale during a normal swipe. Paint each visible
-    // page at its saved zoom until the viewport takes over after settling.
-    final saved = !_zoomed && (pageKey != widget.pageKey || _restoreAfterScroll)
-        ? _pageTransforms[pageKey]
-        : null;
-    return NotificationListener<_PageBounds>(
-      key: ValueKey((widget.resetToken, pageKey)),
-      onNotification: (bounds) => _onPageBounds(pageKey, bounds),
-      child: ClipRect(
-        child: Transform(
-          transform: saved ?? Matrix4.identity(),
-          alignment: Alignment.topLeft,
-          child: child,
-        ),
-      ),
-    );
-  }
-
-  bool _onPageBounds(Object pageKey, _PageBounds bounds) {
-    _pageBounds[pageKey] = bounds;
-    if (pageKey == widget.pageKey) {
-      _momentum.stop();
-      _transform.updateBounds(bounds);
-    }
-    // A preloaded page can finish decoding after the reader has left it.
-    final saved = _pageTransforms[pageKey];
-    if (saved != null) {
-      final corrected = bounds.constrain(saved);
-      if (corrected != saved) {
-        setState(() => _pageTransforms[pageKey] = corrected);
-      }
-    }
-    return true;
   }
 
   @override
   void dispose() {
     _momentum.dispose();
-    _pageSlide.dispose();
     _zoomAnimation.dispose();
     _transform.dispose();
+    _chapterPull.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox.expand(
-      // Block new pointers at hit testing. A tap-up can otherwise arrive
-      // after the turn because the double-tap recognizer defers single taps.
-      child: AnimatedBuilder(
-        animation: _pageSlide,
-        builder: (_, child) => AbsorbPointer(
-          absorbing: _pageSlide.isAnimating,
-          child: child,
-        ),
-        child: Listener(
-          onPointerDown: _onPointerDown,
-          onPointerMove: _onPointerMove,
-          onPointerUp: _onPointerUp,
-          onPointerCancel: (event) {
-            _pan.cancel();
-            _pageSlide.value = 0;
-            _onPointerEnd(event);
-          },
-          child: GestureDetector(
-            onTapUp: _handleTap,
-            onDoubleTapDown: widget.zoomEnabled
-                ? (details) => _doubleTapPosition = details.localPosition
-                : null,
-            onDoubleTap: widget.zoomEnabled ? _toggleZoom : null,
-            child: _withPageSlide(InteractiveViewer(
+    return Listener(
+      onPointerDown: _down,
+      onPointerMove: _move,
+      onPointerUp: _up,
+      onPointerCancel: (event) {
+        _pan.cancel();
+        _drag?.cancel();
+        _chapterPull.value = 0;
+        _end(event);
+      },
+      child: GestureDetector(
+        onTapUp: (details) {
+          if (!_pinching && !_turning && view.pageKey == widget.id) {
+            view.onTap(details.localPosition.dx / context.size!.width);
+          }
+        },
+        onDoubleTapDown: (details) =>
+            _doubleTapPosition = details.localPosition,
+        onDoubleTap: _toggleZoom,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            InteractiveViewer(
               alignment: Alignment.topLeft,
               transformationController: _transform,
               minScale: kComicReaderFitScale,
               maxScale: kComicReaderMaxScale,
               panEnabled: false,
+              scaleEnabled: _pinching,
               onInteractionStart: (_) => _stopZoomAnimation(),
-              onInteractionUpdate: _onInteractionUpdate,
-              // Keep mouse-wheel events with the scrollable at fit scale.
-              scaleEnabled: widget.zoomEnabled && _pinching,
-              child: NotificationListener<ScrollNotification>(
-                onNotification: _onScroll,
-                child: widget.builder(
-                  context,
-                  _zoomed || _pinching || _zoomAnimation.isAnimating,
-                  _decoratePage,
-                ),
+              onInteractionUpdate: (details) {
+                if (_zoomed && _pointers.isEmpty && details.scale == 1) {
+                  _setPanPosition(_panPosition + details.focalPointDelta);
+                }
+              },
+              child: NotificationListener<_PageBounds>(
+                onNotification: (bounds) {
+                  _momentum.stop();
+                  _transform.updateBounds(bounds);
+                  return true;
+                },
+                child: widget.child,
               ),
-            )),
-          ),
+            ),
+            ValueListenableBuilder<double>(
+              valueListenable: _chapterPull,
+              builder: (_, offset, _) => offset == 0
+                  ? const SizedBox.shrink()
+                  : ChapterIndicator(
+                      side: offset > 0
+                          ? AxisDirection.left
+                          : AxisDirection.right,
+                      next: _next(offset),
+                      progress: offset.abs() * 3,
+                      reduceMotion: !_animate,
+                    ),
+            ),
+          ],
         ),
       ),
     );
