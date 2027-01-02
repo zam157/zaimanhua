@@ -369,6 +369,23 @@ void main() {
         expect(pos(columns + 1).dx, pos(1).dx);
         if (ranked) {
           expect(find.text('#$columns'), findsOneWidget);
+          final filters = tester.getRect(find.byType(RankFilters));
+          final top = tester.getTopLeft(find.byType(DiscoveryList)).dy;
+          final list = tester.getTopLeft(find.byType(BookListView)).dy;
+          expect(filters.top - top, closeTo(list - filters.bottom, .01));
+          if (width == 360) {
+            double firstRowGap() =>
+                tester.getTopLeft(find.byType(DiscoveryBook).first).dy - list;
+            expect(firstRowGap(), closeTo(8, .01));
+            controller.scrollController.jumpTo(8);
+            await tester.pumpAndSettle();
+            expect(firstRowGap(), closeTo(0, .01));
+            expect(tester.getRect(find.byType(RankFilters)), filters);
+            expect(tester.getTopLeft(find.byType(BookListView)).dy, list);
+            controller.scrollController.jumpTo(0);
+            await tester.pumpAndSettle();
+            expect(firstRowGap(), closeTo(8, .01));
+          }
         }
         if (name == 'ComicRank' && width == 360) {
           await tester.tap(find.text('日排行'));

@@ -68,7 +68,7 @@ class DiscoveryList extends StatelessWidget {
             children: [
               if (filters != null)
                 Padding(
-                  padding: EdgeInsets.fromLTRB(inset, 0, inset, 8),
+                  padding: EdgeInsets.symmetric(horizontal: inset),
                   child: filters,
                 ),
               Expanded(
@@ -76,7 +76,8 @@ class DiscoveryList extends StatelessWidget {
                   controller: controller,
                   padding: EdgeInsets.fromLTRB(
                     inset - 6,
-                    filters == null ? AppStyle.tabContentGap : 0,
+                    // The extra gap belongs to the first row, not the pinned filters.
+                    filters == null ? AppStyle.tabContentGap : 8,
                     inset - 6,
                     24,
                   ),
