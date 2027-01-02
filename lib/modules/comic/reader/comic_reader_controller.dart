@@ -1099,17 +1099,19 @@ class ComicReaderController extends BaseController with WidgetsBindingObserver {
   }
 
   void keyDown(LogicalKeyboardKey key) {
-    if (key == LogicalKeyboardKey.arrowUp ||
-        key == LogicalKeyboardKey.arrowLeft ||
-        key == LogicalKeyboardKey.pageUp ||
+    // Mouse side buttons also arrive as Page Up / Page Down.
+    if (key == LogicalKeyboardKey.arrowUp || key == LogicalKeyboardKey.pageUp) {
+      forwardPage();
+    } else if (key == LogicalKeyboardKey.arrowDown ||
+        key == LogicalKeyboardKey.pageDown) {
+      nextPage();
+    } else if (key == LogicalKeyboardKey.arrowLeft ||
         (!Platform.isAndroid &&
             settings.readerVolumeKeyTurnPage.value &&
             key == LogicalKeyboardKey.audioVolumeUp)) {
       forwardPageByInput();
-    } else if (key == LogicalKeyboardKey.arrowDown ||
-        key == LogicalKeyboardKey.arrowRight ||
+    } else if (key == LogicalKeyboardKey.arrowRight ||
         (!vertical && key == LogicalKeyboardKey.space) ||
-        key == LogicalKeyboardKey.pageDown ||
         (!Platform.isAndroid &&
             settings.readerVolumeKeyTurnPage.value &&
             key == LogicalKeyboardKey.audioVolumeDown)) {

@@ -647,6 +647,8 @@ class NovelReaderController extends BaseController {
 
   /// 阅读器自己消化的翻页键
   static bool isTurnPageKey(LogicalKeyboardKey key) =>
+      key == LogicalKeyboardKey.arrowUp ||
+      key == LogicalKeyboardKey.arrowDown ||
       key == LogicalKeyboardKey.arrowLeft ||
       key == LogicalKeyboardKey.arrowRight ||
       key == LogicalKeyboardKey.pageUp ||
@@ -674,22 +676,25 @@ class NovelReaderController extends BaseController {
 
   void keyDown(LogicalKeyboardKey key) {
     if (isTurnPageKey(key) && direction.value == ReaderDirection.kUpToDown) {
-      // 上下滚动模式下左右键改成翻一屏
       scrollScreen(
         forward:
             key == LogicalKeyboardKey.arrowRight ||
+            key == LogicalKeyboardKey.arrowDown ||
             key == LogicalKeyboardKey.pageDown,
       );
       return;
     }
-    if (key == LogicalKeyboardKey.arrowLeft ||
-        key == LogicalKeyboardKey.pageUp ||
+    if (key == LogicalKeyboardKey.arrowUp || key == LogicalKeyboardKey.pageUp) {
+      forwardPage();
+    } else if (key == LogicalKeyboardKey.arrowDown ||
+        key == LogicalKeyboardKey.pageDown) {
+      nextPage();
+    } else if (key == LogicalKeyboardKey.arrowLeft ||
         (!Platform.isAndroid &&
             settings.readerVolumeKeyTurnPage.value &&
             key == LogicalKeyboardKey.audioVolumeUp)) {
       forwardPageByInput();
     } else if (key == LogicalKeyboardKey.arrowRight ||
-        key == LogicalKeyboardKey.pageDown ||
         (!Platform.isAndroid &&
             settings.readerVolumeKeyTurnPage.value &&
             key == LogicalKeyboardKey.audioVolumeDown)) {
